@@ -25,7 +25,7 @@ Each version has three files:
 
 **[Check the download](docs/TESTING.md#2-check-the-download) before you install it.** You need these two numbers:
 
-| | |
+| What | Number |
 |---|---|
 | Certificate SHA-256 of the app | `80ab43d5bf1281bd93d1632784800ece879b11f0d00ca5eb9310b2ed1eb40592` |
 | PGP key | `3971 B8B0 D730 22C6 7B7F C12F 7F8A 269C EEE7 512C`, also on https://selfcustody21.com/resources |
@@ -55,7 +55,7 @@ It does not create a seed. It does not show a balance, and it cannot send: your 
 
 ## Documents
 
-| | |
+| Document | What is in it |
 |---|---|
 | [User guide](docs/USER-GUIDE.md) | Every menu item, and the steps with BlueWallet and Nunchuk |
 | [For testers](docs/TESTING.md) | How to install, check the download, test and report |
@@ -74,9 +74,12 @@ person with these real cards:
 |---|---|---|---|
 | J3R180 | 0.12-0.5 | early test versions | set up, seed import, export, one single wallet payment, factory reset |
 | J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 7 | set up, seed import, saving vaults, checking addresses, one single wallet payment and one vault payment, both signed and sent |
-| not written down | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
+| J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
 
-Remove seed, and signing a vault payment without the vault, also worked with a real card. The versions were not written down.
+The published version has version code 9. Its app code is the same as version code 8.
+
+Remove seed, and signing a vault payment without the vault, also worked with a real card. The wallet apps in the tests with real cards
+were BlueWallet and Nunchuk.
 
 **Not tested with a real card:** applet 0.13, 0.14 and 0.15, unlock PIN with applet 0.15 or older, and signing with the real Sparrow and
 Bitcoin Keeper apps. Few phone models were tried.
@@ -104,8 +107,8 @@ stops if any other permission is added. How to build it yourself is in [CONTRIBU
 
 ## Addresses
 
-Website: selfcustody21.com
-Source code: github.com/selfcustody21/miftah21
+- Website: [selfcustody21.com](https://selfcustody21.com)
+- Source code: [github.com/selfcustody21/miftah21](https://github.com/selfcustody21/miftah21)
 
 Developed by SelfCustody21 with AI assistance.
 

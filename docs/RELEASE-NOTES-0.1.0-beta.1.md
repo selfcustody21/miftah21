@@ -10,7 +10,8 @@ multisig vault), save vaults, change or unlock the PIN, name the card, remove th
 **Available now for Android.** An iPhone version is planned for the future.
 
 **Tested on real cards by one person,** with BlueWallet (single wallet) and Nunchuk (vault). Early test versions worked with applet 0.12-0.5. The
-test builds of this version (version codes 7 and 8) worked with applet 0.16-0.2, also the new pages for the PUK and the passphrase. The table "Tested cards" is in `README.md`. More tests may
+test builds of this version (version codes 7 and 8) worked with applet 0.16-0.2 on the chips J3R180 and J3H145, also the new pages for the PUK and the passphrase. The published
+version has version code 9. Its app code is the same as version code 8. The table "Tested cards" is in `README.md`. More tests may
 follow. Tell us if you tested another card.
 
 **Not tested with a real card:** applet 0.13, 0.14 and 0.15, unlock PIN with applet 0.15 or older, and signing with the real Sparrow and Bitcoin

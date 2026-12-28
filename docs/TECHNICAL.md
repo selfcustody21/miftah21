@@ -343,8 +343,8 @@ Saving is your choice, and off until you ask for it.
 
 ## Sign payment
 
-*Worked on real cards: a BlueWallet single wallet (applet 0.12 and 0.16) and a Nunchuk vault (applet 0.16). A vault payment without the vault worked too;
-the versions were not written down. Not tried with the real Sparrow and Bitcoin Keeper apps.* Try it first with a very small amount.
+*Worked on real cards: a BlueWallet single wallet (applet 0.12 and 0.16) and a Nunchuk vault (applet 0.16). A vault payment without the vault worked too.
+Not tried with the real Sparrow and Bitcoin Keeper apps.* Try it first with a very small amount.
 
 Miftah21 signs a payment that a wallet app made (a PSBT, version 0).
 
@@ -517,7 +517,7 @@ more. **Anyone with the PIN can read the name, so write no secrets in it.** An e
 
 ## Remove seed
 
-*Worked on a real card. The applet version was not written down.*
+*Worked on a real card.*
 
 Deletes the seed from the card. The PIN, the PUK and the card name stay. **Without a backup of the seed,
 the bitcoin is lost forever.**
