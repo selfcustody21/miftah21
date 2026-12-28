@@ -28,7 +28,7 @@ Each version has three files:
 | What | Number |
 |---|---|
 | Certificate SHA-256 of the app | `80ab43d5bf1281bd93d1632784800ece879b11f0d00ca5eb9310b2ed1eb40592` |
-| PGP key | `3971 B8B0 D730 22C6 7B7F C12F 7F8A 269C EEE7 512C`, also on https://selfcustody21.com/resources |
+| PGP key fingerprint | `3971 B8B0 D730 22C6 7B7F C12F 7F8A 269C EEE7 512C`<br>Get the key: [openpgp.org](https://keys.openpgp.org/search?q=contact%40selfcustody21.com) or [our website](https://selfcustody21.com/assets/guides/selfcustody21-pgp-pubkey.asc) |
 
 ## Which card do I need?
 
