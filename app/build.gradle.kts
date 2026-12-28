@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 37
         // Goes up with every build that is given out. Never down.
-        versionCode = 8
+        versionCode = 9
         versionName = "0.1.0-beta.1"
         // Android's own test tools, without another library.
         testInstrumentationRunner = "com.selfcustody21.miftah21.TapScreensOnEmulator"
