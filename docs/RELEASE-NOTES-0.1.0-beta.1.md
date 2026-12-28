@@ -1,7 +1,5 @@
 # Miftah21 0.1.0-beta.1
 
-**Draft. Not published yet.**
-
 > **This is a beta version. Use small amounts only, and keep your seed backup.**
 
 The first public beta of Miftah21, an offline Android app for Satochip cards. Independent app, not made by Satochip.
@@ -9,18 +7,14 @@ The first public beta of Miftah21, an offline Android app for Satochip cards. In
 **What you can do:** set up a card, import a seed, export your public key (xpub) for a wallet app, verify an address, sign payments by QR code (single wallet or
 multisig vault), save vaults, change or unlock the PIN, name the card, remove the seed, and reset the card.
 
-**Tested on real cards by one person,** with BlueWallet (single wallet) and Nunchuk (vault):
+**Available now for Android.** An iPhone version is planned for the future.
 
-| Satochip applet | Chip | Test versions | Signed app |
-|---|---|---|---|
-| 0.12-0.5 | J3R180 | tested | not tested |
-| 0.16-0.2 | J3H145 | tested | a practice version, version code 7 |
+**Tested on real cards by one person,** with BlueWallet (single wallet) and Nunchuk (vault). Early test versions worked with applet 0.12-0.5. The
+test builds of this version (version codes 7 and 8) worked with applet 0.16-0.2, also the new pages for the PUK and the passphrase. The table "Tested cards" is in `README.md`. More tests may
+follow. Tell us if you tested another card.
 
-After that practice version, the screens for the PUK and the passphrase and the look of the text boxes changed. These changes were tested only on a
-computer and in an emulator.
-
-**Not tested on a real card:** unlocking a PIN with applet 0.15 or older, signing with a saved vault or without the vault, applet 0.13 to 0.15, Remove seed, saved vaults, verifying an address of a single wallet, and signing
-with Sparrow and Bitcoin Keeper.
+**Not tested with a real card:** applet 0.13, 0.14 and 0.15, unlock PIN with applet 0.15 or older, and signing with the real Sparrow and Bitcoin
+Keeper apps.
 
 **There was no independent security audit.** This is a beta. Use it only with small amounts.
 

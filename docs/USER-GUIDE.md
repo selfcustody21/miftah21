@@ -2,7 +2,7 @@
 
 > **This is a beta version. Use small amounts only, and keep your seed backup.**
 
-There was no outside security audit. What was tried on real cards is in the [README](../README.md#what-was-tested).
+There was no outside security audit. What was tried on real cards is in the [README](../README.md#tested-cards).
 
 **Three things to know first**
 

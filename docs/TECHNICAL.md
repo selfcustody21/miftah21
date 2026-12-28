@@ -2,7 +2,8 @@
 
 For developers and for readers who want every detail. How to use the app is in the [user guide](USER-GUIDE.md).
 
-"Worked on a real card" means that a person tried it. Everything else is only tested on a computer and in an emulator, with a
+"Worked on a real card" means that a person tried it. The cards and versions are in
+[Tested cards](../README.md#tested-cards). Everything else is only tested on a computer and in an emulator, with a
 made-up card. There was no outside security audit.
 
 ## What is stored
@@ -194,7 +195,7 @@ Do not use **Multisig, Nested SegWit** with this version: it would be saved as t
 
 ## Verify address
 
-*Not tested on a real card yet.*
+*Checking addresses worked on real cards with applet 0.16. Which kinds of address were tried was not written down.*
 
 Checks that an address belongs to your card or your vault, before money is sent to it. A hacked wallet app could show you an
 address of somebody else. Miftah21 calculates your addresses itself.
@@ -318,7 +319,9 @@ BIP383, and addresses calculated by a separate program.
 
 ### Saved vaults
 
-Not tested on a real card yet. Saving is your choice, and off until you ask for it.
+*Saving a vault worked with real cards with applet 0.16, and an update of the app kept the saved vaults.*
+
+Saving is your choice, and off until you ask for it.
 
 - After the card proved that it is part of the vault, **Save this vault** keeps the vault configuration and a name on this
   phone. Never a PIN, PUK, seed, passphrase or card name.
@@ -340,8 +343,8 @@ Not tested on a real card yet. Saving is your choice, and off until you ask for 
 
 ## Sign payment
 
-*Worked on real cards: a BlueWallet single wallet (applet 0.12 and 0.16) and a Nunchuk vault (applet 0.16). Not tried with the
-real Sparrow and Bitcoin Keeper apps.* Try it first with a very small amount.
+*Worked on real cards: a BlueWallet single wallet (applet 0.12 and 0.16) and a Nunchuk vault (applet 0.16). A vault payment without the vault worked too;
+the versions were not written down. Not tried with the real Sparrow and Bitcoin Keeper apps.* Try it first with a very small amount.
 
 Miftah21 signs a payment that a wallet app made (a PSBT, version 0).
 
@@ -514,7 +517,7 @@ more. **Anyone with the PIN can read the name, so write no secrets in it.** An e
 
 ## Remove seed
 
-*Not tested on a real card yet.*
+*Worked on a real card. The applet version was not written down.*
 
 Deletes the seed from the card. The PIN, the PUK and the card name stay. **Without a backup of the seed,
 the bitcoin is lost forever.**

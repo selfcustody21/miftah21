@@ -6,10 +6,42 @@
 
 > **This is a beta version. Use small amounts only, and keep your seed backup.**
 
-Miftah21 is an Android app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC. It works
+Miftah21 is an app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC. It works
 offline: the app has no internet access at all.
 
+Available now for Android. An iPhone version is planned for the future.
+
 Independent app, not made by Satochip.
+
+## Download
+
+Get Miftah21 only from https://github.com/selfcustody21/miftah21/releases
+
+Each version has three files:
+
+- the app: `Miftah21-v<version>.apk`
+- `SHA256SUMS.txt`, with the SHA-256 of the app
+- `SHA256SUMS.txt.asc`, the PGP signature of that file
+
+**[Check the download](docs/TESTING.md#2-check-the-download) before you install it.** You need these two numbers:
+
+| | |
+|---|---|
+| Certificate SHA-256 of the app | `80ab43d5bf1281bd93d1632784800ece879b11f0d00ca5eb9310b2ed1eb40592` |
+| PGP key | `3971 B8B0 D730 22C6 7B7F C12F 7F8A 269C EEE7 512C`, also on https://selfcustody21.com/resources |
+
+## Which card do I need?
+
+- **Ready-made:** a Satochip card.
+- **DIY:** make your own card from an empty Java Card and the open-source Satochip applet: https://github.com/Toporin/SatochipApplet
+
+For a DIY card, we recommend the NXP JCOP4 J3R180. The NXP JCOP3 J3H145 also works.
+
+The applet and its instructions are in the Satochip project. Miftah21 does not install it. **Installing the applet again erases the
+seed, keys and PIN on the card. Keep your seed backup.**
+
+Miftah21 treats a DIY card as a normal card. It only cannot show who made it: you see "No certificate" or "Maker not known to
+Miftah21". That is normal for a DIY card.
 
 ## What it does
 
@@ -33,29 +65,29 @@ It does not create a seed. It does not show a balance, and it cannot send: your 
 | [Changes](CHANGELOG.md) | What is new in each version |
 | [Contributing](CONTRIBUTING.md) | How to build it and help |
 
-## What was tested
+## Tested cards
 
 **There was no outside security audit.** Miftah21 was tested with automatic tests, in an emulator with a made-up card, and by one
-person with real cards.
+person with these real cards:
 
-| On real cards | Applet 0.12 | Applet 0.16 |
-|---|---|---|
-| Read the card, enter the PIN | worked | worked |
-| Set up card | worked | worked, with a card name |
-| Import seed | worked, from a QR code | worked |
-| Export wallet | worked, BlueWallet | worked, BlueWallet and Nunchuk |
-| Sign payment | worked once, BlueWallet | worked, BlueWallet (single wallet) and Nunchuk (vault) |
-| Factory reset | worked, five taps | worked, one tap |
-| Change PIN, unlock PIN, card name | not tested | worked |
-| Verify an address in a vault | worked on a real card; the applet version was not written down | |
+| Chip | Applet | App version | What worked |
+|---|---|---|---|
+| J3R180 | 0.12-0.5 | early test versions | set up, seed import, export, one single wallet payment, factory reset |
+| J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 7 | set up, seed import, saving vaults, checking addresses, one single wallet payment and one vault payment, both signed and sent |
+| not written down | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
 
-**Not tested on a real card:** applet 0.13, 0.14 and 0.15, Remove seed, saved vaults, verifying an address of a single wallet, and
-signing with the real Sparrow and Bitcoin Keeper apps. Few phone models were tried.
+Remove seed, and signing a vault payment without the vault, also worked with a real card. The versions were not written down.
+
+**Not tested with a real card:** applet 0.13, 0.14 and 0.15, unlock PIN with applet 0.15 or older, and signing with the real Sparrow and
+Bitcoin Keeper apps. Few phone models were tried.
+
+More tests may follow. [Tell us](docs/TESTING.md#5-report) if you tested another card. Details for each function are in
+[How it works](docs/TECHNICAL.md).
 
 ## Requirements
 
 - Android 8 or newer, with NFC
-- A Satochip card with applet 0.12 or newer. Other cards are refused.
+- A Satochip card with applet 0.12 or newer, see [Which card do I need?](#which-card-do-i-need) Other cards are refused.
 - To sign by QR code: a wallet app on **another** phone or computer
 
 ## Is it really offline?
@@ -64,7 +96,7 @@ You can check it yourself. Android gives an app no internet without the INTERNET
 computer with the Android SDK:
 
 ```
-aapt2 dump permissions Miftah21-<version>.apk
+aapt2 dump permissions Miftah21-v<version>.apk
 ```
 
 It must show only NFC, CAMERA, HIDE_OVERLAY_WINDOWS, and one that starts with the app's own name (it lets nobody in). The build
@@ -74,8 +106,6 @@ stops if any other permission is added. How to build it yourself is in [CONTRIBU
 
 Website: selfcustody21.com
 Source code: github.com/selfcustody21/miftah21
-
-Get the app only from the releases of this repository, and [check the download](docs/TESTING.md#2-check-the-download).
 
 Developed by SelfCustody21 with AI assistance.
 

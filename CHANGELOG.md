@@ -4,7 +4,7 @@ Versions: `0.1.0-beta.1`, then `beta.2`, `beta.3` for fixes, `0.2.0-beta.1` for 
 From `0.1.0-beta.1` on, the app ID and the signing key stay the same, so each version installs over the one before and keeps your
 saved vaults.
 
-## 0.1.0-beta.1 (not published yet)
+## 0.1.0-beta.1
 
 The first public beta.
 
@@ -17,6 +17,8 @@ The first public beta.
 - Offline check of the card's certificate
 - Light and dark mode
 - License: GNU General Public License, version 3
+
+What was tried with real cards is in [Tested cards](README.md#tested-cards).
 
 Earlier test versions were called "Miftah" and had another app ID. Such a version stays on the phone as a second app, with its own
 saved vaults. Scan and save your vaults in Miftah21 first. Then uninstall the old app.
