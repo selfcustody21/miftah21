@@ -1,0 +1,526 @@
+// Copyright (C) 2026 SelfCustody21
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.selfcustody21.miftah21.flow
+
+import com.selfcustody21.miftah21.bitcoin.AddressPlace
+import com.selfcustody21.miftah21.bitcoin.InputField
+import com.selfcustody21.miftah21.bitcoin.KeyPath
+import com.selfcustody21.miftah21.bitcoin.Multisig
+import com.selfcustody21.miftah21.bitcoin.OutputScript
+import com.selfcustody21.miftah21.bitcoin.OutputUse
+import com.selfcustody21.miftah21.bitcoin.PathStep
+import com.selfcustody21.miftah21.bitcoin.PaymentMaker
+import com.selfcustody21.miftah21.bitcoin.PaymentProblem
+import com.selfcustody21.miftah21.bitcoin.Psbt
+import com.selfcustody21.miftah21.bitcoin.PsbtField
+import com.selfcustody21.miftah21.bitcoin.PsbtFields
+import com.selfcustody21.miftah21.bitcoin.PsbtResult
+import com.selfcustody21.miftah21.bitcoin.PublishedKeys
+import com.selfcustody21.miftah21.bitcoin.SavedVault
+import com.selfcustody21.miftah21.bitcoin.SigningWallet
+import com.selfcustody21.miftah21.bitcoin.Vault
+import com.selfcustody21.miftah21.bitcoin.VaultResult
+import com.selfcustody21.miftah21.camera.QrFound
+import com.selfcustody21.miftah21.card.CardAction
+import com.selfcustody21.miftah21.card.FakeCard
+import com.selfcustody21.miftah21.card.FakeCard.Companion.V12_5
+import com.selfcustody21.miftah21.card.FakeCard.Companion.V16
+import com.selfcustody21.miftah21.card.SignStop
+import com.selfcustody21.miftah21.card.TestSeed
+import com.selfcustody21.miftah21.card.testReader
+import com.selfcustody21.miftah21.saved.FakeCipher
+import com.selfcustody21.miftah21.saved.StoreResult
+import com.selfcustody21.miftah21.saved.VaultFile
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** Signing a vault payment: Miftah21 finds the saved vault by itself, or signs without it and says what it cannot prove. */
+class VaultPaymentTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+    private val cipher = FakeCipher()
+    private val file by lazy { File(folder.root, "vaults") }
+    private var asked = 0
+    private var now = 0L
+    private val flow by lazy {
+        CardFlow(testReader(), clock = { now }, inBackground = { it() }, store = VaultFile(file, cipher), askUnlock = { asked++ })
+    }
+
+    private val anna = TestSeed(PublishedKeys.ABANDON_SEED)
+    private val ben = TestSeed(ByteArray(16) { it.toByte() })
+    private val carl = TestSeed(ByteArray(16) { 9 })
+    private val dora = TestSeed(ByteArray(16) { 8 })
+    private val emil = TestSeed(ByteArray(16) { 7 })
+    private val friend = PublishedKeys.hex("0014751e76e8199196d454941c45d1b3a323f1433bd6")
+    private val card = FakeCard(V12_5, seed = PublishedKeys.ABANDON_SEED)
+
+    private fun vault(
+        vararg seeds: TestSeed, needed: Int = 2, path: String = "m/48'/0'/0'/2'", form: (String) -> String = { "wsh($it)" },
+    ) = seeds.joinToString(",") { "${it.account(path)}/<0;1>/*" }
+        .let { (Vault.parse(form("sortedmulti($needed,$it)")) as VaultResult.Valid).vault }
+
+    private val family = vault(anna, ben, carl)
+
+    private fun maker(vault: Vault) = PaymentMaker(SigningWallet.of(vault))
+    private fun payment(vault: Vault = family, change: PaymentMaker.() -> Unit = { change(2, 59_000) }) =
+        maker(vault).input(0, 100_000).pay(friend, 40_000).apply(change).psbt()
+
+    /** Everything goes to somebody else. */
+    private fun all(vault: Vault = family) = payment(vault) { pay(friend, 59_000) }
+
+    private inline fun <reified T : Step> at(): T {
+        assertTrue("${flow.step}", flow.step is T)
+        assertNull(flow.work)
+        return flow.step as T
+    }
+
+    private fun tap(card: FakeCard = this.card) = flow.onCard(card.newTap())
+
+    private fun sendPin() {
+        "1234".forEach(flow.pin::add)
+        flow.submitPin()
+    }
+
+    private fun open(card: FakeCard = this.card) {
+        flow.leave()
+        tap(card)
+        flow.openPin()
+        sendPin()
+        tap(card)
+        flow.open(CardAction.SIGN)
+    }
+
+    private fun scan(psbt: Psbt) = flow.onScanned(QrFound.OfPayment(PsbtResult.Valid(psbt)))
+
+    private fun again(psbt: Psbt) {
+        flow.stopSigning()
+        flow.open(CardAction.SIGN)
+        scan(psbt)
+    }
+
+    private fun scanVault(vault: Vault, name: String? = null) {
+        flow.scanVault()
+        flow.onScanned(QrFound.OfVault(VaultResult.Valid(vault, name)))
+    }
+
+    private fun save(vararg vaults: Pair<String, Vault>) {
+        VaultFile(file, cipher).write(vaults.map { SavedVault(it.first, it.second) })
+    }
+
+    private fun answer(isUnlocked: Boolean = true) {
+        assertEquals(Work.SAVED_VAULTS, flow.work)
+        flow.onUnlocked(isUnlocked)
+    }
+
+    private fun review(): Review = when (val step = flow.step) {
+        is SignStep.Summary -> step.review
+        else -> error("At $step")
+    }
+
+    private fun sign(card: FakeCard = this.card): SignStep.Done {
+        flow.continueSigning()
+        sendPin()
+        tap(card)
+        return at()
+    }
+
+    private fun refused(problem: PaymentProblem) = assertEquals(problem, at<SignStep.Scan>().problem)
+
+    @Test
+    fun theRightVaultAmongMany() {
+        save("Two" to vault(anna, dora), "Family" to family, "Company" to vault(anna, dora, emil), "Not mine" to vault(dora, emil))
+        open()
+        scan(payment())
+        // Only the screen lock. No list and no button.
+        answer()
+        assertEquals("Family", review().vaultName)
+        assertEquals(listOf(OutputUse.LEAVES, OutputUse.CHANGE), review().payment.outputs.map { it.use })
+        assertEquals(1, asked)
+        // The lock is not asked again while the app is in front.
+        again(payment(vault(anna, dora, emil)))
+        assertEquals("Company", review().vaultName)
+        flow.stopSigning()
+        flow.open(CardAction.VERIFY_ADDRESS)
+        assertNotNull(flow.savedVaults)
+        flow.back()
+        flow.leave()
+        assertNull(flow.savedVaults)
+        open()
+        scan(payment())
+        answer()
+        assertEquals(2, asked)
+        val done = sign()
+        assertNull("It is saved already", done.newVault)
+        assertEquals(1, done.signed.payment.signatures)
+    }
+
+    @Test
+    fun leavingClosesTheVaults() {
+        save("Family" to family)
+        open()
+        scan(payment())
+        answer()
+        assertNotNull(flow.savedVaults)
+        flow.onHidden()
+        assertNull(flow.savedVaults)
+        at<Step.FirstTap>()
+        // In the middle of the question.
+        open()
+        scan(payment())
+        flow.onHidden()
+        assertTrue("Android's own question covers the app", flow.isAskingUnlock)
+        now += CardFlow.MAX_UNLOCK_MS + 1
+        flow.onUnlocked(true)
+        at<Step.FirstTap>()
+        assertNull(flow.savedVaults)
+        // While it works, an answer that comes too late changes nothing.
+        open()
+        scan(payment())
+        flow.leave()
+        flow.onUnlocked(true)
+        at<Step.FirstTap>()
+        assertNull(flow.savedVaults)
+    }
+
+    @Test
+    fun withoutChangeNothingIsAsked() {
+        save("Family" to family)
+        for (version in listOf(V12_5, V16)) {
+            val card = FakeCard(version, seed = PublishedKeys.ABANDON_SEED)
+            open(card)
+            scan(all())
+            assertEquals(0, asked)
+            assertNull(review().vaultName)
+            assertEquals(2, review().payment.threshold)
+            assertTrue(review().payment.outputs.none { it.isClaimed || it.mayBeOwn })
+            assertEquals(1, sign(card).signed.payment.signatures)
+            assertEquals("Each key once in a tap", card.pathsRead.distinct(), card.pathsRead)
+        }
+    }
+
+    @Test
+    fun withoutTheVaultChangeIsNeverCalledMine() {
+        for (saved in listOf(emptyList(), listOf("Other" to vault(anna, dora)))) {
+            save(*saved.toTypedArray())
+            if (saved.isEmpty()) file.delete()
+            asked = 0
+            open()
+            scan(payment())
+            if (saved.isNotEmpty()) answer()
+            assertTrue(at<SignStep.AskVault>().canGoWithout)
+            assertFalse("Nothing to open", flow.areVaultsLocked)
+            flow.continueWithoutVault()
+            val payment = review().payment
+            assertEquals(99_000, payment.leaving)
+            assertTrue(payment.outputs.all { it.use == OutputUse.LEAVES && it.place == null })
+            assertEquals(listOf(false, true), payment.outputs.map { it.isClaimed })
+            val done = sign()
+            assertTrue(done.signed.payment.outputs[1].isClaimed)
+            assertNull("Nothing is known that could be saved", done.newVault)
+            assertEquals(1, done.signed.payment.signatures)
+        }
+    }
+
+    @Test
+    fun aCancelledScreenLock() {
+        save("Family" to family)
+        open()
+        scan(payment())
+        answer(isUnlocked = false)
+        assertNull(flow.savedVaults)
+        at<SignStep.AskVault>()
+        assertTrue("Open saved vaults comes first", flow.areVaultsLocked)
+        flow.useSavedVault()
+        answer(isUnlocked = false)
+        assertTrue(flow.areVaultsLocked)
+        // This button really opens them.
+        flow.useSavedVault()
+        answer()
+        assertEquals("Family", review().vaultName)
+        assertFalse(flow.areVaultsLocked)
+        flow.leave()
+        open()
+        scan(payment())
+        answer(isUnlocked = false)
+        flow.continueWithoutVault()
+        assertTrue(review().payment.outputs[1].isClaimed)
+        flow.stopSigning()
+        flow.open(CardAction.SIGN)
+        scan(payment())
+        answer()
+        assertEquals("Family", review().vaultName)
+    }
+
+    /** What an attacker would do: nearly the saved vault. */
+    @Test
+    fun aChangedVaultIsRefused() {
+        save("Company" to vault(anna, dora, emil), "Family" to family)
+        val changed = mapOf(
+            "another key" to vault(anna, ben, TestSeed(ByteArray(16) { 5 })),
+            "one key less" to vault(anna, ben),
+            "another rule" to vault(anna, ben, carl, needed = 1),
+            "another type" to vault(anna, ben, carl) { "sh(wsh($it))" },
+            "another path" to vault(anna, ben, carl, path = "m/48'/0'/1'/2'"),
+        )
+        open()
+        for ((what, vault) in changed) {
+            // Also without change: the vaults are open, so the difference is seen.
+            for (payment in listOf(payment(vault), all(vault))) {
+                again(payment)
+                if (flow.savedVaults == null) {
+                    if (flow.work == null) continue
+                    answer()
+                }
+                assertEquals(what, PaymentProblem.CHANGED_VAULT, at<SignStep.Scan>().problem)
+                // Only with exactly the same keys it may be a second vault of the same signers.
+                assertEquals(what, what == "another rule" || what == "another type", at<SignStep.Scan>().mayBeOtherVault)
+                flow.continueWithoutVault()
+                refused(PaymentProblem.CHANGED_VAULT)
+            }
+        }
+        // The names of the other keys are changed too.
+        again(renamed(payment(vault(anna, ben, TestSeed(ByteArray(16) { 5 })))))
+        refused(PaymentProblem.CHANGED_VAULT)
+        assertFalse(at<SignStep.Scan>().mayBeOtherVault)
+        assertEquals(0, card.hashesSigned.size)
+    }
+
+    /** Two real vaults with the same signers. The second one works after it is saved, and not before. */
+    @Test
+    fun twoVaultsWithTheSameSigners() {
+        val second = vault(anna, ben, carl, needed = 3)
+        save("Family" to family)
+        open()
+        scan(payment(second))
+        answer()
+        refused(PaymentProblem.CHANGED_VAULT)
+        assertTrue(at<SignStep.Scan>().mayBeOtherVault)
+        flow.continueWithoutVault()
+        flow.continueSigning()
+        refused(PaymentProblem.CHANGED_VAULT)
+        // The names of the keys are changed too.
+        scanAgain(renamed(payment(second)))
+        refused(PaymentProblem.CHANGED_VAULT)
+        assertFalse(at<SignStep.Scan>().mayBeOtherVault)
+        // One input of each vault.
+        val both = listOf(family, second).map { maker(it).input(0, 50_000).input(1, 50_000).pay(friend, 99_000).psbt() }
+        scanAgain(both[0].withInputs(listOf(both[0].inputs[0], both[1].inputs[1])))
+        assertFalse(at<SignStep.Scan>().mayBeOtherVault)
+        assertEquals(0, card.hashesSigned.size)
+        // Another saved vault with other keys: no advice.
+        flow.leave()
+        save("Family" to family, "Company" to vault(anna, ben, dora))
+        open()
+        scan(payment(second))
+        answer()
+        refused(PaymentProblem.CHANGED_VAULT)
+        assertFalse(at<SignStep.Scan>().mayBeOtherVault)
+        flow.leave()
+        save("Family" to family, "Second" to second)
+        open()
+        scan(payment(second))
+        answer()
+        assertEquals("Second", review().vaultName)
+        assertEquals(3, sign().signed.payment.threshold)
+    }
+
+    /** The same advice for a vault that is scanned for the payment. */
+    @Test
+    fun aScannedVaultWithTheSameSigners() {
+        save("Family" to family)
+        for ((vault, isAdvised) in listOf(vault(anna, ben, carl, needed = 3) to true, vault(anna, ben, dora) to false)) {
+            open()
+            scan(payment(vault))
+            answer(isUnlocked = false)
+            scanVault(vault)
+            flow.compareVault()
+            answer()
+            assertFalse(at<SignStep.ShowVault>().canContinue)
+            assertEquals(isAdvised, at<SignStep.ShowVault>().mayBeOtherVault)
+            flow.leave()
+        }
+    }
+
+    /** Other fingerprints for all keys but the card's. */
+    private fun renamed(psbt: Psbt) = psbt.withInputs(psbt.inputs.map { input ->
+        PsbtFields(input.all.map { field ->
+            val isOther = field.type == InputField.KEY && field.value.take(4) != PublishedKeys.hex(anna.fingerprint).toList()
+            if (isOther) PsbtField(field.key, byteArrayOf(1, 2, 3, 4) + field.value.drop(4)) else field
+        })
+    })
+
+    @Test
+    fun falseChangeWithMyKeyAndTwoOthers() {
+        save("Family" to family)
+        val thief = maker(vault(anna, dora, emil))
+        val place = AddressPlace(true, 2)
+        val false1 = PaymentMaker.Output(thief.script(place).output, 59_000, thief.claims(place))
+        // Or with the true names, for a false address.
+        val false2 = PaymentMaker.Output(thief.script(place).output, 59_000, maker(family).claims(place))
+        open()
+        for (output in listOf(false1, false2)) {
+            again(payment { outputs += output })
+            if (flow.savedVaults == null) answer()
+            refused(PaymentProblem.FALSE_CHANGE)
+            assertTrue(at<SignStep.Scan>().isVault)
+        }
+        // Without the vault it can be signed, but it is never called change.
+        flow.leave()
+        file.delete()
+        open()
+        for (output in listOf(false1, false2)) {
+            again(payment { outputs += output })
+            flow.continueWithoutVault()
+            assertEquals(99_000, review().payment.leaving)
+            assertTrue(review().payment.outputs[1].isClaimed)
+        }
+    }
+
+    @Test
+    fun theUserIsAskedOnlyWhenTwoVaultsProveEverything() {
+        // The same vault, saved under two names by an older version or by hand.
+        save("One" to family, "Two" to family)
+        open()
+        scan(payment())
+        answer()
+        assertEquals(listOf("One", "Two"), at<SignStep.ChooseVault>().fitting.map { it.name })
+        flow.chooseVault(at<SignStep.ChooseVault>().fitting[1])
+        assertEquals("Two", review().vaultName)
+    }
+
+    @Test
+    fun aNewVaultIsSavedOnlyAfterSigning() {
+        open()
+        scan(payment())
+        scanVault(family, "From the app")
+        flow.saveVault()
+        at<SignStep.ShowVault>()
+        flow.continueSigning()
+        flow.saveVault()
+        assertNull(review().vaultName)
+        val done = sign()
+        assertNotNull(done.newVault)
+        flow.saveVault()
+        at<AddressStep.AskSave>()
+        flow.back()
+        assertTrue("The signed payment is still there", flow.step === done)
+        flow.saveVault()
+        flow.nameVault()
+        assertEquals("From the app", flow.vaultName.text)
+        flow.vaultName.type("Family")
+        flow.continueVaultName()
+        answer()
+        assertNull(at<SignStep.Done>().newVault)
+        assertTrue(at<SignStep.Done>().signed === done.signed)
+        assertEquals(listOf("Family"), (VaultFile(file, cipher).open() as StoreResult.Opened).vaults.map { it.name })
+        again(payment())
+        assertEquals("Family", review().vaultName)
+    }
+
+    /** The scanned vault does not fit. When it only looks right, there is no way around it. */
+    @Test
+    fun aWrongScannedVault() {
+        open()
+        scan(payment())
+        scanVault(vault(anna, dora, emil))
+        flow.continueSigning()
+        assertEquals(PaymentProblem.OTHER_WALLET, at<SignStep.AskVault>().problem)
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+        scanVault(vault(anna, ben, carl, needed = 1))
+        flow.continueSigning()
+        assertFalse(at<SignStep.AskVault>().canGoWithout)
+        flow.continueWithoutVault()
+        at<SignStep.AskVault>()
+    }
+
+    /** The payment lies about the card's key. The card proves it before it gets a single hash. */
+    @Test
+    fun theCardMustProveItsKey() {
+        for (version in listOf(V12_5, V16)) {
+            val other = FakeCard(version, seed = PublishedKeys.ABANDON_SEED)
+            open(other)
+            // Somebody else's vault, with the name of this card on the first key.
+            val psbt = all(vault(ben, carl)).let { psbt ->
+                psbt.withInputs(psbt.inputs.map { input ->
+                    PsbtFields(input.all.map { field ->
+                        val isBen = field.type == InputField.KEY && field.value.take(4) == PublishedKeys.hex(ben.fingerprint).toList()
+                        if (isBen) PsbtField(field.key, PublishedKeys.hex(anna.fingerprint) + field.value.drop(4)) else field
+                    })
+                })
+            }
+            scan(psbt)
+                flow.continueSigning()
+            sendPin()
+            tap(other)
+            assertEquals(SignStop.OTHER_KEY, at<SignStep.Refused>().reason)
+            assertEquals(0, other.hashesSigned.size)
+        }
+    }
+
+    @Test
+    fun scriptsThatDoNotFitAreRefused() {
+        fun changed(psbt: Psbt, change: (PsbtField) -> PsbtField?) =
+            psbt.withInputs(psbt.inputs.map { PsbtFields(it.all.mapNotNull(change)) })
+        val good = all()
+        val otherScript = Multisig.script(1, maker(family).script(AddressPlace(false, 0)).keys)
+        open()
+        scan(changed(good) { if (it.type == InputField.WITNESS_SCRIPT) PsbtField(it.key, otherScript) else it })
+        refused(PaymentProblem.NOT_VALID)
+        scanAgain(changed(good) { it.takeIf { it.type != InputField.WITNESS_SCRIPT } })
+        refused(PaymentProblem.NOT_VALID)
+        // The card is not in this vault.
+        scanAgain(all(vault(ben, carl)))
+        refused(PaymentProblem.OTHER_CARD)
+        // An unusual place.
+        scanAgain(changed(good) {
+            if (it.type == InputField.KEY) PsbtField(it.key, PaymentMaker.origin(anna.fingerprint, listOf(PathStep(1, false)))) else it
+        })
+        refused(PaymentProblem.OTHER_PATH)
+        // Two inputs from different vaults.
+        val two = maker(family).input(0, 50_000).input(1, 50_000).pay(friend, 99_000).psbt()
+        val other = maker(vault(anna, dora)).input(0, 50_000).input(1, 50_000).pay(friend, 99_000).psbt()
+        scanAgain(two.withInputs(listOf(two.inputs[0], other.inputs[1])))
+        refused(PaymentProblem.OTHER_WALLET)
+        // Legacy needs the whole older payment, also here.
+        for (type in listOf<(String) -> String>({ "sh($it)" }, { "sh(wsh($it))" })) {
+            scanAgain(all(vault(anna, ben, form = type)))
+            assertEquals(1, sign().signed.payment.signatures)
+            flow.stopSigning()
+            flow.open(CardAction.SIGN)
+        }
+    }
+
+    private fun scanAgain(psbt: Psbt) {
+        flow.scanPayment()
+        scan(psbt)
+    }
+
+    @Test
+    fun onlyRealMultisigScriptsAreRead() {
+        val keys = maker(family).script(AddressPlace(false, 0)).keys
+        for (needed in 1..3) {
+            val script = Multisig.script(needed, keys)
+            val read = checkNotNull(Multisig.read(script))
+            assertEquals(needed, read.threshold)
+            assertEquals(keys.map { it.toList() }, read.keys.map { it.toList() })
+            for (at in listOf(0, 1, script.size - 2, script.size - 1)) {
+                assertNull("$at", Multisig.read(script.copyOf().also { it[at] = 0 }))
+            }
+            assertNull(Multisig.read(script.dropLast(1).toByteArray()))
+            assertNull(Multisig.read(script + 0))
+        }
+        assertNull(Multisig.read(Multisig.script(4, keys)))
+        assertNull(Multisig.read(Multisig.script(2, listOf(keys[0], keys[0]))))
+        assertNull(Multisig.read(ByteArray(0)))
+        assertNull(Multisig.read(OutputScript.ofKeyHash(ByteArray(20))))
+        assertEquals(10, KeyPath.MAX_STEPS)
+    }
+}

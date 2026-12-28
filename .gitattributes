@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.ttf binary
+# Keep upstream files byte for byte.
+third_party/satochip-lib/** -text
+licenses/satochip-lib/LICENSE -text
+third_party/hummingbird/src/** -text
+licenses/hummingbird/** -text
+licenses/cbor/LICENSE -text

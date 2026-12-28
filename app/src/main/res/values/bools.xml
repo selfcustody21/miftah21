@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 SelfCustody21 -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <bool name="dark_bar_icons">true</bool>
+
+    <!--
+        Before Android 12, the phone draws the first empty window without knowing the choice made in
+        Miftah21. It could flash white, so there it is turned off.
+    -->
+    <bool name="no_start_window">true</bool>
+</resources>

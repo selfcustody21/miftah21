@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 SelfCustody21 -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Only the first moment, before the app draws. All other colors are in MiftahTheme.kt. -->
+    <style name="Theme.Miftah21.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:navigationBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">@bool/dark_bar_icons</item>
+        <item name="android:windowDisablePreview">@bool/no_start_window</item>
+        <!-- Miftah21 has its own dark colors. The phone must not change them. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+    </style>
+
+    <style name="Theme.Miftah21" parent="Theme.Miftah21.Base" />
+</resources>

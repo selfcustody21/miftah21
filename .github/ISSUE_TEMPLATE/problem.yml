@@ -1,0 +1,50 @@
+name: Problem
+description: Something does not work, or a text is wrong or unclear
+title: "Problem: "
+labels: ["problem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post a PIN, PUK, seed, passphrase, xpub, full address, or photos that show them.** Everyone can read this page.
+
+        **A security problem? Do not write it here.** Use the private contact in the file `SECURITY.md`.
+  - type: textarea
+    id: info
+    attributes:
+      label: Report info
+      description: "In Miftah21: Settings, About, Copy report info. Paste it here."
+      placeholder: |
+        Miftah21: 0.1.0-beta.1
+        Android: 16
+        Phone: Google Pixel 8
+        Card version: 0.12-0.5
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Step by step, so that we can try it too.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Write the message from the screen. Leave out addresses and keys.
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet app and its version, if you used one
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send
+      options:
+        - label: There is no PIN, PUK, seed, passphrase, xpub or full address in this text or in a photo.
+          required: true
+        - label: This is not a security problem.
+          required: true

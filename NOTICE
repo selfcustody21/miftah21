@@ -1,0 +1,67 @@
+Miftah21
+Copyright (C) 2026 SelfCustody21
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License, version 3 only, as published by
+the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+SPDX-License-Identifier: GPL-3.0-only
+
+ADDITIONAL TERMS (section 7 of the GNU General Public License, version 3)
+
+1. Names and marks (section 7(e)). This license gives no rights under
+trademark law to use the names "Miftah21" and "SelfCustody21", their logos, or
+the Miftah21 app icon. You may use the names to say truthfully where the code
+comes from, for example "based on Miftah21".
+
+2. Origin (section 7(c)). Do not misrepresent the origin of this program. Mark
+changed versions in a reasonable way as different from the original version.
+
+LOGOS AND APP ICON
+
+The logos and the app icon are separate works. They are not covered by the GNU
+General Public License. Copyright (C) 2026 SelfCustody21. You may copy and
+share them, unchanged, as part of unchanged copies of Miftah21, as source code
+or as an app. For a changed version, replace them with your own.
+
+These terms are only about names, logos and the icon. They do not limit what
+you may do with the code: you may use, study, change and share it, also for
+money, under the GNU General Public License, version 3.
+
+FILES WITH LOGOS AND THE ICON
+
+  app/src/main/res/drawable/logo_miftah.xml
+  app/src/main/res/drawable/ic_launcher_foreground.xml
+  app/src/main/res/drawable/ic_launcher_monochrome.xml
+  docs/images/miftah21-icon-512.png
+
+The full license text is in the file LICENSE.
+
+OTHER PEOPLE'S WORK
+
+Miftah21 is independent. It is not made, checked or supported by Satochip.
+"Satochip" is only used to say which cards the app works with.
+
+This product contains software and fonts of others. They keep their own
+licenses, copyright lines and notices. The full license texts
+are in the folder "licenses", and in the app under About, "Third-party
+licenses":
+
+  satochip-lib, by Toporin (Satochip)               Apache License 2.0
+    based on status-keycard-java, by Status         Apache License 2.0
+  Bouncy Castle                                     Bouncy Castle License (MIT)
+  Hummingbird, by Sparrow Wallet                    Apache License 2.0
+    based on URKit, by Blockchain Commons           BSD-2-Clause Plus Patent
+  cbor-java                                         Apache License 2.0
+  ZXing                                             Apache License 2.0
+  AndroidX and Jetpack Compose                      Apache License 2.0
+  Kotlin and kotlinx.coroutines, by JetBrains       Apache License 2.0
+  Guava ListenableFuture, JSpecify                  Apache License 2.0
+  BIP39 English word list, by Pavol Rusnak          MIT License
+  Inter, Almarai and JetBrains Mono fonts           SIL Open Font License 1.1
+
+Details, versions and checksums: third_party/README.md

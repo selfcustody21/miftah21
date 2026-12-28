@@ -1,0 +1,213 @@
+// Copyright (C) 2026 SelfCustody21
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.selfcustody21.miftah21
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.TextureView
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import com.selfcustody21.miftah21.camera.CameraState
+import com.selfcustody21.miftah21.camera.QrCamera
+import com.selfcustody21.miftah21.card.CardLibraryLogging
+import com.selfcustody21.miftah21.flow.CardFlow
+import com.selfcustody21.miftah21.flow.ScanStep
+import com.selfcustody21.miftah21.nfc.AndroidNfcPhone
+import com.selfcustody21.miftah21.nfc.NfcCardReader
+import com.selfcustody21.miftah21.nfc.NfcPhone
+import com.selfcustody21.miftah21.nfc.NfcState
+import com.selfcustody21.miftah21.saved.AndroidVaultCipher
+import com.selfcustody21.miftah21.saved.VaultFile
+import com.selfcustody21.miftah21.settings.Appearance
+import com.selfcustody21.miftah21.settings.AppearanceSetting
+import com.selfcustody21.miftah21.settings.BetaNotice
+import com.selfcustody21.miftah21.settings.isBetaVersion
+import com.selfcustody21.miftah21.settings.isNight
+import com.selfcustody21.miftah21.ui.BetaNoticeScreen
+import com.selfcustody21.miftah21.ui.MiftahApp
+import com.selfcustody21.miftah21.ui.ScanActions
+import com.selfcustody21.miftah21.ui.theme.MiftahTheme
+import com.selfcustody21.miftah21.ui.theme.colorWindow
+import java.io.File
+
+open class MainActivity : ComponentActivity() {
+    // Kept in memory only. A PIN, PUK, seed or card is never saved. Only a vault, when the user asks for it.
+    internal val flow by lazy {
+        val file = File(noBackupFilesDir, "vaults")
+        CardFlow(store = VaultFile(file, AndroidVaultCipher(applicationContext)), askUnlock = { runOnUiThread(::askUnlock) })
+    }
+    private val unlockQuestion = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        flow.onUnlocked(it.resultCode == RESULT_OK)
+    }
+    private val nfc by lazy { NfcCardReader(nfcPhone()) }
+    private var nfcState by mutableStateOf(NfcState.ON)
+    private val camera by lazy {
+        QrCamera(this, onFound = { flow.onScanned(it) }, onUnclear = { isCodeUnclear = it }, onProblem = { cameraState = CameraState.BROKEN })
+    }
+    private var cameraState by mutableStateOf(CameraState.NOT_ALLOWED)
+    /** A tap failed, and the card still lies on the phone. */
+    private var mustLift by mutableStateOf(false)
+    private var isCodeUnclear by mutableStateOf(false)
+
+    /** Not null only while the scan screen shows the camera. */
+    private var cameraView: TextureView? = null
+    private var maySettingsOpen = false
+    private val cameraQuestion = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed ->
+        readCameraState()
+        // Android does not ask again after two times "no". Then only the phone's settings can allow it.
+        if (!isAllowed && maySettingsOpen && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        }
+    }
+    private var appearance by mutableStateOf(Appearance.FOLLOW_PHONE)
+
+    /** The first time, the beta notice comes before everything else. No card is read behind it. */
+    private var isNoticeShown by mutableStateOf(false)
+
+    /** Only a test gives another one. */
+    protected open fun nfcPhone(): NfcPhone = AndroidNfcPhone(this)
+
+    /** Only a test skips it. */
+    protected open fun mustShowNotice(version: String, notice: BetaNotice): Boolean = version.isBetaVersion && !notice.isRead
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        CardLibraryLogging.turnOff()
+        // No screenshots, screen recording or preview in the recent apps list.
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // From Android 12, no other app can show a window over any screen of Miftah21.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(true)
+        // On older phones: ignore touches while another app draws over this one.
+        window.decorView.filterTouchesWhenObscured = true
+        // Password managers have nothing to fill in or save here.
+        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        val setting = AppearanceSetting(this)
+        appearance = setting.load()
+        // Before the first picture, so nothing flashes.
+        colorWindow(appearance.isDark(resources.configuration.isNight))
+        nfcState = nfc.state
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        val notice = BetaNotice(this)
+        isNoticeShown = mustShowNotice(version, notice)
+        setContent {
+            val isDark = appearance.isDark(LocalConfiguration.current.isNight)
+            LaunchedEffect(isDark) { colorWindow(isDark) }
+            MiftahTheme(isDark) {
+                if (isNoticeShown) {
+                    BetaNoticeScreen {
+                        notice.markRead()
+                        isNoticeShown = false
+                    }
+                    return@MiftahTheme
+                }
+                MiftahApp(
+                    flow,
+                    nfcState,
+                    version,
+                    appearance,
+                    onAppearance = {
+                        appearance = it
+                        setting.save(it)
+                    },
+                    onNfcSettings = ::openNfcSettings,
+                    camera = cameraState,
+                    isCodeUnclear = isCodeUnclear,
+                    scan = scanActions,
+                    onWaiting = nfc::keepListening,
+                    mustLift = mustLift,
+                )
+            }
+        }
+    }
+
+    private val scanActions = ScanActions(
+        allow = { isButton ->
+            // Not right after the user said "no" to the question itself.
+            maySettingsOpen = isButton && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+            cameraQuestion.launch(Manifest.permission.CAMERA)
+        },
+        retry = ::readCameraState,
+        onView = {
+            cameraView = it
+            openCamera()
+        },
+        onSize = { camera.fit(it) },
+        onGone = {
+            cameraView = null
+            camera.stop()
+        },
+    )
+
+    private fun readCameraState() {
+        cameraState = when {
+            camera.isMissing -> CameraState.MISSING
+            camera.isAllowed -> CameraState.READY
+            else -> CameraState.NOT_ALLOWED
+        }
+    }
+
+    private fun openCamera() {
+        val step = flow.step as? ScanStep
+        val view = cameraView
+        if (view != null && step != null && step.isScanning) {
+            flow.onCameraOpened()
+            camera.start(view, step.wanted)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        readCameraState()
+        openCamera()
+        nfc.start(onState = { nfcState = it }, onMustLift = { mustLift = it }) { !isNoticeShown && flow.onCard(it) }
+    }
+
+    override fun onPause() {
+        camera.stop()
+        nfc.stop()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        flow.onHidden()
+        // The screen is not drawn again in the background, so the last camera picture is thrown away here.
+        cameraView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        super.onStop()
+    }
+
+    /** Android's own screen: fingerprint, or the PIN, pattern or password of the phone. Needs no permission. */
+    private fun askUnlock() {
+        @Suppress("DEPRECATION")
+        val question = getSystemService(KeyguardManager::class.java)
+            .createConfirmDeviceCredentialIntent(getString(R.string.saved_title), getString(R.string.work_saved_info))
+        try {
+            if (question == null) flow.onUnlocked(false) else unlockQuestion.launch(question)
+        } catch (_: ActivityNotFoundException) {
+            flow.onUnlocked(false)
+        }
+    }
+
+    private fun openNfcSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+}

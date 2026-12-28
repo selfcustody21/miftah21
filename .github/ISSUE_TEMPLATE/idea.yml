@@ -1,0 +1,30 @@
+name: Idea
+description: Something that would make Miftah21 better
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post a PIN, PUK, seed, passphrase, xpub, full address, or photos that show them.** Everyone can read this page.
+
+        **A security problem? Do not write it here.** Use the private contact in the file `SECURITY.md`.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is your idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help you with?
+    validations:
+      required: true
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send
+      options:
+        - label: There is no PIN, PUK, seed, passphrase, xpub or full address in this text or in a photo.
+          required: true

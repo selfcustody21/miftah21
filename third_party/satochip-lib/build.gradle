@@ -1,0 +1,40 @@
+apply plugin: 'java-library'
+apply plugin: 'maven-publish'
+
+java {
+    // Build on JDK 17 (or newer)...
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withSourcesJar()
+}
+
+// ...but always emit Java 11 bytecode, so the published artifact does not depend on
+// which JDK happened to run the build. `release` also compiles against the Java 11
+// API signatures, so newer-JDK-only methods are rejected at compile time.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+}
+
+dependencies {
+    // `api`, not `implementation`: SatochipParser.Recover() returns
+    // org.bouncycastle.math.ec.ECPoint, so BouncyCastle is part of this module's
+    // public API and callers need it on their compile classpath.
+    // bcprov-jdk15to18, not bcprov-jdk18on: both ship the same classes, but Gradle treats different
+    // artifactIds as different libraries and puts both on the classpath (duplicate classes on
+    // Android, "signer information does not match" on the JVM). BitcoinJ and other wallet libraries
+    // depend on bcprov-jdk15to18, so with the same artifactId Gradle simply keeps the newest
+    // version and consumers need no exclusions. It also still covers Java 8 / Android.
+    api 'org.bouncycastle:bcprov-jdk15to18:1.86'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            artifactId = 'satochip-lib'
+            from components.java
+        }
+    }
+}
