@@ -1,8 +1,8 @@
-<img src="docs/images/miftah21-icon-512.png" alt="Miftah21 icon" width="128">
+<p align="center"><img src="docs/images/miftah21-logo.png" alt="Miftah21 logo" width="140"></p>
 
-# Miftah21: Bitcoin Card Signer
+<h1 align="center">Miftah21</h1>
 
-by SelfCustody21
+<p align="center">Bitcoin Card Signer, by SelfCustody21</p>
 
 > **This is a beta version. Use small amounts only, and keep your seed backup.**
 
