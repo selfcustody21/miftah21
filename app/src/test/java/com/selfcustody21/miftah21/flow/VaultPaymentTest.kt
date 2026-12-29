@@ -441,6 +441,82 @@ class VaultPaymentTest {
         at<SignStep.AskVault>()
     }
 
+    /** Every way back leads to the same question, still without the way around it. */
+    @Test
+    fun aRefusedVaultStaysRefused() {
+        val payment = payment()
+        val wrong = vault(anna, ben, TestSeed(ByteArray(16) { 5 }))
+        fun assertStopped() {
+            val ask = at<SignStep.AskVault>()
+            assertEquals(PaymentProblem.OTHER_WALLET, ask.problem)
+            assertFalse(ask.canGoWithout)
+            flow.continueWithoutVault()
+            at<SignStep.AskVault>()
+        }
+        open()
+        scan(payment)
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+        scanVault(wrong)
+        flow.continueSigning()
+        assertStopped()
+        flow.scanVault()
+        flow.back()
+        assertStopped()
+        scanVault(wrong)
+        flow.back()
+        assertStopped()
+        // A vault that has nothing to do with it changes nothing. After that, the first problem is shown again.
+        scanVault(vault(anna, dora, emil))
+        flow.continueSigning()
+        assertFalse(at<SignStep.AskVault>().canGoWithout)
+        flow.scanVault()
+        flow.back()
+        assertStopped()
+        // The same payment again, also after the menu, and also when the wallet app wrote it in another way.
+        flow.back()
+        scan(payment)
+        assertStopped()
+        again(renamed(payment))
+        assertStopped()
+        // Another payment is not touched.
+        again(payment { change(3, 58_000) })
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+        // The right vault ends it.
+        again(payment)
+        assertStopped()
+        scanVault(family)
+        flow.continueSigning()
+        review()
+        again(payment)
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+        // And so does leaving the app.
+        scanVault(wrong)
+        flow.continueSigning()
+        assertStopped()
+        open()
+        scan(payment)
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+    }
+
+    /** The saved vaults are opened after the refusal, and none of them fits. */
+    @Test
+    fun aRefusedVaultStaysRefusedAfterTheSavedOnes() {
+        save("Other" to vault(dora, emil))
+        open()
+        scan(payment())
+        answer(isUnlocked = false)
+        scanVault(vault(anna, ben, carl, needed = 1))
+        answer(isUnlocked = false)
+        flow.compareVault()
+        answer()
+        flow.continueSigning()
+        assertFalse(at<SignStep.AskVault>().canGoWithout)
+        flow.useSavedVault()
+        assertFalse(at<SignStep.AskVault>().canGoWithout)
+        flow.continueWithoutVault()
+        at<SignStep.AskVault>()
+    }
+
     /** The payment lies about the card's key. The card proves it before it gets a single hash. */
     @Test
     fun theCardMustProveItsKey() {

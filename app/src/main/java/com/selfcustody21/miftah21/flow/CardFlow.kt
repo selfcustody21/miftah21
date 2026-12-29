@@ -717,8 +717,31 @@ class CardFlow(
             if (value !is AddressStep.Type) typedAddress.clear()
             if (value !is SavedStep.Rename && value !is AddressStep.NameVault && value !is AddressStep.SaveConflict) vaultName.clear()
             if (!value.needsSeed) forgetSeed()
-            currentStep = value
+            currentStep = withRefusal(value)
         }
+
+    /**
+     * Payments that came with a vault that only looks right, and what was wrong with it. Until the right vault is scanned,
+     * or the app is left, none of them can be signed without its vault, whichever way the user takes.
+     */
+    private val refusals = mutableMapOf<List<Byte>, PaymentProblem?>()
+
+    private val Psbt.id get() = transaction.hash.toList()
+
+    private fun withRefusal(value: Step): Step {
+        if (value is SignStep.Summary && value.review.payment.wallet.vault != null) {
+            refusals.remove(value.review.approval.payment.psbt.id)
+        }
+        if (value is SignStep.AskVault) {
+            if (!value.canGoWithout) refusals.putIfAbsent(value.psbt.id, value.problem)
+            if (value.psbt.id in refusals) return value.copy(problem = value.problem ?: refusals[value.psbt.id], canGoWithout = false)
+        }
+        // A payment without marked change does not ask for a vault first.
+        if (value is SignStep.Check && value.wallet.isUnknown && value.psbt.id in refusals) {
+            return SignStep.AskVault(value.card, value.identity, value.psbt, refusals[value.psbt.id], canGoWithout = false)
+        }
+        return value
+    }
 
     /** Not null while a card is being used. The user can only wait. */
     var work: Work? by mutableStateOf(null)
@@ -857,8 +880,8 @@ class CardFlow(
             work = null
             lastTapFinished = clock()
             tapsFinished++
+            startWork(step)
         }
-        startWork(next)
         return watched?.isLost == true || (next as? WaitsForCard)?.problem != null
     }
 
@@ -1438,8 +1461,12 @@ class CardFlow(
             if (current is SignStep.CheckSigned) SignStep.Different(current.card, current.identity)
             else SignStep.Scan(current.card, current.identity, PaymentProblem.NOT_VALID)
         }
-        val isStillWanted = synchronized(lock) { (step === current).also { if (it) step = next } }
-        if (isStillWanted) startWork(next)
+        val shown = synchronized(lock) {
+            if (step !== current) return@inBackground
+            step = next
+            step
+        }
+        startWork(shown)
     }
 
     /** The user is asked only when more than one saved vault proves everything. */
@@ -2270,7 +2297,7 @@ class CardFlow(
                     step = next
                     if (vaults != null) savedVaults = vaults
                     work = null
-                    startWork(next)
+                    startWork(step)
                 }
             }
         }
@@ -2672,6 +2699,7 @@ class CardFlow(
         pin.clear()
         typedPuk.clear()
         savedVaults = null
+        refusals.clear()
         forgetKey()
         resetWord = ""
         vaultTask = null
