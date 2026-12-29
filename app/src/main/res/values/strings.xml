@@ -457,7 +457,7 @@
 
     <!-- Import seed -->
     <string name="import_not_checked">Miftah21 has not checked who made this card. Go back and choose Check again before you import your seed.</string>
-    <string name="import_mismatch">Certificate does not match this card. It may be a fake card. A fake card could steal your seed.</string>
+    <string name="import_mismatch">Certificate does not match this card. It may be a fake card and could steal your seed. Miftah21 does not import a seed into it.</string>
     <string name="import_private">Your words control your bitcoin. Type them only where nobody and no camera can see the screen.</string>
     <string name="import_count">How many words does your seed phrase have?</string>
     <string name="import_or_scan">Or scan a seed QR code (SeedQR, CompactSeedQR or plain words).</string>

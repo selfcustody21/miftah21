@@ -95,6 +95,9 @@ sealed interface PinResult {
      */
     data object MayBeImported : PinResult
 
+    /** The PIN was right, but the certificate belongs to another card. Nothing was sent. */
+    data object FalseCertificate : PinResult
+
     /** The PIN was right, but the card already has a seed. Nothing was sent. */
     data class AlreadySeeded(val overview: CardOverview) : PinResult
 
@@ -786,7 +789,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
 
     /**
      * Sends [pin] with the same rules as [enterPin], then the [seed]: at most once, and only while the card
-     * has none. Then reads the [fingerprint] back from the card. The seed is always wiped here.
+     * has none, and never to a card with a false certificate. Then reads the [fingerprint] back from the card. The seed is always wiped here.
      */
     fun importSeed(
         transport: CardTransport,
@@ -797,9 +800,13 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         lastTryConfirmed: Boolean = false,
     ): PinResult = try {
         withPin(transport, expected, pin, lastTryConfirmed) { session ->
+            // The first check may have been stopped. Without an answer it goes on, as the user was told before.
+            val certificate = session.checkCertificate(makers)
             val before = session.readStatus()
             if (!before.isSetUp || before.pinTriesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
-            if (before.hasSeed) {
+            if (certificate == CertificateCheck.Mismatch) {
+                PinResult.FalseCertificate
+            } else if (before.hasSeed) {
                 PinResult.AlreadySeeded(before)
             } else {
                 session.sendImportSeed(seed)

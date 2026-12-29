@@ -347,10 +347,8 @@ object SampleSteps {
         "opening_remove" to Step.FirstTap(notKnown = NotKnown.REMOVED),
         "opening_reset" to Step.FirstTap(notKnown = NotKnown.RESET),
         "opening_import" to Step.FirstTap(notKnown = NotKnown.IMPORTED),
-        "import_count_mismatch" to Step.ChooseWordCount(unverified.copy(certificate = CertificateCheck.Mismatch), identity),
+        "import_refused" to Step.ImportRefused(unverified.copy(certificate = CertificateCheck.Mismatch), identity),
         "import_count_not_checked" to Step.ChooseWordCount(unverified.copy(certificate = null), identity),
-        "import_fingerprint_mismatch" to
-            Step.ConfirmFingerprint(unverified.copy(certificate = CertificateCheck.Mismatch), identity, 12, "73C5DA0A", false),
         "import_count_unverified" to Step.ChooseWordCount(unverified, identity),
         "import_fingerprint_unverified" to Step.ConfirmFingerprint(unverified, identity, 12, "73C5DA0A", false),
         "import_count" to Step.ChooseWordCount(emptied, identity),

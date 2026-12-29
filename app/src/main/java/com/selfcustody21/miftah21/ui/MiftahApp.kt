@@ -166,6 +166,7 @@ fun MiftahApp(
         is Step.CheckReset -> CheckResetScreen(step, nfc, flow::back, onNfcSettings)
         is Step.ResetResult -> ResetResultScreen(step, flow::back)
         is Step.ResetNotSure -> ResetNotSureScreen(step.now, flow::back, flow::checkAnotherCard)
+        is Step.ImportRefused -> ImportRefusedScreen(flow::back)
         is Step.ChooseWordCount -> ChooseWordCountScreen(step.card, flow::back, flow::chooseWordCount, flow::scanSeed)
         is Step.ScanSeed -> ScanScreen(
             SeedScan, ScanProblem(R.string.scan_other, isDanger = false).takeIf { step.isOther }, camera, scan,

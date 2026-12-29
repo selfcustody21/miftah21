@@ -41,6 +41,7 @@ import com.selfcustody21.miftah21.card.AppletVersion
 import com.selfcustody21.miftah21.card.Authenticity
 import com.selfcustody21.miftah21.card.CardAction
 import com.selfcustody21.miftah21.card.CardError
+import com.selfcustody21.miftah21.card.CertificateCheck
 import com.selfcustody21.miftah21.card.CardIdentity
 import com.selfcustody21.miftah21.card.CardOverview
 import com.selfcustody21.miftah21.card.CardTransport
@@ -249,6 +250,9 @@ sealed interface Step {
 
     /** The card still says that it is new. Only the user can start another try. */
     data class SetUpStillNew(override val card: CardOverview, override val identity: CardIdentity) : SetUpStep
+
+    /** The certificate belongs to another card, so it gets no seed. */
+    data class ImportRefused(val card: CardOverview, val identity: CardIdentity) : Step
 
     data class ChooseWordCount(override val card: CardOverview, override val identity: CardIdentity) : ImportStep
 
@@ -993,6 +997,9 @@ class CardFlow(
     /** An import, or the check of one, goes on with the PIN. The user need not type all words again. */
     private fun afterCheckAgain(task: PinTask?, result: ReadResult.Card): Step {
         if (task == PinTask.FindPin) return changeNotSure(result.overview, result.identity)
+        if (task is PinTask.ImportSeed && result.overview.authenticity == Authenticity.MISMATCH) {
+            return Step.ImportRefused(result.overview, result.identity)
+        }
         val canGoOn = when (task) {
             is PinTask.ImportSeed -> !result.overview.hasSeed
             is PinTask.CompareSeed -> result.overview.hasSeed
@@ -1175,6 +1182,7 @@ class CardFlow(
             is PinResult.Imported -> Step.ImportResult(ImportOutcome.DONE, result.overview, result.identity)
             is PinResult.WrongSeed -> Step.ImportResult(ImportOutcome.WRONG_SEED, result.overview, result.identity)
             is PinResult.AlreadySeeded -> Step.ImportResult(ImportOutcome.ALREADY_SEEDED, result.overview, identity)
+            PinResult.FalseCertificate -> Step.ImportRefused(card.copy(certificate = CertificateCheck.Mismatch), identity)
             is PinResult.NotImported -> Step.NotImported(result.overview, identity, task as PinTask.ImportSeed)
             PinResult.MayBeImported -> Step.CheckImport(card, identity, task as PinTask.ImportSeed)
             is PinResult.Exported -> {
@@ -1535,7 +1543,9 @@ class CardFlow(
                     step = if (stop == null) SignStep.Scan(current.card, current.identity)
                     else SignStep.Refused(current.card, current.identity, stop)
                 }
-                CardAction.IMPORT_SEED -> step = Step.ChooseWordCount(current.card, current.identity)
+                CardAction.IMPORT_SEED -> step = importStep(current.card, current.identity) {
+                    Step.ChooseWordCount(current.card, current.identity)
+                }
                 CardAction.EXPORT_WALLET ->
                     step = Step.ChooseExport(current.card, current.identity, ExportChoice())
                 CardAction.VERIFY_ADDRESS -> step = AddressStep.Start(current.card, current.identity)
@@ -1553,6 +1563,10 @@ class CardFlow(
             }
         }
     }
+
+    /** Asked at the start, and again each time before the PIN: a later tap may show that the certificate is false. */
+    private fun importStep(card: CardOverview, identity: CardIdentity, next: () -> Step): Step =
+        if (card.authenticity == Authenticity.MISMATCH) Step.ImportRefused(card, identity) else next()
 
     /** With a locked PUK there is nothing left to try first, so the risk is shown at once. */
     private fun confirmReset(card: CardOverview, identity: CardIdentity) =
@@ -1976,11 +1990,11 @@ class CardFlow(
             is Step.ConfirmFingerprint -> {
                 pin.clear()
                 val task = PinTask.ImportSeed(current.fingerprint, current.count, current.hasPassphrase)
-                step = Step.EnterPin(current.card, current.identity, task = task)
+                step = importStep(current.card, current.identity) { Step.EnterPin(current.card, current.identity, task = task) }
             }
             is Step.NotImported -> {
                 pin.clear()
-                step = Step.EnterPin(current.card, current.identity, task = current.task)
+                step = importStep(current.card, current.identity) { Step.EnterPin(current.card, current.identity, task = current.task) }
             }
             is Step.ImportResult -> step = when {
                 current.identity == null -> Step.FirstTap()
@@ -2610,6 +2624,7 @@ class CardFlow(
                 Step.TypeOldPin(current.card, current.identity, hasNewPin = true)
             }
             is Step.ChangeDone -> Step.Overview(current.card, current.identity)
+            is Step.ImportRefused -> Step.Overview(current.card, current.identity)
             is Step.ChooseWordCount -> Step.Overview(current.card, current.identity)
             is Step.ScanSeed -> Step.ChooseWordCount(current.card, current.identity)
             is Step.TypeWord -> when {

@@ -1479,14 +1479,13 @@ class CardFlowTest {
         assertEquals(0, seed.size)
     }
 
-    /** The note is on the first import screen, and again before the PIN that sends the seed. Nothing is blocked. */
+    /** On the first import screen, and again before the PIN that sends the seed. None of these is blocked. */
     @Test
     fun theMakerIsKnownBeforeASeedIsImported() {
         val certificates = mapOf(
             Authenticity.VERIFIED to TestCertificates::trusted,
             Authenticity.UNKNOWN_MAKER to TestCertificates::fromStranger,
             Authenticity.NO_CERTIFICATE to TestCertificates::none,
-            Authenticity.MISMATCH to TestCertificates::ofAnotherCard,
         )
         for (version in WITH_CERTIFICATE) for ((expected, certificate) in certificates) {
             val card = FakeCard(version, hasSeed = false, certificate = certificate, name = "empty ${made++}")
@@ -1494,6 +1493,44 @@ class CardFlowTest {
             assertEquals("$version", expected, at<Step.ConfirmFingerprint>().card.authenticity)
             repeat(15) { flow.back() }
             assertEquals("$version", expected, at<Step.ChooseWordCount>().card.authenticity)
+            flow.leave()
+        }
+    }
+
+    /** It may be a fake card, so it does not even see the words. */
+    @Test
+    fun noSeedForACardWithAFalseCertificate() {
+        for (version in WITH_CERTIFICATE) {
+            val card = FakeCard(version, hasSeed = false, certificate = TestCertificates::ofAnotherCard, name = "fake ${made++}")
+            upToPinTap(card)
+            tap(card)
+            assertEquals(Authenticity.MISMATCH, at<Step.Overview>().card.authenticity)
+            flow.open(CardAction.IMPORT_SEED)
+            at<Step.ImportRefused>()
+            flow.chooseWordCount(12)
+            flow.scanSeed()
+            flow.continueImport()
+            at<Step.ImportRefused>()
+            flow.back()
+            at<Step.Overview>()
+            flow.leave()
+        }
+    }
+
+    /** The first check was stopped, so it is only known in the tap that would send the seed. */
+    @Test
+    fun aFalseCertificateThatIsSeenLate() {
+        for (version in WITH_CERTIFICATE) {
+            val card = FakeCard(version, hasSeed = false, certificate = TestCertificates::ofAnotherCard, name = "late ${made++}")
+            card.answerWith = { if (it == "CHALLENGE") 0x6F00 else null }
+            upToImport(card)
+            card.answerWith = { null }
+            tap(card)
+            assertEquals(Authenticity.MISMATCH, at<Step.ImportRefused>().card.authenticity)
+            assertEquals(0, card.importsSent.size)
+            assertWordsGone()
+            flow.back()
+            assertEquals(Authenticity.MISMATCH, at<Step.Overview>().card.authenticity)
             flow.leave()
         }
     }

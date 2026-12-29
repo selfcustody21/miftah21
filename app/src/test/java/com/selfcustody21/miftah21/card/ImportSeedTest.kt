@@ -63,7 +63,8 @@ class ImportSeedTest {
             val card = make()
             card.import()
             val sent = card.sent.filterIndexed { index, name -> index == 0 || card.sent[index - 1] != name }
-            val start = listOf("SELECT", "STATUS", "CHANNEL", "PIN", "STATUS", "IMPORT", "STATUS", "KEY")
+            val certificate = listOfNotNull("CERTIFICATE", "CHALLENGE".takeIf { card.version in FakeCard.WITH_CERTIFICATE })
+            val start = listOf("SELECT", "STATUS", "CHANNEL", "PIN") + certificate + listOf("STATUS", "IMPORT", "STATUS", "KEY")
             assertEquals(kind, start, sent.take(start.size))
         }
     }
@@ -87,6 +88,20 @@ class ImportSeedTest {
                 val identity = card.identity()
                 card.saysNoSecureChannel = true
                 assertEquals(PinResult.Failed(CardError.NOT_ENCRYPTED), card.import(identity))
+            }
+        }
+    }
+
+    /** The first check may have been stopped, or the card behaves in another way now. So it is asked again in this tap. */
+    @Test
+    fun aCardWithAFalseCertificateGetsNoSeed() {
+        for (version in FakeCard.WITH_CERTIFICATE) {
+            val fake = FakeCard(version, hasSeed = false, certificate = TestCertificates::ofAnotherCard)
+            assertNothingSent("$version", fake) { assertEquals(PinResult.FalseCertificate, it.import()) }
+            // Normal for self-made cards and small makers.
+            for (certificate in listOf(TestCertificates::none, TestCertificates::fromStranger)) {
+                val card = FakeCard(version, hasSeed = false, certificate = certificate)
+                assertTrue(card.import() is PinResult.Imported)
             }
         }
     }
