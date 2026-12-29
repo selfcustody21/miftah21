@@ -5,7 +5,7 @@ package com.selfcustody21.miftah21.bitcoin
 
 /** A vault that the user keeps on this phone, with their own name for it. */
 data class SavedVault(val name: String, val vault: Vault) {
-    fun hasName(other: String) = name.equals(other, ignoreCase = true)
+    fun hasName(other: String) = NameRules.isSame(name, other)
 
     companion object {
         const val MAX_NAME = 30
@@ -13,8 +13,8 @@ data class SavedVault(val name: String, val vault: Vault) {
         /** What people count as one character. Emoji can still count as more. */
         fun lengthOf(text: String) = text.codePointCount(0, text.length)
 
-        /** Any language, but one line and nothing hidden. */
-        fun isName(text: String) = lengthOf(text) in 1..MAX_NAME && text.isNotBlank() && text == NameRules.visible(text)
+        /** What the file may hold. New names go through the stricter [NameRules.clean] first. */
+        fun isName(text: String) = lengthOf(text) in 1..MAX_NAME && text.isNotBlank() && text == NameRules.visibleBefore(text)
     }
 }
 

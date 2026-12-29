@@ -261,4 +261,18 @@ class VaultFileTest {
         assertEquals(StoreResult.Failed(StoreProblem.FAILED), store.write(many))
         assertEquals(1, (store.open() as StoreResult.Opened).vaults.size)
     }
+
+    /** An older version allowed more characters and saw less names as the same. Its files must open for ever. */
+    @Test
+    fun namesFromAnOlderVersionStillOpen() {
+        val names = listOf("Family", "Family\u3164", "\u2764\ufe0f", "\u2764", "Fam\ud83c\udff4\udb40\udc67ily", "Caf\u00e9", "\ud83d\udd11 Keys")
+        cipher.encrypt(ByteArray(1), isFirst = true)
+        val lines = listOf("Miftah saved vaults 1") + names.mapIndexed { at, name -> "$name\t${texts[at]}" }
+        file.writeBytes(cipher.encrypt(lines.joinToString("\n").toByteArray(), isFirst = false))
+        val opened = (store.open() as StoreResult.Opened).vaults
+        assertEquals(names, opened.map { it.name })
+        // Also written again, together with a new one.
+        assertTrue(store.write(opened + SavedVault("New", vault(texts[8]))) is StoreResult.Opened)
+        assertEquals(names + "New", (store.open() as StoreResult.Opened).vaults.map { it.name })
+    }
 }

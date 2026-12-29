@@ -353,6 +353,34 @@ class SavedVaultsTest {
         assertEquals(before, asked)
     }
 
+    /** Two names from an older version that look the same. Only the chosen one is renamed or deleted. */
+    @Test
+    fun theChosenVaultOfTwoThatLookTheSame() {
+        fun choose(at: Int) {
+            flow.leave()
+            flow.openSettings()
+            flow.openSavedVaults()
+            answer()
+            flow.openSavedVault(flow.savedVaults!![at])
+        }
+        val old = "Family\u3164"
+        save("Family" to text, old to vaults[12][0])
+        choose(1)
+        flow.renameVault()
+        name("family")
+        answer()
+        assertTrue(at<SavedStep.Rename>().isTaken)
+        name("Second")
+        answer()
+        assertEquals(listOf("Family", "Second"), saved().map { it.name })
+        save("Family" to text, old to vaults[12][0])
+        choose(0)
+        flow.deleteVault()
+        flow.confirmDeleteVault()
+        answer()
+        assertEquals(listOf(old), saved().map { it.name })
+    }
+
     @Test
     fun problemsAreShownAndNothingIsUsed() {
         fun openList(): StoreProblem {

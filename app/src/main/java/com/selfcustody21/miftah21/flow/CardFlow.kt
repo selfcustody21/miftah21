@@ -2322,16 +2322,19 @@ class CardFlow(
             is VaultTask.Rename -> {
                 val old = task.step.saved
                 val renamed = old.copy(name = task.name)
-                if (saved.any { it.hasName(task.name) && !it.hasName(old.name) }) {
+                if (saved.any { it.hasName(task.name) && !it.isEntry(old) }) {
                     task.step.copy(isTaken = true) to saved
                 } else {
-                    write(saved.map { if (it.hasName(old.name)) renamed else it }, SavedStep.One(task.step.settings, renamed))
+                    write(saved.map { if (it.isEntry(old)) renamed else it }, SavedStep.One(task.step.settings, renamed))
                 }
             }
             is VaultTask.Delete ->
-                write(saved.filterNot { it.hasName(task.step.saved.name) }, SavedStep.All(task.step.settings))
+                write(saved.filterNot { it.isEntry(task.step.saved) }, SavedStep.All(task.step.settings))
         }
     }
+
+    /** Exactly this one, and not another one with a name that looks the same. */
+    private fun SavedVault.isEntry(other: SavedVault) = name == other.name && vault.isSame(other.vault)
 
     private val AddressStep.startOrNull get() = when (this) {
         is AddressStep.Start -> copy(problem = null)
