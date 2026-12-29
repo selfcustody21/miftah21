@@ -17,6 +17,11 @@ enum class VaultScript(val kind: AddressKind, val maxKeys: Int) {
 
 /** One key of a vault, as the wallet app says. Only the card can prove its own key. */
 class VaultKey internal constructor(val fingerprint: String, val path: KeyPath, val xpub: String, internal val node: PublicNode) {
+    /** The key itself, also when it has another fingerprint, or when a wallet app left out what is above it. */
+    fun hasSameKey(other: VaultKey) = xpub == other.xpub || Xpub.isSameKey(xpub, other.xpub)
+
+    fun isAt(other: VaultKey) = fingerprint == other.fingerprint && path == other.path
+
     /** Never the key itself, so it cannot end up in a log by mistake. */
     override fun toString() = "VaultKey"
 }
@@ -95,9 +100,12 @@ class Vault private constructor(
 
     /** The same rules and exactly the same keys, so the same addresses. The order counts only when it is not sorted. */
     fun isSame(other: Vault): Boolean {
-        fun texts(vault: Vault) = vault.keys.map { Triple(it.fingerprint, it.path, it.xpub) }
-        val sameKeys = if (isSorted) texts(this).toSet() == texts(other).toSet() else texts(this) == texts(other)
-        return script == other.script && threshold == other.threshold && isSorted == other.isSorted && sameKeys
+        fun VaultKey.isSame(key: VaultKey) = isAt(key) && hasSameKey(key)
+        val hasSameRules = script == other.script && threshold == other.threshold && isSorted == other.isSorted
+        if (!hasSameRules || keys.size != other.keys.size) return false
+        // No key is in one vault twice.
+        return if (isSorted) keys.all { key -> other.keys.any { it.isSame(key) } }
+        else keys.zip(other.keys).all { (one, two) -> one.isSame(two) }
     }
 
     /** Never the keys, so they cannot end up in a log by mistake. */

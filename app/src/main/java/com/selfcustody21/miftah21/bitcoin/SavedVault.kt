@@ -21,7 +21,7 @@ data class SavedVault(val name: String, val vault: Vault) {
 /** How a vault [now] is different from the one in [saved], although they look related. */
 data class VaultDifference(val saved: SavedVault, val now: Vault, val isSameName: Boolean) {
     /** The keys where only the key itself is different. This is what an attacker would do. */
-    val swapped: List<VaultKey> = now.keys.filter { key -> saved.vault.keys.any { it.isAt(key) && it.xpub != key.xpub } }
+    val swapped: List<VaultKey> = now.keys.filter { key -> saved.vault.keys.any { it.isAt(key) && !it.hasSameKey(key) } }
     val onlySaved: List<VaultKey> = saved.vault.keys.filter { key -> now.keys.none { it.isAt(key) } }
     val onlyNow: List<VaultKey> = now.keys.filter { key -> saved.vault.keys.none { it.isAt(key) } }
     val hasOtherNumbers = saved.vault.threshold != now.threshold || saved.vault.keys.size != now.keys.size
@@ -41,10 +41,8 @@ data class VaultDifference(val saved: SavedVault, val now: Vault, val isSameName
          */
         fun find(vault: Vault, name: String?, all: List<SavedVault>): List<VaultDifference> = all.mapNotNull { saved ->
             val isSameName = name != null && saved.hasName(name)
-            val isRelated = saved.vault.keys.any { key -> vault.keys.any { it.xpub == key.xpub || it.isAt(key) } }
+            val isRelated = saved.vault.keys.any { key -> vault.keys.any { it.hasSameKey(key) || it.isAt(key) } }
             if (saved.vault.isSame(vault) || !(isSameName || isRelated)) null else VaultDifference(saved, vault, isSameName)
         }
-
-        private fun VaultKey.isAt(other: VaultKey) = fingerprint == other.fingerprint && path == other.path
     }
 }

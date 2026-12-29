@@ -142,7 +142,7 @@ internal fun Differences(differences: List<VaultDifference>) {
                 }
                 if (difference.hasOnlyOtherOrder) Text(stringResource(R.string.different_order), style = MiftahText.Body)
                 for (key in difference.swapped) {
-                    val old = saved.keys.first { it.fingerprint == key.fingerprint && it.path == key.path }
+                    val old = saved.keys.first { it.isAt(key) }
                     Text(stringResource(R.string.different_key), style = MiftahText.Item)
                     KeyPlace(key)
                     Fact(stringResource(R.string.different_saved), grouped(old), style = MiftahText.Code)

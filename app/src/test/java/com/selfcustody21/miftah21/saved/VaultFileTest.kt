@@ -3,6 +3,7 @@
 
 package com.selfcustody21.miftah21.saved
 
+import com.selfcustody21.miftah21.bitcoin.Base58
 import com.selfcustody21.miftah21.bitcoin.SavedVault
 import com.selfcustody21.miftah21.bitcoin.Vault
 import com.selfcustody21.miftah21.bitcoin.VaultDifference
@@ -193,5 +194,33 @@ class VaultFileTest {
         val legacy = texts[12]
         assertEquals(0, find(legacy).size)
         assertTrue(find(legacy, "FAMILY").single().isSameName)
+    }
+
+    /** Some wallet apps leave the fingerprint of the key above empty. It decides nothing. */
+    private fun withoutParents(text: String): String {
+        val body = text.substringBefore("#")
+        return vault(text).keys.fold(body) { now, key ->
+            now.replace(key.xpub, Base58.encode(Base58.decode(key.xpub)!!.also { it.fill(0, 5, 9) }))
+        }
+    }
+
+    @Test
+    fun emptyParentFingerprintsAreNoDifference() {
+        for (text in texts) {
+            val other = vault(withoutParents(text))
+            assertFalse(other.keys.map { it.xpub } == vault(text).keys.map { it.xpub })
+            assertTrue(vault(text).isSame(other) && other.isSame(vault(text)))
+            assertEquals(0, VaultDifference.find(other, "Family", listOf(SavedVault("Family", vault(text)))).size)
+        }
+        // With a real difference too: only that one is named.
+        val saved = listOf(SavedVault("Family", vault(texts[0])))
+        val rule = VaultDifference.find(vault(withoutParents(texts[0]).replace("(2,", "(1,")), null, saved).single()
+        assertTrue(rule.hasOtherNumbers && rule.hasSameKeys)
+        // The same key with another fingerprint is still related.
+        val renamed = withoutParents(texts[0]).replace(Regex("\\[[0-9a-f]{8}")) { "[0" + it.value.drop(2) }
+        assertEquals(1, VaultDifference.find(vault(renamed), null, saved).size)
+        // Not sorted: the order still counts.
+        assertTrue(vault(texts[2]).isSame(vault(withoutParents(texts[2]))))
+        assertFalse(vault(texts[2]).isSame(vault(withoutParents(texts[3]))))
     }
 }
