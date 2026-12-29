@@ -15,6 +15,7 @@
     <!-- NFC and card messages -->
     <string name="nfc_off">NFC is off. Turn it on to use your card.</string>
     <string name="tap_help">No card found yet. Move the card slowly over the back of the phone. Also check that NFC is on: swipe down from the top of the screen.</string>
+    <string name="screen_covered">Something covers part of this screen. Miftah21 ignores your touches until it is gone. Wait until the volume bar closes, or close chat bubbles, side panels, screen filters and other floating apps.</string>
     <string name="card_not_needed">Card found, but this screen does not use it. Tap the card when Miftah21 asks for it.</string>
     <string name="nfc_missing">This phone has no NFC, so it cannot read cards.</string>
     <string name="nfc_settings">Open NFC settings</string>

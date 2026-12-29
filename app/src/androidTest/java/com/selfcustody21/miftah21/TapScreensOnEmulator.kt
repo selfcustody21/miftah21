@@ -39,6 +39,9 @@ class TapScreensOnEmulator : Instrumentation() {
     /** Only [NamesOnEmulator]. */
     private var isNames = false
 
+    /** Only [CoveredOnEmulator]. */
+    private var isCovered = false
+
     /** Only [SignedPageOnEmulator]. */
     private var isPages = false
 
@@ -48,6 +51,7 @@ class TapScreensOnEmulator : Instrumentation() {
     override fun onCreate(arguments: Bundle?) {
         vaultPart = arguments?.getString("vaults").orEmpty()
         isNames = arguments?.getString("names") != null
+        isCovered = arguments?.getString("covered") != null
         isPages = arguments?.getString("pages") != null
         picture = arguments?.getString("maker").orEmpty()
         super.onCreate(arguments)
@@ -59,6 +63,7 @@ class TapScreensOnEmulator : Instrumentation() {
         try {
             when {
                 picture.isNotEmpty() -> MakerPicture(this, ::say).take(picture)
+                isCovered -> CoveredOnEmulator(this, ::say).run()
                 isPages -> SignedPageOnEmulator(this, ::say).run()
                 isNames -> NamesOnEmulator(this, ::say).run()
                 vaultPart.isNotEmpty() -> SavedVaultsOnEmulator(this, ::say).run(vaultPart)

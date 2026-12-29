@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
@@ -42,8 +43,12 @@ import com.selfcustody21.miftah21.settings.BetaNotice
 import com.selfcustody21.miftah21.settings.isBetaVersion
 import com.selfcustody21.miftah21.settings.isNight
 import com.selfcustody21.miftah21.ui.BetaNoticeScreen
+import com.selfcustody21.miftah21.ui.CoveredMessage
 import com.selfcustody21.miftah21.ui.MiftahApp
 import com.selfcustody21.miftah21.ui.ScanActions
+import com.selfcustody21.miftah21.ui.TouchGuard
+import com.selfcustody21.miftah21.ui.WithMessage
+import com.selfcustody21.miftah21.ui.isNamePage
 import com.selfcustody21.miftah21.ui.theme.MiftahTheme
 import com.selfcustody21.miftah21.ui.theme.colorWindow
 import java.io.File
@@ -86,6 +91,9 @@ open class MainActivity : ComponentActivity() {
     /** The first time, the beta notice comes before everything else. No card is read behind it. */
     private var isNoticeShown by mutableStateOf(false)
 
+    /** Null from Android 12, where no other app can cover this one. */
+    private val touchGuard = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) TouchGuard() else null
+
     /** Only a test gives another one. */
     protected open fun nfcPhone(): NfcPhone = AndroidNfcPhone(this)
 
@@ -99,7 +107,7 @@ open class MainActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         // From Android 12, no other app can show a window over any screen of Miftah21.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(true)
-        // On older phones: ignore touches while another app draws over this one.
+        // On older phones: ignore touches where another app draws over this one. See also [dispatchTouchEvent].
         window.decorView.filterTouchesWhenObscured = true
         // Password managers have nothing to fill in or save here.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
@@ -116,9 +124,11 @@ open class MainActivity : ComponentActivity() {
             LaunchedEffect(isDark) { colorWindow(isDark) }
             MiftahTheme(isDark) {
                 if (isNoticeShown) {
-                    BetaNoticeScreen {
-                        notice.markRead()
-                        isNoticeShown = false
+                    WithMessage({ if (touchGuard?.isCovered == true) CoveredMessage() }) {
+                        BetaNoticeScreen {
+                            notice.markRead()
+                            isNoticeShown = false
+                        }
                     }
                     return@MiftahTheme
                 }
@@ -137,6 +147,7 @@ open class MainActivity : ComponentActivity() {
                     scan = scanActions,
                     onWaiting = nfc::keepListening,
                     mustLift = mustLift,
+                    isCovered = touchGuard?.isCovered == true,
                 )
             }
         }
@@ -174,6 +185,20 @@ open class MainActivity : ComponentActivity() {
         if (view != null && step != null && step.isScanning) {
             flow.onCameraOpened()
             camera.start(view, step.wanted)
+        }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val isNamePage = !isNoticeShown && flow.work == null && flow.step.isNamePage
+        return when (touchGuard?.check(event.actionMasked, event.flags, isNamePage)) {
+            null, TouchGuard.Answer.USE -> super.dispatchTouchEvent(event)
+            TouchGuard.Answer.IGNORE -> true
+            TouchGuard.Answer.CANCEL -> {
+                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+                true
+            }
         }
     }
 

@@ -41,7 +41,27 @@ object LayoutAudit {
     private fun tonesOf(node: SemanticsNode): Set<Tone> =
         setOfNotNull(node.config.getOrNull(ToneKey)) + node.children.flatMap(::tonesOf)
 
-    fun run(view: View): List<String> {
+    /** Only a name can be typed there: no box to tick, no other field, and no button that is not about the name. */
+    private fun namePage(view: View, root: SemanticsNode): List<String> {
+        fun all(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::all)
+        val nodes = all(root).map { it.config }
+        val fields = nodes.count { SemanticsActions.SetText in it }
+        val ticks = nodes.count { SemanticsProperties.ToggleableState in it }
+        val presses = nodes.count { SemanticsActions.OnClick in it && SemanticsActions.SetText !in it }
+        val allowed = listOf(R.string.action_back, R.string.pin_continue, R.string.saved_name_save, R.string.action_skip)
+            .map(view.context::getString)
+        val names = all(root).filter { SemanticsActions.OnClick in it.config && SemanticsActions.SetText !in it.config }.count { button ->
+            all(button).any { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.any { it in allowed }
+            }
+        }
+        return if (fields == 1 && ticks == 0 && presses == names) emptyList()
+        else listOf("NOT ONLY A NAME: $fields fields, $ticks boxes, ${presses - names} other buttons")
+    }
+
+    fun run(view: View, isNamePage: Boolean = false): List<String> {
         val root = (view as RootForTest).semanticsOwner.unmergedRootSemanticsNode
         val items = mutableListOf<Item>()
         val problems = mutableListOf<String>()
@@ -71,11 +91,14 @@ object LayoutAudit {
         }
         visit(root)
         for (i in items.indices) for (j in i + 1 until items.size) {
+            // A message lies over the page until the next touch.
+            if (view.context.getString(R.string.screen_covered) in listOf(items[i].text, items[j].text)) continue
             val shared = items[i].area.intersect(items[j].area)
             if (shared.width > 1 && shared.height > 1) problems += "OVERLAP: ${items[i].text} / ${items[j].text}"
         }
         val tones = tonesOf(root)
         if (tones.containsAll(listOf(Tone.GREEN, Tone.RED))) problems += "GREEN NEXT TO RED"
+        if (isNamePage) problems += namePage(view, root)
         val keyboard = keyboardEnd(view, root)
         if (keyboard?.startsWith("OUTSIDE") == true) problems += keyboard
         return problems + listOfNotNull(keyboard).filter { it !in problems } + scrolling(root) +

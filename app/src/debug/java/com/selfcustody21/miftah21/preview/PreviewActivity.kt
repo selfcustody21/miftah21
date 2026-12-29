@@ -48,6 +48,7 @@ import com.selfcustody21.miftah21.ui.MiftahApp
 import com.selfcustody21.miftah21.ui.Notice
 import com.selfcustody21.miftah21.ui.ScanActions
 import com.selfcustody21.miftah21.ui.WorkScreen
+import com.selfcustody21.miftah21.ui.isNamePage
 import com.selfcustody21.miftah21.ui.theme.MiftahTheme
 import com.selfcustody21.miftah21.ui.theme.colorWindow
 import kotlinx.coroutines.delay
@@ -138,13 +139,14 @@ class PreviewActivity : ComponentActivity() {
                             },
                             isCodeUnclear = screen == "sign_scan_unclear",
                             mustLift = screen == "tap_address_lift",
+                            isCovered = screen.startsWith("covered"),
                         )
                     }
                 }
                 val view = LocalView.current
                 LaunchedEffect(screen) {
                     delay(700)
-                    LayoutAudit.run(view).forEach { Log.i("MiftahLayout", it) }
+                    LayoutAudit.run(view, step.isNamePage).forEach { Log.i("MiftahLayout", it) }
                 }
             }
         }

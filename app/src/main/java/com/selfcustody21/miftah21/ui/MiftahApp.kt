@@ -4,15 +4,28 @@
 package com.selfcustody21.miftah21.ui
 
 import android.view.HapticFeedbackConstants
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
 import com.selfcustody21.miftah21.camera.CameraState
 import com.selfcustody21.miftah21.flow.AddressStep
@@ -28,6 +41,8 @@ import com.selfcustody21.miftah21.flow.WaitsForCard
 import com.selfcustody21.miftah21.nfc.NfcCardReader
 import com.selfcustody21.miftah21.nfc.NfcState
 import com.selfcustody21.miftah21.settings.Appearance
+import com.selfcustody21.miftah21.ui.theme.MiftahShapes
+import com.selfcustody21.miftah21.ui.theme.MiftahSizes
 import kotlinx.coroutines.delay
 
 /** Shows the screen for the current step. */
@@ -44,17 +59,35 @@ fun MiftahApp(
     isCodeUnclear: Boolean = false,
     onWaiting: () -> Unit = {},
     mustLift: Boolean = false,
+    isCovered: Boolean = false,
 ) = CompositionLocalProvider(LocalMustLift provides mustLift) {
+    WithMessage({ if (isCovered) CoveredMessage() else CardNotNeededMessage(flow.cardsNotNeeded) }) {
+        CurrentScreen(flow, nfc, version, appearance, onAppearance, onNfcSettings, camera, scan, isCodeUnclear, onWaiting)
+    }
+}
+
+@Composable
+private fun CurrentScreen(
+    flow: CardFlow,
+    nfc: NfcState,
+    version: String,
+    appearance: Appearance,
+    onAppearance: (Appearance) -> Unit,
+    onNfcSettings: () -> Unit,
+    camera: CameraState,
+    scan: ScanActions,
+    isCodeUnclear: Boolean,
+    onWaiting: () -> Unit,
+) {
     val step = flow.step
     val work = flow.work
     BackHandler(enabled = work != null || step !is Step.FirstTap, onBack = flow::back)
     BuzzWhenDone(flow.tapsFinished)
-    TellCardNotNeeded(flow.cardsNotNeeded)
     if (work == null && step is WaitsForCard) KeepListening(step, onWaiting)
     if (work != null) {
         val signing = ((step as? Step.PinTap)?.task as? PinTask.Sign)?.review
         WorkScreen(work, flow.inputsSigned, signing?.approval?.toSign?.size ?: 0, flow.tapStep)
-        return@CompositionLocalProvider
+        return
     }
     when (step) {
         is Step.FirstTap -> OpeningScreen(
@@ -231,15 +264,45 @@ private fun KeepListening(step: Step, onWaiting: () -> Unit) {
     }
 }
 
-/** A card on a screen that does not use it: says why nothing happens. */
+/**
+ * A page with a short message over it. It is a part of the page and not a window of its own, because old phones ignore
+ * touches while a window covers the page. Touches go through it.
+ */
 @Composable
-private fun TellCardNotNeeded(times: Int) {
-    val context = LocalContext.current
-    val atStart = remember { times }
+fun WithMessage(message: @Composable BoxScope.() -> Unit, page: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
+    page()
+    message()
+}
+
+@Composable
+private fun Modifier.message() = windowInsetsPadding(WindowInsets.safeDrawing)
+    .widthIn(max = MiftahSizes.MaxContentWidth)
+    .padding(horizontal = 20.dp, vertical = 12.dp)
+    .shadow(MiftahSizes.CardShadow, MiftahShapes.Notice)
+
+/** Goes away with the next touch that nothing covers. */
+@Composable
+fun BoxScope.CoveredMessage() =
+    Box(Modifier.align(Alignment.TopCenter).message()) {
+        Notice(stringResource(R.string.screen_covered))
+    }
+
+/** A card on a screen that does not use it: says for a few seconds why nothing happens. */
+@Composable
+private fun BoxScope.CardNotNeededMessage(times: Int) {
+    var told by remember { mutableIntStateOf(times) }
     LaunchedEffect(times) {
-        if (times != atStart) Toast.makeText(context, R.string.card_not_needed, Toast.LENGTH_LONG).show()
+        if (times != told) delay(MESSAGE_MS)
+        told = times
+    }
+    if (times == told) return
+    Box(Modifier.align(Alignment.BottomCenter).message()) {
+        Info(stringResource(R.string.card_not_needed))
     }
 }
+
+/** As long as Android's own long messages. */
+private const val MESSAGE_MS = 3_500L
 
 /**
  * A short vibration tells the user that the card can be taken away. It counts finished taps, so it also
