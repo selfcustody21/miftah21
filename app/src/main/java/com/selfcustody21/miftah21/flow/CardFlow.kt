@@ -605,7 +605,7 @@ class CardFlow(
     private val reader: SatochipReader = SatochipReader(),
     start: Step = Step.FirstTap(),
     startKey: WalletKey? = null,
-    /** Milliseconds, only to measure how long ago something was. */
+    /** Milliseconds, only to measure how long ago something was. The app gives one that also counts while the phone sleeps. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     /** Runs slow work, so the screen never waits for it. */
     private val inBackground: (() -> Unit) -> Unit = { thread(name = "Miftah21 search", block = it) },

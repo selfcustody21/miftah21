@@ -10,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.TextureView
 import android.view.View
@@ -50,7 +51,10 @@ open class MainActivity : ComponentActivity() {
     // Kept in memory only. A PIN, PUK, seed or card is never saved. Only a vault, when the user asks for it.
     internal val flow by lazy {
         val file = File(noBackupFilesDir, "vaults")
-        CardFlow(store = VaultFile(file, AndroidVaultCipher(applicationContext)), askUnlock = { runOnUiThread(::askUnlock) })
+        CardFlow(
+            clock = SystemClock::elapsedRealtime,
+            store = VaultFile(file, AndroidVaultCipher(applicationContext)), askUnlock = { runOnUiThread(::askUnlock) },
+        )
     }
     private val unlockQuestion = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         flow.onUnlocked(it.resultCode == RESULT_OK)

@@ -389,6 +389,13 @@ class SavedVaultsTest {
         at<SavedStep.All>()
     }
 
+    /** The two minutes go on while the phone sleeps. A clock that stops then would give a late answer more time. */
+    @Test
+    fun theAppGivesAClockThatCountsSleep() {
+        val activity = File("src/main/java/com/selfcustody21/miftah21/MainActivity.kt").readText()
+        assertTrue("clock = SystemClock::elapsedRealtime," in activity)
+    }
+
     @Test
     fun leavingWhileAndroidAsks() {
         save("Family" to text)
