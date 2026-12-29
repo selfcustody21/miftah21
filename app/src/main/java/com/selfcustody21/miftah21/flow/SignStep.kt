@@ -138,8 +138,11 @@ sealed interface SignStep : Step {
         val review: Review,
         /** Only for a very high fee. */
         val isFeeConfirmed: Boolean = false,
+        /** Only when Miftah21 cannot check the amounts, and so not the fee. */
+        val isUnprovenConfirmed: Boolean = false,
     ) : SignStep {
-        val canSign get() = !review.payment.isFeeHigh || isFeeConfirmed
+        val canSign
+            get() = (!review.payment.isFeeHigh || isFeeConfirmed) && (!review.payment.hasUnprovenAmounts || isUnprovenConfirmed)
     }
 
     /** Puts the signatures in, and compares everything with what was approved. */

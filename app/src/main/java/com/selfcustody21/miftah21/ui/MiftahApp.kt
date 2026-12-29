@@ -144,7 +144,7 @@ fun MiftahApp(
         is SignStep.ReadKey -> ReadKeyScreen(flow::continueSigning, flow::back)
         is SignStep.Working -> SignBusyScreen(flow::back)
         is SignStep.Summary ->
-            SignSummaryScreen(step, flow::toggleFee, flow::continueSigning, flow::stopSigning, flow::back)
+            SignSummaryScreen(step, flow::toggleFee, flow::toggleUnproven, flow::continueSigning, flow::stopSigning, flow::back)
         is SignStep.Different -> SignDifferentScreen(flow::back)
         is SignStep.Done ->
             if (step.isChoosing) QrTypeScreen(step, flow::chooseQrType, flow::back)

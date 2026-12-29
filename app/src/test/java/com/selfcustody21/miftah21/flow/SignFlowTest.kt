@@ -15,6 +15,7 @@ import com.selfcustody21.miftah21.bitcoin.PsbtScan
 import com.selfcustody21.miftah21.bitcoin.PublishedKeys
 import com.selfcustody21.miftah21.bitcoin.QrSize
 import com.selfcustody21.miftah21.bitcoin.SavedVault
+import com.selfcustody21.miftah21.bitcoin.SignedInputs
 import com.selfcustody21.miftah21.bitcoin.SigningWallet
 import com.selfcustody21.miftah21.bitcoin.Vault
 import com.selfcustody21.miftah21.bitcoin.VaultResult
@@ -500,6 +501,7 @@ class SignFlowTest {
         open()
         scan(PaymentMaker(single()).input(0, 60_000).input(1, 50_000).pay(friend, 40_000).change(2, 69_000).psbt())
         readKey()
+        flow.toggleUnproven()
         approve()
         val review = (at<Step.EnterPin>().task as PinTask.Sign).review
         sendPin()
@@ -516,6 +518,71 @@ class SignFlowTest {
         assertEquals(3, card.hashesSigned.size)
         assertEquals(2, flow.inputsSigned)
         assertTrue(at<SignStep.Done>().signed.isComplete)
+    }
+
+    /** The amounts could be false, so the user must agree to that first. The payment itself is not blocked. */
+    @Test
+    fun amountsThatAreNotProvenNeedATick() {
+        open()
+        scan(PaymentMaker(single()).input(0, 60_000).input(1, 50_000).pay(friend, 40_000).change(2, 69_000).psbt())
+        readKey()
+        val summary = at<SignStep.Summary>()
+        assertTrue(summary.review.payment.hasUnprovenAmounts && !summary.isUnprovenConfirmed && !summary.canSign)
+        flow.continueSigning()
+        at<SignStep.Summary>()
+        flow.toggleUnproven()
+        flow.toggleUnproven()
+        flow.continueSigning()
+        at<SignStep.Summary>()
+        flow.toggleUnproven()
+        flow.continueSigning()
+        sendPin()
+        tap()
+        at<SignStep.Done>()
+        // Both warnings: both ticks.
+        flow.stopSigning()
+        flow.open(CardAction.SIGN)
+        scan(PaymentMaker(single()).input(2, 60_000).input(3, 50_000).pay(friend, 40_000).psbt())
+        assertTrue(at<SignStep.Summary>().review.payment.isFeeHigh)
+        flow.toggleUnproven()
+        assertFalse(at<SignStep.Summary>().canSign)
+        flow.toggleFee()
+        assertTrue(at<SignStep.Summary>().canSign)
+        flow.toggleUnproven()
+        assertFalse(at<SignStep.Summary>().canSign)
+    }
+
+    /** Android can make the screen of the app again while the app itself goes on. */
+    @Test
+    fun theSignedAmountsAreKeptForANewScreen() {
+        val activity = File("src/main/java/com/selfcustody21/miftah21/MainActivity.kt").readText()
+        assertTrue("signedInputs = SignedInputs.ofThisApp," in activity)
+        val signed = SignedInputs()
+        fun two(second: Long) = PaymentMaker(single()).input(0, 60_000).input(1, 50_000) { claimedAmount = second }
+            .pay(friend, 40_000).change(2, 60_000 + second - 41_000).psbt()
+        for (amount in listOf(50_000L, 70_000L)) {
+            val flow = CardFlow(testReader(), inBackground = { it() }, signedInputs = signed)
+            fun pinAndTap() {
+                "1234".forEach(flow.pin::add)
+                flow.submitPin()
+                flow.onCard(card.newTap())
+            }
+            flow.onCard(card.newTap())
+            flow.openPin()
+            pinAndTap()
+            flow.open(CardAction.SIGN)
+            flow.onScanned(QrFound.OfPayment(PsbtResult.Valid(two(amount))))
+            flow.continueSigning()
+            pinAndTap()
+            if (amount == 50_000L) {
+                flow.toggleUnproven()
+                flow.continueSigning()
+                pinAndTap()
+                assertTrue("${flow.step}", flow.step is SignStep.Done)
+            } else {
+                assertEquals(PaymentProblem.CHANGED_AMOUNT, (flow.step as SignStep.Scan).problem)
+            }
+        }
     }
 
     /** Decision 1: the same input with another amount is a known trick to steal money as a fee. */
@@ -535,6 +602,7 @@ class SignFlowTest {
         flow.stopSigning()
         flow.open(CardAction.SIGN)
         scan(two(60_000, 50_000))
+        flow.toggleUnproven()
         approve()
         sendPin()
         // Also when the card was lost, because it may have signed.

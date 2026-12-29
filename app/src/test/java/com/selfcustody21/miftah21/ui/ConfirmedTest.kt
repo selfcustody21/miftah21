@@ -122,6 +122,13 @@ class ConfirmedTest {
         assertEquals(R.string.import_keep, steps.getValue("import_done").confirmedTexts()?.next)
     }
 
+    /** The warning and its tick have a sample in both states, so LayoutAudit sees them. */
+    @Test
+    fun unprovenAmountsHaveSamples() {
+        val summaries = steps.values.filterIsInstance<SignStep.Summary>().filter { it.review.payment.hasUnprovenAmounts }
+        assertEquals(setOf(true, false), summaries.map { it.canSign }.toSet())
+    }
+
     /** The words that the owner of a wallet reads. A change address never looks as good as a receive address. */
     @Test
     fun aChangeAddressHasAWarning() {

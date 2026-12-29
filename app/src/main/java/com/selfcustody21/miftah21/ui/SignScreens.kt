@@ -237,6 +237,7 @@ internal fun WholeAddress(address: String) = Text(address.chunked(4).joinToStrin
 fun SignSummaryScreen(
     step: SignStep.Summary,
     onFee: () -> Unit,
+    onUnproven: () -> Unit,
     onSign: () -> Unit,
     onStop: () -> Unit,
     onBack: () -> Unit,
@@ -277,6 +278,9 @@ fun SignSummaryScreen(
         }
         if (payment.isFeeHigh) {
             CheckRow(stringResource(R.string.sign_fee_confirm, sats(payment.fee)), step.isFeeConfirmed, onFee)
+        }
+        if (payment.hasUnprovenAmounts) {
+            CheckRow(stringResource(R.string.sign_unproven_confirm), step.isUnprovenConfirmed, onUnproven)
         }
         MainButton(stringResource(R.string.sign_yes_sign), onSign, enabled = step.canSign)
         PillButton(stringResource(R.string.sign_no), onStop, Modifier.fillMaxWidth())
@@ -483,8 +487,8 @@ private fun Cautions(payment: Payment) {
         }
     }
     if (payment.mustWait) Notice(stringResource(R.string.sign_must_wait))
-    // Normal for many wallet apps, so only a small line.
-    if (payment.hasUnprovenAmounts) Text(stringResource(R.string.sign_unproven), style = MiftahText.Small)
+    // Many wallet apps leave out the earlier payments, but then a false amount would hide a high fee.
+    if (payment.hasUnprovenAmounts) Notice(stringResource(R.string.sign_unproven))
     if (payment.outputs.any { it.use == OutputUse.DATA }) Text(stringResource(R.string.sign_data_line), style = MiftahText.Small)
 }
 

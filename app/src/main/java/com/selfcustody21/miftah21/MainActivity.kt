@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import com.selfcustody21.miftah21.bitcoin.SignedInputs
 import com.selfcustody21.miftah21.camera.CameraState
 import com.selfcustody21.miftah21.camera.QrCamera
 import com.selfcustody21.miftah21.card.CardLibraryLogging
@@ -53,6 +54,7 @@ open class MainActivity : ComponentActivity() {
         val file = File(noBackupFilesDir, "vaults")
         CardFlow(
             clock = SystemClock::elapsedRealtime,
+            signedInputs = SignedInputs.ofThisApp,
             store = VaultFile(file, AndroidVaultCipher(applicationContext)), askUnlock = { runOnUiThread(::askUnlock) },
         )
     }

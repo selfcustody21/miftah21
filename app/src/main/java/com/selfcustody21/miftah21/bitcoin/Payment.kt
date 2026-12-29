@@ -280,4 +280,12 @@ class SignedInputs {
     fun remember(payment: Payment) = payment.inputs.forEach { amounts.putIfAbsent(it.spends, it.amount) }
 
     override fun toString() = "SignedInputs"
+
+    companion object {
+        /**
+         * One for the whole app. Android can make the screen again, for example after "Back", while the app goes on in the
+         * background, and the amounts must be known then too. They are gone when Android ends the app, and never saved.
+         */
+        val ofThisApp = SignedInputs()
+    }
 }

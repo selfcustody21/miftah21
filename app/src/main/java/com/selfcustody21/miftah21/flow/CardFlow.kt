@@ -616,6 +616,8 @@ class CardFlow(
     /** Shows Android's own question for the fingerprint or screen lock. The answer comes to [onUnlocked]. */
     private val askUnlock: () -> Unit = {},
     startVaults: List<SavedVault>? = null,
+    /** Not forgotten when the app is left. See [SignedInputs.ofThisApp]. */
+    private val signedInputs: SignedInputs = SignedInputs(),
 ) {
     val pin = PinEntry()
 
@@ -688,9 +690,6 @@ class CardFlow(
 
     /** The keys of single wallets that were read since the app came to the front. The signing tap proves them again. */
     private val walletKeys = mutableListOf<Pair<CardIdentity, WalletKey>>()
-
-    /** Stays until Android closes the app, also when the app is left. */
-    private val signedInputs = SignedInputs()
 
     /** While the card signs. */
     var inputsSigned by mutableIntStateOf(0)
@@ -1914,6 +1913,10 @@ class CardFlow(
 
     fun toggleFee() = onButton {
         (step as? SignStep.Summary)?.let { step = it.copy(isFeeConfirmed = !it.isFeeConfirmed) }
+    }
+
+    fun toggleUnproven() = onButton {
+        (step as? SignStep.Summary)?.let { step = it.copy(isUnprovenConfirmed = !it.isUnprovenConfirmed) }
     }
 
     /** Fewer squares are easier to scan, but there are more pictures. */

@@ -163,6 +163,7 @@ object SampleSteps {
         "sign_vault_choose" to SignStep.ChooseVault(vaultCard, identity, inVaultPayment.psbt, savedVaults),
         "sign_summary" to SignStep.Summary(vaultCard, identity, payment.review),
         "sign_summary_many" to SignStep.Summary(vaultCard, identity, many),
+        "sign_summary_unproven" to SignStep.Summary(vaultCard, identity, SamplePayment.many.review, isUnprovenConfirmed = true),
         "sign_summary_own" to SignStep.Summary(vaultCard, identity, SamplePayment.own.review),
         "sign_summary_fee" to SignStep.Summary(vaultCard, identity, SamplePayment.highFee.review),
         "sign_summary_fee_checked" to
