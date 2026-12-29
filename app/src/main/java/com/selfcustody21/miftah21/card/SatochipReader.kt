@@ -176,8 +176,8 @@ sealed interface SetUpResult {
 
 /** What one tap to change the PIN did. */
 sealed interface ChangeResult {
-    /** The card accepted the new PIN. [overview] is null when its details could not be read after that. */
-    data class Done(val overview: CardOverview?) : ChangeResult
+    /** The card accepted the new PIN, and then gave what it gives only after the right PIN. */
+    data class Done(val overview: CardOverview) : ChangeResult
 
     /** The card said that the PIN is changed, but it did not accept the new one. The old one may still be right. */
     data class NewNotAccepted(val overview: CardOverview) : ChangeResult
@@ -583,7 +583,8 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             } catch (failure: CardFailure) {
                 // Asking for the PIN now means that the card never accepted it.
                 if (failure.error == CardError.PIN_NEEDED) throw failure
-                ChangeResult.Done(null)
+                // "OK" alone is no proof.
+                ChangeResult.Unknown
             }
             is PinReply.Wrong, PinReply.Locked -> ChangeResult.NewNotAccepted(session.readStatus())
             PinReply.Refused, PinReply.Unknown -> ChangeResult.Unknown

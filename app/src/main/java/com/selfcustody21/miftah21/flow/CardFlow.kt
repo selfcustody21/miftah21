@@ -403,11 +403,10 @@ sealed interface Step {
     /** The PUK was sent, but the result is not known. The next tap only reads the status. */
     data class CheckUnblock(val card: CardOverview, val identity: CardIdentity, override val problem: CardError? = null) : Step, WaitsForCard
 
-    /** [card] is null when its details could not be read. */
-    data class UnblockDone(val outcome: UnblockOutcome, val card: CardOverview?, val identity: CardIdentity) : Step
+    data class UnblockDone(val outcome: UnblockOutcome, val card: CardOverview, val identity: CardIdentity) : Step
 
-    /** [isFound]: after a lost card, the card accepted the PIN that the user entered. [card] is null when not read. */
-    data class ChangeDone(val card: CardOverview?, val identity: CardIdentity, val isFound: Boolean) : Step
+    /** [isFound]: after a lost card, the card accepted the PIN that the user entered. */
+    data class ChangeDone(val card: CardOverview, val identity: CardIdentity, val isFound: Boolean) : Step
 }
 
 private const val FEW_TRIES = 2
@@ -1243,7 +1242,8 @@ class CardFlow(
             PinResult.ConfirmLastTry -> Step.ConfirmLastTry(card.copy(pinTriesLeft = 1), identity, task)
             PinResult.MayHaveUsedATry -> Step.CheckAgain(identity, Reason.TRY_MAY_BE_USED, task = task)
             is PinResult.NotRead -> if (task == PinTask.FindPin) {
-                Step.ChangeDone(null, identity, isFound = true)
+                // Not sure yet. The next tap only reads the tries.
+                Step.CheckChange(card, identity)
             } else if (task.onlyReads) {
                 // The same screen, and the same PIN: this card just accepted it.
                 tap.copy(problem = result.error, isPinRight = true)
@@ -1670,8 +1670,7 @@ class CardFlow(
                 pin.clear()
                 step = Step.EnterPin(current.card, current.identity, task = PinTask.FindPin)
             }
-            is Step.ChangeDone ->
-                step = current.card?.let { Step.Overview(it, current.identity) } ?: Step.FirstTap()
+            is Step.ChangeDone -> step = Step.Overview(current.card, current.identity)
             else -> Unit
         }
     }
@@ -1696,7 +1695,6 @@ class CardFlow(
             is Step.UnblockDone -> {
                 pin.clear()
                 step = when {
-                    current.card == null -> Step.FirstTap()
                     current.outcome == UnblockOutcome.OLD_PIN && current.card.canEnterPin ->
                         Step.EnterPin(current.card, current.identity)
                     current.outcome == UnblockOutcome.STILL_LOCKED && current.card.canUnblock ->
@@ -2605,13 +2603,13 @@ class CardFlow(
                 Step.TypePuk(current.card, current.identity, hasNewPin = newPin.length > 0)
             }
             is Step.CheckUnblock -> openingAfter(current, null)
-            is Step.UnblockDone -> current.card?.let { Step.Overview(it, current.identity) } ?: Step.FirstTap()
+            is Step.UnblockDone -> Step.Overview(current.card, current.identity)
             is Step.ConfirmLastChange, is Step.ChangeTap -> {
                 // The old PIN comes back, so the user can look at it and correct it.
                 pin.copyFrom(oldPin)
                 Step.TypeOldPin(current.card, current.identity, hasNewPin = true)
             }
-            is Step.ChangeDone -> current.card?.let { Step.Overview(it, current.identity) } ?: Step.FirstTap()
+            is Step.ChangeDone -> Step.Overview(current.card, current.identity)
             is Step.ChooseWordCount -> Step.Overview(current.card, current.identity)
             is Step.ScanSeed -> Step.ChooseWordCount(current.card, current.identity)
             is Step.TypeWord -> when {

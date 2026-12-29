@@ -2095,10 +2095,42 @@ class CardFlowTest {
         flow.submitPin()
         card.faultAt = { _, command -> Fault.LOST_BEFORE.takeIf { command == "LABEL" } }
         tap(card)
-        assertTrue(at<Step.ChangeDone>().isFound)
-        assertNull(at<Step.ChangeDone>().card)
+        // The card said "OK", but it did not show anything after that.
+        at<Step.CheckChange>()
+        card.faultAt = { _, _ -> null }
+        tap(card)
+        at<Step.ChangeNotSure>()
         flow.continueChange()
-        at<Step.FirstTap>()
+        type("5678")
+        flow.submitPin()
+        tap(card)
+        assertTrue(at<Step.ChangeDone>().isFound)
+        flow.continueChange()
+        assertTrue(at<Step.Overview>().card.isUnlocked)
+    }
+
+    /** A sure success needs the read after the new PIN. Without it, the user checks the PIN with a new tap. */
+    @Test
+    fun aChangeWithoutTheLastReadIsNotSure() {
+        for (isUnblock in listOf(false, true)) {
+            val card = if (isUnblock) lockedCard(V16) else FakeCard(V16)
+            if (isUnblock) upToUnblock(card) else upToChangeTap(card)
+            card.faultAt = { _, command -> Fault.LOST_BEFORE.takeIf { command == "LABEL" } }
+            tap(card)
+            if (isUnblock) at<Step.CheckUnblock>() else at<Step.CheckChange>()
+            assertChangeGone()
+            card.faultAt = { _, _ -> null }
+            card.sent.clear()
+            tap(card)
+            assertEquals(5, at<Step.ChangeNotSure>().card.pinTriesLeft)
+            assertFalse("Only reads", "PIN" in card.sent)
+            flow.continueChange()
+            type("5678")
+            flow.submitPin()
+            tap(card)
+            assertTrue(at<Step.ChangeDone>().isFound)
+            flow.leave()
+        }
     }
 
     @Test
@@ -2461,7 +2493,7 @@ class CardFlowTest {
                 if (!worked) {
                     val still = at<Step.UnblockDone>()
                     assertEquals(UnblockOutcome.STILL_LOCKED, still.outcome)
-                    assertEquals(if (fault == Fault.LOST_BEFORE) 5 else 4, still.card!!.pukTriesLeft)
+                    assertEquals(if (fault == Fault.LOST_BEFORE) 5 else 4, still.card.pukTriesLeft)
                     flow.continueUnblock()
                     at<Step.TypePuk>()
                 } else if (version.isAtLeast(0, 16)) {

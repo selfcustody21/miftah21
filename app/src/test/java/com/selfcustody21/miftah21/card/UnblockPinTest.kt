@@ -44,7 +44,7 @@ class UnblockPinTest {
         for (version in newVersions) {
             val card = locked(version)
             val result = card.unblock(card.identity()) as UnblockResult.NewPin
-            assertTrue((result.change as ChangeResult.Done).overview!!.isUnlocked)
+            assertTrue((result.change as ChangeResult.Done).overview.isUnlocked)
             assertEquals(listOf("87654321 5678"), card.unblocksSent)
             assertEquals(listOf("5678"), card.pinsSent)
             assertTrue(card.hasPin("5678"))
@@ -142,6 +142,18 @@ class UnblockPinTest {
             val result = card.unblock(identity)
             assertTrue("$result", result == UnblockResult.Unknown || result == UnblockResult.NewPin(ChangeResult.Unknown))
             assertEquals(0, card.pinsSent.size)
+        }
+    }
+
+    /** The card said "OK" to the new PIN, but nothing after that shows it. */
+    @Test
+    fun detailsNotRead() {
+        for (version in newVersions) {
+            val card = locked(version)
+            val identity = card.identity()
+            card.faultAt = { _, command -> Fault.LOST_BEFORE.takeIf { command == "LABEL" } }
+            assertEquals(UnblockResult.NewPin(ChangeResult.Unknown), card.unblock(identity))
+            assertEquals(1, card.unblocksSent.size)
         }
     }
 

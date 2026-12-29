@@ -135,7 +135,7 @@ fun CheckUnblockScreen(problem: CardError?, nfc: NfcState, onBack: () -> Unit, o
 fun UnblockDoneScreen(step: Step.UnblockDone, onBack: () -> Unit, onContinue: () -> Unit) {
     val card = step.card
     val isLocked = step.outcome == UnblockOutcome.STILL_LOCKED
-    val canUnblock = card?.canUnblock == true
+    val canUnblock = card.canUnblock
     Page {
         TopBar(stringResource(if (isLocked) R.string.unblock_still_title else R.string.unblock_done_title), onBack)
         val confirmed = step.confirmedTexts()
@@ -144,7 +144,7 @@ fun UnblockDoneScreen(step: Step.UnblockDone, onBack: () -> Unit, onContinue: ()
         } else {
             Notice(stringResource(if (canUnblock) R.string.unblock_still else R.string.unblock_still_puk), isError = true)
         }
-        if (card != null) TriesLeft(card, withPin = true)
+        TriesLeft(card, withPin = true)
         val button = when {
             step.outcome == UnblockOutcome.OLD_PIN -> R.string.enter_pin
             isLocked && canUnblock -> R.string.action_try_again

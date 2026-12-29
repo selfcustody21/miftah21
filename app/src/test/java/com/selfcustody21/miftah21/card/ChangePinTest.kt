@@ -30,7 +30,7 @@ class ChangePinTest {
         for (version in versions) for (hasSeed in listOf(true, false)) for (new in listOf("5678", "a B|~!z {4567890")) {
             val card = FakeCard(version, hasSeed = hasSeed, pinTries = 3)
             val done = card.change(card.identity(), new = new) as ChangeResult.Done
-            assertTrue("$version", done.overview!!.isUnlocked)
+            assertTrue("$version", done.overview.isUnlocked)
             assertEquals(5, done.overview.pinTriesLeft)
             assertTrue(card.hasPin(new))
             assertEquals(listOf("1234 $new"), card.changesSent)
@@ -155,13 +155,13 @@ class ChangePinTest {
         }
     }
 
-    /** The change worked, and only the details are missing. That is still a success. */
+    /** The card said "OK" to the new PIN, but nothing after that shows it. That is not a sure success. */
     @Test
     fun detailsNotRead() {
         val card = FakeCard(V16)
         val identity = card.identity()
         card.faultAt = { _, command -> Fault.LOST_BEFORE.takeIf { command == "LABEL" } }
-        assertEquals(ChangeResult.Done(null), card.change(identity))
+        assertEquals(ChangeResult.Unknown, card.change(identity))
         card.faultAt = { _, _ -> null }
         assertNotNull(card.change(identity, "my new PIN", "1234") as? ChangeResult.Done)
         assertFalse(card.hasPin("my new PIN"))
