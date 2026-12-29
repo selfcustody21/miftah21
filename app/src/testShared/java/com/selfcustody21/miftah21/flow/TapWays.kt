@@ -112,6 +112,8 @@ class TapWays(
 
     private fun sign() = signing(wallet).also { card ->
         press {
+            // Two inputs without their earlier payments.
+            flow.toggleUnproven()
             flow.continueSigning()
             sendPin()
         }
@@ -136,6 +138,7 @@ class TapWays(
     private fun toPin() {
         repeat(200) { if (flow.step !is SignStep.Summary) Thread.sleep(20) }
         press {
+            flow.toggleUnproven()
             flow.continueSigning()
             sendPin()
         }
