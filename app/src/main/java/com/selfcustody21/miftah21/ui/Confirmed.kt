@@ -100,6 +100,9 @@ enum class Doubt(@StringRes val text: Int) {
 
     /** The saved vaults are locked, so there could be such a difference. */
     NOT_COMPARED(R.string.address_not_compared),
+
+    /** Scanned and not saved, and the user did not confirm the keys. The card proves only its own key. */
+    NOT_CONFIRMED(R.string.address_not_confirmed),
 }
 
 val AddressStep.Done.doubt: Doubt?
@@ -110,6 +113,7 @@ val AddressStep.Done.doubt: Doubt?
             vault != null && vault.differences.isNotEmpty() -> Doubt.DIFFERENT_VAULT
             card.authenticity == Authenticity.MISMATCH -> Doubt.FAKE_CARD
             vault != null && !vault.isCompared -> Doubt.NOT_COMPARED
+            vault != null && !vault.isTrusted -> Doubt.NOT_CONFIRMED
             else -> null
         }
     }

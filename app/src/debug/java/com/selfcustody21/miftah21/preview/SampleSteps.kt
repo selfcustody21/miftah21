@@ -46,6 +46,7 @@ import com.selfcustody21.miftah21.flow.Place
 import com.selfcustody21.miftah21.flow.Reason
 import com.selfcustody21.miftah21.flow.RemoveOutcome
 import com.selfcustody21.miftah21.flow.ResetOutcome
+import com.selfcustody21.miftah21.flow.Review
 import com.selfcustody21.miftah21.flow.SavedStep
 import com.selfcustody21.miftah21.flow.SetUpOutcome
 import com.selfcustody21.miftah21.flow.SignStep
@@ -94,6 +95,10 @@ object SampleSteps {
         ">/*,[bd16bee5/48h/0h/0h/2h]xpub6DwQ4gBCmJZM3TaKogP41tpjuEwnMH2nWEi3PFev37LfsWPvjZrh1GfAG8xvoDYMPWGKG" +
         "1oBPMCfKpkVbJtUHRaqRdCb6X6o1e9PQTVK88a/<0;1>/*))#mf77x92z",
     )
+    private val confirmed by lazy { twoOfThree.copy(isConfirmed = true) }
+
+    /** The card has another path in two saved vaults. */
+    private val second by lazy { twoOfThree.copy(second = listOf("Savings", "W".repeat(30))) }
     private val threeOfFive = shared(
         "wsh(sortedmulti(3,[3442193e/48h/0h/0h/2h]xpub6E64WfdQwBGz85XhbZryr9gUGUPBgoSu5WV6tJWpzAvgAmpVpdPHkT3" +
         "XYm9R5J6MeWzvLQoz4q845taC9Q28XutbptxAmg7q8QPkjvTL4oi/<0;1>/*,[bd16bee5/48h/0h/0h/2h]xpub6DwQ4gBCmJZM" +
@@ -112,7 +117,7 @@ object SampleSteps {
     private val vaultCard = ready.copy(masterFingerprint = "73C5DA0A")
     private val vaultPath = listOf(WalletType.MULTISIG_NATIVE_SEGWIT.path(0))
     private val inVault = found.copy(
-        card = vaultCard, check = AddressCheck(address("bc1q6enyvy9r794w6c8c6palsydmkkrksa68j4mprmlwjnnanl7zssasgxc569"), twoOfThree), cardPaths = vaultPath,
+        card = vaultCard, check = AddressCheck(address("bc1q6enyvy9r794w6c8c6palsydmkkrksa68j4mprmlwjnnanl7zssasgxc569"), confirmed), cardPaths = vaultPath,
     )
 
     private val family = SavedVault("Family", twoOfThree.vault)
@@ -132,6 +137,7 @@ object SampleSteps {
     private val many = SamplePayment.many.review
     private val inVaultPayment = SamplePayment.ofVault(twoOfThree.vault)
     private val readKey = PinTask.ReadKey(payment.psbt, WalletClaim.Single(WalletType.SINGLE_NATIVE_SEGWIT, 0))
+    private fun Review.of(vault: AddressWallet.Shared) = Review(approval, fingerprint, null, vault)
     private fun signed(sample: SamplePayment) = SignStep.Done(vaultCard, identity, sample.review, sample.signed, QrType.UR)
     private val signing: Map<String, Step> = mapOf(
         "sign_scan" to SignStep.Scan(vaultCard, identity),
@@ -153,6 +159,8 @@ object SampleSteps {
         "sign_vault_scan" to SignStep.ScanVault(vaultCard, identity, inVaultPayment.psbt),
         "sign_vault_scan_bad" to SignStep.ScanVault(vaultCard, identity, inVaultPayment.psbt, VaultProblem.NOT_A_VAULT),
         "sign_vault_show" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, twoOfThree),
+        "sign_vault_confirmed" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, confirmed),
+        "sign_vault_second" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, second),
         "sign_vault_saved" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, listed),
         "sign_vault_different" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, swapped),
         "sign_vault_other_rule" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, otherRule),
@@ -169,6 +177,9 @@ object SampleSteps {
         "sign_summary_fee_checked" to
             SignStep.Summary(vaultCard, identity, SamplePayment.highFee.review, isFeeConfirmed = true),
         "sign_summary_vault" to SignStep.Summary(vaultCard, identity, inVaultPayment.review),
+        "sign_summary_vault_confirmed" to SignStep.Summary(vaultCard, identity, inVaultPayment.review.of(confirmed)),
+        "sign_summary_vault_not_confirmed" to SignStep.Summary(vaultCard, identity, inVaultPayment.review.of(twoOfThree)),
+        "sign_summary_vault_second" to SignStep.Summary(vaultCard, identity, inVaultPayment.review.of(second)),
         "sign_summary_more" to SignStep.Summary(vaultCard, identity, payment.review),
         "sign_summary_many_more" to SignStep.Summary(vaultCard, identity, many),
         "sign_summary_vault_more" to SignStep.Summary(vaultCard, identity, inVaultPayment.review),
@@ -190,8 +201,10 @@ object SampleSteps {
         "signed_vault_more" to signed(inVaultPayment),
         "signed_unknown" to signed(SamplePayment.ofUnknownVault()),
         "signed_many" to signed(SamplePayment.many),
-        "signed_new_vault" to signed(inVaultPayment).copy(newVault = twoOfThree),
-        "signed_new_vault_no_lock" to signed(inVaultPayment).copy(newVault = twoOfThree),
+        "signed_new_vault" to signed(inVaultPayment).copy(newVault = confirmed, review = inVaultPayment.review.of(confirmed)),
+        "signed_vault_not_confirmed" to signed(inVaultPayment).copy(newVault = twoOfThree, review = inVaultPayment.review.of(twoOfThree)),
+        "signed_new_vault_no_lock" to
+            signed(inVaultPayment).copy(newVault = confirmed, review = inVaultPayment.review.of(confirmed)),
         "sign_pin" to Step.EnterPin(vaultCard, identity, task = PinTask.Sign(payment.review)),
         "sign_pin_again" to Step.EnterPin(vaultCard, identity, PinProblem.CARD_GONE, PinTask.Sign(payment.review)),
         "tap_sign" to Step.PinTap(vaultCard, identity, false, task = PinTask.Sign(payment.review)),
@@ -274,6 +287,7 @@ object SampleSteps {
         "address_look" to AddressStep.Look(ready, identity, inVault.check.address, emptyList()),
         "address_in_vault" to inOne(listed),
         "address_in_vault_scanned" to inOne(twoOfThree),
+        "address_in_vault_second" to inOne(second),
         "address_in_vault_different" to inOne(swapped),
         "address_nowhere" to nowhere(Place(single, nothing, singlePath, 100), Place(listed, nothing, searched = 100)),
         "address_nowhere_vault" to nowhere(Place(listed, nothing, searched = 500), Place(twoOfThree, nothing, searched = 500)),
@@ -282,6 +296,7 @@ object SampleSteps {
         "address_needs_vault_locked_all" to nowhere(),
         "vault_scanned_saved" to AddressStep.Start(vaultCard, identity, listed, inVault.check.address, isAutomatic = true),
         "vault_scanned_new" to AddressStep.Start(vaultCard, identity, twoOfThree, inVault.check.address, isAutomatic = true),
+        "vault_scanned_confirmed" to AddressStep.Start(vaultCard, identity, confirmed, inVault.check.address, isAutomatic = true),
         "vault_scanned_different" to AddressStep.Start(vaultCard, identity, swapped, inVault.check.address, isAutomatic = true),
         "vault_scanned_type" to AddressStep.Start(
             vaultCard, identity, twoOfThree, address(SEGWIT), AddressProblem.OTHER_VAULT_TYPE, isAutomatic = true,
@@ -310,6 +325,8 @@ object SampleSteps {
         "scan_live_vault" to AddressStep.ScanVault(ready, identity),
         "vault" to AddressStep.Start(ready, identity, twoOfThree),
         "vault_five" to AddressStep.Start(ready, identity, threeOfFive),
+        "vault_confirmed" to AddressStep.Start(ready, identity, confirmed),
+        "vault_second" to AddressStep.Start(vaultCard, identity, second),
         "vault_saved" to AddressStep.Start(vaultCard, identity, listed.copy(isAutomatic = true)),
         "vault_different" to AddressStep.Start(vaultCard, identity, swapped),
         "vault_locked" to AddressStep.Start(vaultCard, identity, twoOfThree.copy(isCompared = false)),
@@ -321,8 +338,13 @@ object SampleSteps {
         "vault_found_different_change" to
             inVault.copy(check = inVault.check.copy(wallet = swapped), place = AddressPlace(true, 3)),
         "vault_found_not_compared" to inVault.copy(check = inVault.check.copy(wallet = twoOfThree.copy(isCompared = false))),
+        "vault_found_not_confirmed" to inVault.copy(check = inVault.check.copy(wallet = twoOfThree)),
+        "vault_found_not_confirmed_change" to
+            inVault.copy(check = inVault.check.copy(wallet = twoOfThree), place = AddressPlace(true, 3)),
+        "vault_found_second" to inVault.copy(check = inVault.check.copy(wallet = second.copy(isConfirmed = true))),
         "vault_found_mismatch" to inVault.copy(card = ready.copy(certificate = CertificateCheck.Mismatch)),
         "save_ask" to askSave,
+        "save_ask_not_confirmed" to AddressStep.AskSave(inVault.copy(check = inVault.check.copy(wallet = second))),
         "save_name" to AddressStep.NameVault(askSave),
         "save_name_empty" to AddressStep.NameVault(askSave),
         "save_name_arabic" to AddressStep.NameVault(askSave),

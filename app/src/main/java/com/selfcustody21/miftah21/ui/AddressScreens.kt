@@ -94,6 +94,7 @@ fun StartAddressScreen(
     onSaved: () -> Unit,
     onCompare: () -> Unit,
     onVault: () -> Unit,
+    onConfirm: () -> Unit,
     onBack: () -> Unit,
 ) {
     Page {
@@ -126,17 +127,20 @@ fun StartAddressScreen(
                     Notice(stringResource(R.string.saved_not_compared), isError = false)
                     PillButton(stringResource(R.string.saved_compare), onCompare, Modifier.fillMaxWidth())
                 }
+                SecondVaults(wallet)
                 if (wallet.name == null) {
-                    Text(stringResource(R.string.vault_compare), style = MiftahText.Body)
+                    // Before every button that uses this vault.
+                    ConfirmKeys(wallet, onConfirm, isAlwaysOpen = true)
+                    GiveAddress(step, actions)
                 } else {
                     val note = if (step.isAutomatic) R.string.saved_this else R.string.saved_as
                     WhiteCard { Column(Modifier.padding(20.dp)) { Fact(stringResource(note), wallet.name) } }
                     if (wallet.isAutomatic) Text(stringResource(R.string.saved_chosen), style = MiftahText.Body)
+                    // The address is already here, so checking it comes before the long list of keys.
+                    if (step.isAutomatic) GiveAddress(step, actions)
+                    VaultFacts(wallet.vault)
+                    if (!step.isAutomatic) GiveAddress(step, actions)
                 }
-                // The address is already here, so checking it comes before the long list of keys.
-                if (step.isAutomatic) GiveAddress(step, actions)
-                VaultFacts(wallet.vault)
-                if (!step.isAutomatic) GiveAddress(step, actions)
                 PillButton(stringResource(R.string.vault_scan_other), onVault, Modifier.fillMaxWidth())
             }
         }
@@ -187,6 +191,7 @@ fun InVaultScreen(step: AddressStep.InVault, onProve: () -> Unit, onAnother: () 
     Page {
         TopBar(stringResource(R.string.menu_verify), onBack)
         Differences(step.wallet.differences)
+        SecondVaults(step.wallet)
         WhiteCard {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Fact(stringResource(R.string.address_found_in), step.wallet.title())
@@ -248,10 +253,26 @@ internal fun VaultScript.title(): Int = when (this) {
     VaultScript.LEGACY -> R.string.vault_legacy
 }
 
+/** Orange, never red: it can be a real second vault of the user. */
 @Composable
-internal fun VaultFacts(vault: Vault) {
+internal fun SecondVaults(wallet: AddressWallet.Shared) {
+    for (name in wallet.second) Notice(stringResource(R.string.vault_second, name))
+}
+
+/** The whole keys of a vault that is not saved, and the tick for them. The list closes after the tick unless it [isAlwaysOpen]. */
+@Composable
+internal fun ConfirmKeys(wallet: AddressWallet.Shared, onConfirm: () -> Unit, isAlwaysOpen: Boolean = false) {
+    if (isAlwaysOpen || !wallet.isConfirmed) {
+        Text(stringResource(R.string.vault_compare), style = MiftahText.Body)
+        VaultFacts(wallet.vault, isAlwaysWhole = true)
+    }
+    CheckRow(stringResource(R.string.vault_confirm), wallet.isConfirmed, onConfirm)
+}
+
+@Composable
+internal fun VaultFacts(vault: Vault, isAlwaysWhole: Boolean = false) {
     // A hacked wallet app can keep the fingerprint and path of a key, and change only the key.
-    var showsKeys by remember(vault) { mutableStateOf(false) }
+    var showsKeys by remember(vault) { mutableStateOf(isAlwaysWhole) }
     WhiteCard {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Fact(stringResource(R.string.vault_signatures), stringResource(R.string.vault_of, vault.threshold, vault.keys.size))
@@ -277,6 +298,7 @@ internal fun VaultFacts(vault: Vault) {
         }
     }
     Text(stringResource(R.string.vault_whole_info), style = MiftahText.Body)
+    if (isAlwaysWhole) return
     PillButton(
         stringResource(if (showsKeys) R.string.vault_hide_keys else R.string.vault_show_keys),
         { showsKeys = !showsKeys },
@@ -339,6 +361,7 @@ fun AddressDoneScreen(
     step: AddressStep.Done,
     canSaveVaults: Boolean,
     onSave: () -> Unit,
+    onConfirm: () -> Unit,
     onFurther: () -> Unit,
     onAccount: () -> Unit,
     onAnother: () -> Unit,
@@ -353,19 +376,21 @@ fun AddressDoneScreen(
         val doubt = step.doubt
         when {
             confirmed != null -> Confirmed(confirmed)
-            // It matches, but that is not good news, so it has no color.
+            // It matches, but that is not good news, so it has no color. Orange when the user can still do something.
             doubt != null -> {
-                WhiteCard { Text(stringResource(doubt.text), style = MiftahText.Item, modifier = Modifier.padding(20.dp)) }
+                if (doubt == Doubt.NOT_CONFIRMED) Notice(stringResource(doubt.text), style = MiftahText.Item)
+                else WhiteCard { Text(stringResource(doubt.text), style = MiftahText.Item, modifier = Modifier.padding(20.dp)) }
                 if (step.place?.isChange == true) Notice(stringResource(R.string.address_change_warning))
             }
             else -> Notice(stringResource(R.string.address_not_found, step.searched), isError = true)
         }
         if (vault != null) {
-            if (confirmed != null && vault.name == null) Text(stringResource(R.string.vault_new), style = MiftahText.Small)
+            SecondVaults(vault)
             if (!vault.isCompared && doubt != Doubt.NOT_COMPARED) Notice(stringResource(R.string.saved_not_compared))
         }
         if (step.check.address.hasOtherWays) Notice(stringResource(R.string.address_other_ways))
         AddressFacts(step)
+        if (step.newVault != null && (doubt == null || doubt == Doubt.NOT_CONFIRMED)) ConfirmKeys(step.newVault!!, onConfirm)
         if (step.outcome == AddressOutcome.NOT_FOUND) {
             Text(stringResource(
                 if (step.wallet is AddressWallet.Shared) R.string.vault_not_found_info else R.string.address_not_found_info,

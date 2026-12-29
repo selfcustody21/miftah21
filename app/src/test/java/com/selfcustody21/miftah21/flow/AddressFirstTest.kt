@@ -289,6 +289,7 @@ class AddressFirstTest {
         flow.back()
         assertEquals(listOf("scanned"), names)
         scanVault(family, "Family")
+        flow.toggleKeysCompared()
         flow.checkAddress()
         assertNull(at<AddressStep.InVault>().wallet.name)
         flow.saveVault()

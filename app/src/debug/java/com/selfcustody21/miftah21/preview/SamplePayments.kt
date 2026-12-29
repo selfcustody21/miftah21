@@ -54,7 +54,7 @@ class SamplePayment(psbt: String, private val signatureTexts: String, wallet: Si
         fun ofUnknownVault() = SamplePayment(VAULT, VAULT_SIGNATURES, SigningWallet.NO_VAULT)
 
         /** The other signer was first. */
-        fun ofVaultLast(vault: Vault) = SamplePayment(VAULT_SECOND, VAULT_SECOND_SIGNATURES, SigningWallet.of(vault))
+        fun ofVaultLast(vault: Vault) = SamplePayment(VAULT_SECOND, VAULT_SECOND_SIGNATURES, SigningWallet.of(vault), "Family")
     }
 }
 

@@ -412,6 +412,13 @@ class VaultPaymentTest {
         at<AddressStep.AskSave>()
         flow.back()
         assertTrue("The signed payment is still there", flow.step === done)
+        assertFalse(done.review.isVaultTrusted)
+        flow.saveVault()
+        flow.nameVault()
+        at<AddressStep.AskSave>()
+        flow.toggleKeysCompared()
+        flow.back()
+        assertTrue(at<SignStep.Done>().review.isVaultTrusted)
         flow.saveVault()
         flow.nameVault()
         assertEquals("From the app", flow.vaultName.text)
@@ -439,6 +446,26 @@ class VaultPaymentTest {
         assertFalse(at<SignStep.AskVault>().canGoWithout)
         flow.continueWithoutVault()
         at<SignStep.AskVault>()
+    }
+
+    /** The payment can be signed without the tick. Only the words about the change are different. */
+    @Test
+    fun theTickBeforeSigning() {
+        for (isConfirmed in listOf(false, true)) {
+            open()
+            scan(payment())
+            scanVault(family)
+            assertFalse(at<SignStep.ShowVault>().wallet.isConfirmed)
+            if (isConfirmed) flow.toggleKeysCompared()
+            flow.continueSigning()
+            assertEquals(isConfirmed, review().isVaultTrusted)
+            assertEquals(isConfirmed, sign().review.isVaultTrusted)
+        }
+        save("Family" to family)
+        open()
+        scan(payment())
+        answer()
+        assertTrue(review().isVaultTrusted)
     }
 
     /** Every way back leads to the same question, still without the way around it. */

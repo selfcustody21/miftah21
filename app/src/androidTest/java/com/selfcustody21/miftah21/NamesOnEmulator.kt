@@ -72,6 +72,7 @@ class NamesOnEmulator(private val test: Instrumentation, private val say: (Strin
         // Without a screen lock, Miftah21 does not offer to save.
         press(flow::saveVault)
         if (flow.step is AddressStep.AskSave) {
+            press(flow::toggleKeysCompared)
             press(flow::nameVault)
             check(flow.vaultName.text == "Family") { "the name in the QR code is not filled in" }
             checkField("Save")

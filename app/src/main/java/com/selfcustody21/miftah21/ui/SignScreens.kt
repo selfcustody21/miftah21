@@ -160,7 +160,14 @@ fun AskVaultScreen(
 }
 
 @Composable
-fun SignVaultScreen(step: SignStep.ShowVault, onContinue: () -> Unit, onCompare: () -> Unit, onScan: () -> Unit, onBack: () -> Unit) {
+fun SignVaultScreen(
+    step: SignStep.ShowVault,
+    onConfirm: () -> Unit,
+    onContinue: () -> Unit,
+    onCompare: () -> Unit,
+    onScan: () -> Unit,
+    onBack: () -> Unit,
+) {
     val wallet = step.wallet
     Page {
         TopBar(stringResource(R.string.vault_title), onBack)
@@ -174,10 +181,12 @@ fun SignVaultScreen(step: SignStep.ShowVault, onContinue: () -> Unit, onCompare:
                 Text(stringResource(R.string.sign_vault_not_compared), style = MiftahText.Item)
                 PillButton(stringResource(R.string.saved_compare), onCompare, Modifier.fillMaxWidth())
             }
-            wallet.name == null -> Text(stringResource(R.string.vault_compare), style = MiftahText.Body)
-            else -> WhiteCard { Column(Modifier.padding(20.dp)) { Fact(stringResource(R.string.saved_as), wallet.name) } }
+            wallet.name != null -> WhiteCard { Column(Modifier.padding(20.dp)) { Fact(stringResource(R.string.saved_as), wallet.name) } }
         }
-        VaultFacts(wallet.vault)
+        SecondVaults(wallet)
+        // A vault that is different is never used, so there is nothing to confirm.
+        if (wallet.name == null && wallet.differences.isEmpty()) ConfirmKeys(wallet, onConfirm, isAlwaysOpen = true)
+        else VaultFacts(wallet.vault)
         if (step.canContinue) PillButton(stringResource(R.string.pin_continue), onContinue, Modifier.fillMaxWidth())
         PillButton(stringResource(R.string.vault_scan_other), onScan, Modifier.fillMaxWidth())
     }
@@ -251,7 +260,10 @@ fun SignSummaryScreen(
         if (step.review.receivers.isNotEmpty()) Text(stringResource(R.string.sign_compare), style = MiftahText.Item)
         WhiteCard { Column(Modifier.padding(20.dp)) { Fee(payment) } }
         if (step.review.receivers.isEmpty()) ComesBack(payment)
-        changeText(step.review, payment.change)?.let { WhiteCard { ChangeLine(it, Modifier.padding(20.dp)) } }
+        changeText(step.review, payment.change)?.let {
+            if (it.isDoubtful) Notice(it.text) else WhiteCard { ChangeLine(it, Modifier.padding(20.dp)) }
+        }
+        step.review.newVault?.let { SecondVaults(it) }
         if (payment.own.any { it.isFarAway }) Notice(stringResource(R.string.sign_far_away))
         Cautions(payment)
         MoreDetails {
@@ -393,7 +405,7 @@ private fun SignedFacts(review: Review, signed: SignedPayment) = WhiteCard {
         }
         if (receivers.size > 1) Leaves(payment)
         Fee(payment)
-        changeText(review, signed.change)?.let { ChangeLine(it) }
+        changeText(review, signed.change)?.let { if (it.isDoubtful) Notice(it.text) else ChangeLine(it) }
     }
 }
 
@@ -416,15 +428,21 @@ private fun SignedNotes(payment: Payment) {
 @Composable
 private fun changeText(review: Review, change: ChangeProof): ChangeWords? = when (change) {
     ChangeProof.SINGLE -> ChangeWords(stringResource(R.string.change_single), isChecked = true)
-    ChangeProof.VAULT -> ChangeWords(
-        review.vaultName?.let { stringResource(R.string.change_saved_vault, it) } ?: stringResource(R.string.change_vault),
-        isChecked = true,
-    )
+    ChangeProof.VAULT ->
+        if (!review.isVaultTrusted) {
+            ChangeWords(stringResource(R.string.change_not_confirmed), isChecked = false, isDoubtful = true)
+        } else {
+            ChangeWords(
+                review.vaultName?.let { stringResource(R.string.change_saved_vault, it) } ?: stringResource(R.string.change_vault),
+                isChecked = true,
+            )
+        }
     ChangeProof.NONE -> ChangeWords(stringResource(R.string.change_none), isChecked = false)
     ChangeProof.NOT_PROVEN -> null
 }
 
-private class ChangeWords(val text: String, val isChecked: Boolean)
+/** [isDoubtful]: right for the scanned vault, but nobody confirmed that vault. Then it is orange. */
+private class ChangeWords(val text: String, val isChecked: Boolean, val isDoubtful: Boolean = false)
 
 /** Green only when Miftah21 proved every change address. */
 @Composable

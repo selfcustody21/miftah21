@@ -55,7 +55,16 @@ sealed interface AddressWallet {
         val isCompared: Boolean = true,
         /** Miftah21 chose it from the saved vaults, by the fingerprint of the card. */
         val isAutomatic: Boolean = false,
+        /** The user compared all keys with a backup. Only for this scan, and only while the app is open. */
+        val isConfirmed: Boolean = false,
+        /** Names of saved vaults with the same fingerprint of the card at another path. Only a note: see [VaultDifference.findSecond]. */
+        val second: List<String> = emptyList(),
     ) : AddressWallet {
+        /** Saving needs [isConfirmed], so a saved vault does not ask for it again. */
+        val isTrusted get() = name != null || isConfirmed
+
+        fun toggled() = if (name == null) copy(isConfirmed = !isConfirmed) else this
+
         override fun problemWith(address: BitcoinAddress) =
             if (address.kind != vault.script.kind) AddressProblem.OTHER_VAULT_TYPE else null
     }
@@ -98,6 +107,9 @@ interface ProvesVault {
 
     /** The same step, now with a saved vault. */
     fun saved(wallet: AddressWallet.Shared): Step
+
+    /** The same step, after the user confirmed the keys of [newVault], or took that back. */
+    fun toggled(): ProvesVault
 }
 
 /** Verify address. The card is only read. */
@@ -288,6 +300,7 @@ sealed interface AddressStep : Step {
         override val newVault get() = (wallet as? AddressWallet.Shared)?.takeIf { it.name == null && place != null }
         val canSave get() = newVault != null
         override fun saved(wallet: AddressWallet.Shared) = copy(check = check.copy(wallet = wallet))
+        override fun toggled() = newVault?.let { saved(it.toggled()) } ?: this
         val outcome get() = if (place != null) AddressOutcome.FOUND else AddressOutcome.NOT_FOUND
 
         /** First 500 addresses in all, and then 500 more each time. */

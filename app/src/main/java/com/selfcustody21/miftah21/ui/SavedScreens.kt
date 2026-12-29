@@ -26,6 +26,7 @@ import com.selfcustody21.miftah21.bitcoin.SavedVault
 import com.selfcustody21.miftah21.bitcoin.VaultDifference
 import com.selfcustody21.miftah21.bitcoin.VaultKey
 import com.selfcustody21.miftah21.flow.AddressStep
+import com.selfcustody21.miftah21.flow.AddressWallet
 import com.selfcustody21.miftah21.flow.NameEntry
 import com.selfcustody21.miftah21.flow.NameProblem
 import com.selfcustody21.miftah21.flow.SavedStep
@@ -75,12 +76,14 @@ fun ChooseVaultScreen(
 }
 
 @Composable
-fun AskSaveScreen(onSave: () -> Unit, onBack: () -> Unit) {
+fun AskSaveScreen(wallet: AddressWallet.Shared, onConfirm: () -> Unit, onSave: () -> Unit, onBack: () -> Unit) {
     Page {
         TopBar(stringResource(R.string.save_title), onBack)
         Info(stringResource(R.string.save_warning))
         Text(stringResource(R.string.save_info), style = MiftahText.Body)
-        PillButton(stringResource(R.string.save_yes), onSave, Modifier.fillMaxWidth())
+        SecondVaults(wallet)
+        ConfirmKeys(wallet, onConfirm)
+        PillButton(stringResource(R.string.save_yes), onSave, Modifier.fillMaxWidth(), enabled = wallet.isConfirmed)
         PillButton(stringResource(R.string.save_no), onBack, Modifier.fillMaxWidth())
     }
 }

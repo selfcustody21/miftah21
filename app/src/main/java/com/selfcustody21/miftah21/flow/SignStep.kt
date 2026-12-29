@@ -34,6 +34,9 @@ class Review(
 ) {
     val payment: Payment get() = approval.payment
 
+    /** Saved, or its keys were confirmed by the user. Otherwise the change is right only if the scanned vault is right. */
+    val isVaultTrusted get() = vaultName != null || newVault?.isConfirmed == true
+
     val receivers: List<PaymentOutput> get() = payment.receivers
 
     override fun toString() = "Review"
@@ -169,6 +172,10 @@ sealed interface SignStep : Step {
         override val newVault: AddressWallet.Shared? = review.newVault,
     ) : SignStep, ProvesVault {
         override fun saved(wallet: AddressWallet.Shared) = copy(newVault = null)
+        override fun toggled(): Done {
+            val vault = newVault?.toggled() ?: return this
+            return copy(newVault = vault, review = Review(review.approval, review.fingerprint, review.vaultName, vault))
+        }
     }
 
     /** The signed payment is only in memory, so the user must not leave it by mistake. */

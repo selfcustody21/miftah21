@@ -265,6 +265,7 @@
     <string name="address_yours">This address belongs to your card</string>
     <string name="address_other_vault">The address matches the vault you scanned, but that vault is different from your saved one. Do not use it until you are sure.</string>
     <string name="address_fake_card">The address matches the key that this card gave. A fake card can give a wrong key.</string>
+    <string name="address_not_confirmed">This address matches the vault you scanned, but you did not confirm its public keys. Compare them with your own backup before you use this address.</string>
     <string name="address_not_compared">The address matches the vault you scanned. But Miftah21 did not compare that vault with your saved ones, because they are locked. Open them to be sure.</string>
     <string name="address_change_warning">This is a change address. Your wallet uses it for money that comes back to you. Do not give it to others. Use a receive address to get paid.</string>
     <string name="address_mismatch">Certificate does not match this card. It may be a fake card. Do not trust this result.</string>
@@ -330,7 +331,8 @@
     <string name="vault_not_yours">Your card is not part of this vault.</string>
     <string name="vault_not_yours_info">The public key on the card is not the same as any public key in the vault you scanned. Maybe it is another card or another vault. If you are sure that both are right, someone may have changed the vault. Do not send money to it.</string>
     <string name="vault_found_not_yours_info">The address is in this vault, but this card has none of its public keys. Maybe you need another card. If you are sure that this is the right card, do not send money there.</string>
-    <string name="vault_new">New vault: compare its public keys with your backup once, then save it.</string>
+    <string name="vault_confirm">I compared all public keys with my backup</string>
+    <string name="vault_second">Your saved vault \"%1$s\" has the same master fingerprint with another path. This can be a second vault of yours. If you have only one vault, do not use this one.</string>
     <!-- Saved vaults -->
     <string name="saved_title">Saved vaults</string>
     <string name="saved_row_info">Only on this phone</string>
@@ -713,6 +715,7 @@
     <string name="sign_fee">Fee</string>
     <string name="change_single">Change checked: it returns to this wallet</string>
     <string name="change_saved_vault">Change checked: it returns to your vault \"%1$s\"</string>
+    <string name="change_not_confirmed">Change returns to the vault you scanned, but you did not confirm its public keys.</string>
     <string name="change_vault">Change checked: it returns to this vault</string>
     <string name="change_none">No change found in this payment</string>
     <string name="details_change">Change</string>

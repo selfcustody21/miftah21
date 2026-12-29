@@ -100,6 +100,7 @@ class ConfirmedTest {
             "vault_found_different" to Doubt.DIFFERENT_VAULT, "vault_found_different_change" to Doubt.DIFFERENT_VAULT,
             "vault_found_not_compared" to Doubt.NOT_COMPARED, "vault_found_mismatch" to Doubt.FAKE_CARD,
             "address_found_mismatch" to Doubt.FAKE_CARD,
+            "vault_found_not_confirmed" to Doubt.NOT_CONFIRMED, "vault_found_not_confirmed_change" to Doubt.NOT_CONFIRMED,
         )
         for ((name, step) in steps) {
             val done = step as? AddressStep.Done ?: continue

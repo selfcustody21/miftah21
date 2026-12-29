@@ -44,5 +44,14 @@ data class VaultDifference(val saved: SavedVault, val now: Vault, val isSameName
             val isRelated = saved.vault.keys.any { key -> vault.keys.any { it.hasSameKey(key) || it.isAt(key) } }
             if (saved.vault.isSame(vault) || !(isSameName || isRelated)) null else VaultDifference(saved, vault, isSameName)
         }
+
+        /**
+         * The other saved vaults with the [fingerprint] of the card, where it has another path. That is normal for a second
+         * vault, so it is only worth a note.
+         */
+        fun findSecond(vault: Vault, fingerprint: String?, differences: List<VaultDifference>, all: List<SavedVault>) =
+            if (!vault.hasFingerprint(fingerprint)) emptyList() else all.filter { saved ->
+                saved.vault.hasFingerprint(fingerprint) && !saved.vault.isSame(vault) && differences.none { it.saved === saved }
+            }
     }
 }

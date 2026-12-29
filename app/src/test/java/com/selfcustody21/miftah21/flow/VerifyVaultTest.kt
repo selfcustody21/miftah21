@@ -19,6 +19,10 @@ import com.selfcustody21.miftah21.card.FakeCard.Companion.V12_5
 import com.selfcustody21.miftah21.card.FakeCard.Companion.VERSIONS
 import com.selfcustody21.miftah21.card.Fault
 import com.selfcustody21.miftah21.card.testReader
+import com.selfcustody21.miftah21.R
+import com.selfcustody21.miftah21.ui.Doubt
+import com.selfcustody21.miftah21.ui.confirmedTexts
+import com.selfcustody21.miftah21.ui.doubt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -169,6 +173,53 @@ class VerifyVaultTest {
             verify(card(), body.replace(other, attacker), address)
             assertEquals(AddressOutcome.NOT_FOUND, at<AddressStep.Done>().outcome)
         }
+    }
+
+    /** The card proves only its own key. */
+    @Test
+    fun aVaultThatNobodyConfirmedIsNotGreen() {
+        verify(card(), text, first)
+        assertEquals(AddressOutcome.FOUND, at<AddressStep.Done>().outcome)
+        assertNull(at<AddressStep.Done>().confirmedTexts())
+        assertEquals(Doubt.NOT_CONFIRMED, at<AddressStep.Done>().doubt)
+        // Without another tap of the card.
+        flow.toggleKeysCompared()
+        assertEquals(R.string.address_in_vault, at<AddressStep.Done>().confirmedTexts()?.confirmed)
+        flow.toggleKeysCompared()
+        assertNull(at<AddressStep.Done>().confirmedTexts())
+    }
+
+    private val isConfirmed get() = ((flow.step as AddressStep).wallet as AddressWallet.Shared).isConfirmed
+
+    /** Exactly this vault, from this scan, while the app is open. */
+    @Test
+    fun theTickIsForOneScanOfOneVault() {
+        val card = card()
+        open(card)
+        scanVault(text)
+        assertFalse(isConfirmed)
+        flow.toggleKeysCompared()
+        assertTrue(isConfirmed)
+        scan(first)
+        sendPin()
+        tap(card)
+        assertEquals(R.string.address_in_vault, flow.step.confirmedTexts()?.confirmed)
+        // Another address of the same vault.
+        flow.checkAnotherAddress()
+        assertTrue(isConfirmed)
+        scan(vaults[0][2])
+        flow.back()
+        assertTrue(isConfirmed)
+        // Another vault, and then the first one again.
+        for (next in listOf(vaults[4][0], text, text)) {
+            scanVault(next)
+            assertFalse(isConfirmed)
+            flow.toggleKeysCompared()
+            assertTrue(isConfirmed)
+        }
+        open(card)
+        scanVault(text)
+        assertFalse(isConfirmed)
     }
 
     @Test

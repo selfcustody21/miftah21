@@ -1806,7 +1806,7 @@ class CardFlow(
                 is VaultResult.Valid -> {
                     val wallet = AddressWallet.Shared(result.vault, suggestedName = result.name)
                     AddressStep.Start(
-                        current.card, current.identity, compared(wallet, savedVaults), current.address, from = current.from,
+                        current.card, current.identity, compared(wallet, current.card, savedVaults), current.address, from = current.from,
                         isAutomatic = current.from.isAutomatic,
                     )
                 }
@@ -1833,7 +1833,7 @@ class CardFlow(
             if (found is QrFound.OfVault) step = when (val result = found.result) {
                 is VaultResult.Valid -> {
                     val wallet = AddressWallet.Shared(result.vault, suggestedName = result.name)
-                    SignStep.ShowVault(current.card, current.identity, current.psbt, compared(wallet, savedVaults))
+                    SignStep.ShowVault(current.card, current.identity, current.psbt, compared(wallet, current.card, savedVaults))
                 }
                 is VaultResult.Invalid -> current.copy(problem = result.problem, parts = null)
             }
@@ -2117,11 +2117,27 @@ class CardFlow(
     }
 
     /** Marks an exact copy of a saved vault, and finds the differences with those that only look like it. */
-    private fun compared(wallet: AddressWallet.Shared, saved: List<SavedVault>?): AddressWallet.Shared {
+    private fun compared(wallet: AddressWallet.Shared, card: CardOverview, saved: List<SavedVault>?): AddressWallet.Shared {
         if (saved == null) return wallet.copy(isCompared = !hasSavedVaults)
         val same = saved.find { it.vault.isSame(wallet.vault) }
         val differences = if (same == null) VaultDifference.find(wallet.vault, wallet.suggestedName, saved) else emptyList()
-        return wallet.copy(name = same?.name, differences = differences, isCompared = true)
+        val second = if (same == null) secondVaults(wallet, card, differences, saved) else emptyList()
+        return wallet.copy(name = same?.name, differences = differences, isCompared = true, second = second)
+    }
+
+    private fun secondVaults(
+        wallet: AddressWallet.Shared, card: CardOverview, differences: List<VaultDifference>, saved: List<SavedVault>,
+    ) = VaultDifference.findSecond(wallet.vault, card.masterFingerprint, differences, saved).map { it.name }
+
+    /** "I compared all public keys with my backup". Never set by Miftah21 itself. */
+    fun toggleKeysCompared() = onButton {
+        when (val current = step) {
+            is AddressStep.Start -> (current.wallet as? AddressWallet.Shared)?.let { step = current.copy(wallet = it.toggled()) }
+            is AddressStep.Done -> step = current.toggled()
+            is AddressStep.AskSave -> step = AddressStep.AskSave(current.done.toggled())
+            is SignStep.ShowVault -> step = current.copy(wallet = current.wallet.toggled())
+            else -> Unit
+        }
     }
 
     /** Asks for the fingerprint or screen lock, when a scanned vault is not compared yet. */
@@ -2181,7 +2197,7 @@ class CardFlow(
 
     fun nameVault() = onButton {
         val current = step
-        if (current is AddressStep.AskSave && canSaveVaults) {
+        if (current is AddressStep.AskSave && current.wallet.isConfirmed && canSaveVaults) {
             vaultName.type(current.wallet.suggestedName.orEmpty())
             step = AddressStep.NameVault(current)
         }
@@ -2332,16 +2348,18 @@ class CardFlow(
             is VaultTask.Choose -> choose(task.start, saved) to saved
             is VaultTask.Look -> lookEverywhere(task.step, saved) to saved
             is VaultTask.Compare ->
-                task.start.copy(wallet = compared(task.start.wallet as AddressWallet.Shared, saved)) to saved
+                task.start.copy(wallet = compared(task.start.wallet as AddressWallet.Shared, task.start.card, saved)) to saved
             is VaultTask.ChooseForSigning -> SignStep.FindVault(task.step.card, task.step.identity, task.step.psbt) to saved
-            is VaultTask.CompareForSigning -> task.step.copy(wallet = compared(task.step.wallet, saved)) to saved
+            is VaultTask.CompareForSigning -> task.step.copy(wallet = compared(task.step.wallet, task.step.card, saved)) to saved
             is VaultTask.List -> SavedStep.All(task.settings) to saved
             is VaultTask.Save -> {
                 val done = task.step.ask.done
                 val wallet = checkNotNull(done.newVault)
-                fun savedAs(name: String) = done.saved(wallet.copy(name = name, differences = emptyList(), isCompared = true))
                 val same = saved.find { it.vault.isSame(wallet.vault) }
                 val differences = VaultDifference.find(wallet.vault, task.name, saved)
+                val second = if (same == null) secondVaults(wallet, task.step.card, differences, saved) else emptyList()
+                fun savedAs(name: String) =
+                    done.saved(wallet.copy(name = name, differences = emptyList(), isCompared = true, second = second))
                 when {
                     same != null -> savedAs(same.name) to saved
                     differences.any { it.isSameName } || (differences.isNotEmpty() && !task.isWarned) ->

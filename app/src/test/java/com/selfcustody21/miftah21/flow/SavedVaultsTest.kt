@@ -18,11 +18,16 @@ import com.selfcustody21.miftah21.camera.QrFound
 import com.selfcustody21.miftah21.card.CardAction
 import com.selfcustody21.miftah21.card.FakeCard
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V12_5
+import com.selfcustody21.miftah21.card.TestSeed
 import com.selfcustody21.miftah21.card.testReader
 import com.selfcustody21.miftah21.saved.FakeCipher
 import com.selfcustody21.miftah21.saved.StoreProblem
 import com.selfcustody21.miftah21.saved.StoreResult
 import com.selfcustody21.miftah21.saved.VaultFile
+import com.selfcustody21.miftah21.R
+import com.selfcustody21.miftah21.ui.Doubt
+import com.selfcustody21.miftah21.ui.confirmedTexts
+import com.selfcustody21.miftah21.ui.doubt
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,9 +113,83 @@ class SavedVaultsTest {
 
     private fun saveChecked(name: String) {
         flow.saveVault()
-        at<AddressStep.AskSave>()
+        if (!at<AddressStep.AskSave>().wallet.isConfirmed) flow.toggleKeysCompared()
         flow.nameVault()
         name(name)
+    }
+
+    /** Green does not depend on saving, but saving needs the tick. A saved vault does not ask for it. */
+    @Test
+    fun onlyConfirmedKeysAreSaved() {
+        open()
+        scanVault(text)
+        check(vaults[0][1])
+        flow.saveVault()
+        flow.nameVault()
+        at<AddressStep.AskSave>()
+        flow.toggleKeysCompared()
+        // Not saved, and green: the tick was given.
+        flow.back()
+        assertNull(at<AddressStep.Done>().doubt)
+        assertFalse(file.exists())
+        saveChecked("Family")
+        answer()
+        assertNull(at<AddressStep.Done>().doubt)
+        open()
+        flow.useSavedVault()
+        answer()
+        flow.toggleKeysCompared()
+        assertFalse(wallet.isConfirmed)
+        check(vaults[0][1])
+        assertEquals(R.string.address_in_vault, at<AddressStep.Done>().confirmedTexts()?.confirmed)
+    }
+
+    /** The card has another path in the saved vault. A note, and nothing is blocked. */
+    @Test
+    fun theSameCardInAnotherVaultGetsANote() {
+        val own = TestSeed(PublishedKeys.ABANDON_SEED).account("m/48'/0'/7'/2'")
+        val other = TestSeed(ByteArray(16) { 7 }).account("m/48'/0'/0'/2'")
+        val second = "wsh(sortedmulti(2,$own/<0;1>/*,$other/<0;1>/*))"
+        save("Family" to text, "Strangers" to vaults[4][0].replace("73c5da0a", "73c5da0b").substringBefore("#"))
+        open()
+        scanVault(second)
+        answer()
+        assertEquals(listOf("Family"), wallet.second)
+        assertTrue(wallet.isCompared && wallet.differences.isEmpty() && !wallet.isConfirmed)
+        val address = checkNotNull(VaultKeys(vault(second)).addressAt(AddressPlace(false, 0))).text
+        check(address)
+        assertEquals(Doubt.NOT_CONFIRMED, at<AddressStep.Done>().doubt)
+        flow.toggleKeysCompared()
+        assertEquals(listOf("Family"), (at<AddressStep.Done>().wallet as AddressWallet.Shared).second)
+        assertNull(at<AddressStep.Done>().doubt)
+        saveChecked("Second")
+        answer()
+        assertEquals(3, saved().size)
+        // Exactly a saved vault: no note.
+        open()
+        scanVault(text)
+        answer()
+        assertEquals(emptyList<String>(), wallet.second)
+    }
+
+    /** The tick does not help against a difference, or when nothing was compared. */
+    @Test
+    fun theTickDoesNotMakeADifferentVaultGreen() {
+        save("Family" to text)
+        val other = text.substringBefore("#").replace("(2,", "(1,")
+        val address = checkNotNull(VaultKeys(vault(other)).addressAt(AddressPlace(false, 0))).text
+        for ((isUnlocked, doubt) in listOf(true to Doubt.DIFFERENT_VAULT, false to Doubt.NOT_COMPARED)) {
+            open()
+            scanVault(other)
+            answer(isUnlocked)
+            flow.toggleKeysCompared()
+            assertTrue(wallet.isConfirmed)
+            check(address)
+            assertEquals(doubt, at<AddressStep.Done>().doubt)
+            assertNull(at<AddressStep.Done>().confirmedTexts())
+            flow.toggleKeysCompared()
+            assertEquals(doubt, at<AddressStep.Done>().doubt)
+        }
     }
 
     /** The name from the QR code is only a start. Any language is saved and read back. */
@@ -120,6 +199,7 @@ class SavedVaultsTest {
         scanVault("addwallet Family&$text")
         check(vaults[0][1])
         flow.saveVault()
+        flow.toggleKeysCompared()
         flow.nameVault()
         assertEquals("Family", flow.vaultName.text)
         for (bad in listOf("", "  ", "\u062e".repeat(31), "legal winner thank year wave sausage")) {
@@ -211,6 +291,7 @@ class SavedVaultsTest {
         check(vaults[0][1])
         assertFalse(flow.canSaveVaults)
         flow.saveVault()
+        flow.toggleKeysCompared()
         flow.nameVault()
         at<AddressStep.AskSave>()
         assertEquals(0, asked)

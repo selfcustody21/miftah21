@@ -151,6 +151,7 @@ class SavedVaultsOnEmulator(private val test: Instrumentation, private val say: 
         sendPin(card)
         waitFor("the address", 10_000) { flow.step is AddressStep.Done }
         press(flow::saveVault)
+        press(flow::toggleKeysCompared)
         press(flow::nameVault)
         press { flow.vaultName.type("Family") }
         press(flow::continueVaultName)

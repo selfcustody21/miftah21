@@ -82,7 +82,7 @@ fun MiftahApp(
             StartAddressScreen(
                 step, flow.hasSavedVaults,
                 AddressActions(flow::scanAddress, flow::typeAddress, flow::pasteAddress, flow::checkAddress, flow::chooseWallet),
-                flow::editAccount, flow::useSavedVault, flow::compareVault, flow::scanVault, flow::back,
+                flow::editAccount, flow::useSavedVault, flow::compareVault, flow::scanVault, flow::toggleKeysCompared, flow::back,
             )
         is AddressStep.InVault -> InVaultScreen(step, flow::proveVault, flow::checkAnotherAddress, flow::back)
         is AddressStep.Nowhere ->
@@ -92,7 +92,7 @@ fun MiftahApp(
             )
         is AddressStep.ChooseVault ->
             ChooseVaultScreen(step, flow.savedVaults.orEmpty(), flow::chooseVault, flow::scanVault, flow::back)
-        is AddressStep.AskSave -> AskSaveScreen(flow::nameVault, flow::back)
+        is AddressStep.AskSave -> AskSaveScreen(step.wallet, flow::toggleKeysCompared, flow::nameVault, flow::back)
         is AddressStep.NameVault -> VaultNameScreen(flow.vaultName, isTaken = false, flow::back, flow::continueVaultName)
         is AddressStep.SaveConflict -> SaveConflictScreen(step, flow::continueVaultName, flow::back)
         is SavedStep.All ->
@@ -117,7 +117,7 @@ fun MiftahApp(
         is AddressStep.Look, is AddressStep.Search -> SearchAddressScreen(flow::back)
         is AddressStep.Done ->
             AddressDoneScreen(
-                step, flow.canSaveVaults, flow::saveVault,
+                step, flow.canSaveVaults, flow::saveVault, flow::toggleKeysCompared,
                 flow::searchFurther, flow::editAccount, flow::checkAnotherAddress, flow::back,
             )
         is SignStep.Scan -> ScanScreen(
@@ -139,7 +139,7 @@ fun MiftahApp(
             parts = step.parts, isUnclear = isCodeUnclear,
         )
         is SignStep.ShowVault ->
-            SignVaultScreen(step, flow::continueSigning, flow::compareVault, flow::scanVault, flow::back)
+            SignVaultScreen(step, flow::toggleKeysCompared, flow::continueSigning, flow::compareVault, flow::scanVault, flow::back)
         is SignStep.ChooseVault -> SignChooseVaultScreen(step.fitting, flow::chooseVault, flow::scanVault, flow::back)
         is SignStep.ReadKey -> ReadKeyScreen(flow::continueSigning, flow::back)
         is SignStep.Working -> SignBusyScreen(flow::back)
