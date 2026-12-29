@@ -5,7 +5,6 @@ package com.selfcustody21.miftah21.saved
 
 import com.selfcustody21.miftah21.bitcoin.SavedVault
 import com.selfcustody21.miftah21.bitcoin.Vault
-import com.selfcustody21.miftah21.bitcoin.VaultResult
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -35,10 +34,13 @@ class VaultFile(private val file: File, private val cipher: VaultCipher) : Vault
     override val hasScreenLock get() = cipher.hasScreenLock
 
     override fun open(): StoreResult = attempt {
-        if (!hasSaved) return@attempt emptyList()
+        if (hasSaved) read(file) else emptyList()
+    }
+
+    private fun read(file: File): List<SavedVault> {
         if (file.length() > MAX_SIZE) throw StoreException(StoreProblem.CHANGED)
         val plain = cipher.decrypt(file.readBytes())
-        try {
+        return try {
             read(String(plain, Charsets.UTF_8)) ?: throw StoreException(StoreProblem.CHANGED)
         } finally {
             plain.fill(0)
@@ -51,6 +53,7 @@ class VaultFile(private val file: File, private val cipher: VaultCipher) : Vault
             return@attempt vaults
         }
         require(vaults.all { SavedVault.isName(it.name) })
+        if (vaults.any { !canBeRead(it.vault) }) throw StoreException(StoreProblem.FAILED)
         val lines = listOf(FORMAT) + vaults.map { "${it.name}$BETWEEN${it.vault.descriptor}" }
         val plain = lines.joinToString("\n").toByteArray(Charsets.UTF_8)
         val data = try {
@@ -63,8 +66,27 @@ class VaultFile(private val file: File, private val cipher: VaultCipher) : Vault
             it.write(data)
             it.fd.sync()
         }
+        checkNew(vaults)
         Files.move(next.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         vaults
+    }
+
+    private fun canBeRead(vault: Vault) = Vault.ofDescriptor(vault.descriptor)?.isSame(vault) == true
+
+    /** One vault that cannot be read would lock all others too, so the new file is read before it replaces the old one. */
+    private fun checkNew(vaults: List<SavedVault>) {
+        var isRight = false
+        try {
+            val written = read(next)
+            isRight = written.size == vaults.size &&
+                written.zip(vaults).all { (one, other) -> one.name == other.name && one.vault.isSame(other.vault) }
+        } catch (failure: StoreException) {
+            // "Changed" would be about the old file, and that one is fine.
+            if (failure.problem != StoreProblem.CHANGED) throw failure
+        } finally {
+            if (!isRight) next.delete()
+        }
+        if (!isRight) throw StoreException(StoreProblem.FAILED)
     }
 
     override fun deleteAll() {
@@ -87,9 +109,9 @@ class VaultFile(private val file: File, private val cipher: VaultCipher) : Vault
         if (lines[0] != FORMAT) return null
         return lines.drop(1).map { line ->
             val name = line.substringBefore(BETWEEN)
-            val result = Vault.parse(line.substringAfter(BETWEEN, ""))
-            if (!SavedVault.isName(name) || result !is VaultResult.Valid) return null
-            SavedVault(name, result.vault)
+            val vault = Vault.ofDescriptor(line.substringAfter(BETWEEN, ""))
+            if (!SavedVault.isName(name) || vault == null) return null
+            SavedVault(name, vault)
         }
     }
 

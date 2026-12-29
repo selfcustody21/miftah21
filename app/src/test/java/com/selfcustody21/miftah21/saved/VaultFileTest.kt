@@ -8,6 +8,7 @@ import com.selfcustody21.miftah21.bitcoin.SavedVault
 import com.selfcustody21.miftah21.bitcoin.Vault
 import com.selfcustody21.miftah21.bitcoin.VaultDifference
 import com.selfcustody21.miftah21.bitcoin.VaultResult
+import com.selfcustody21.miftah21.card.TestSeed
 import java.io.File
 import java.security.GeneralSecurityException
 import javax.crypto.Cipher
@@ -222,5 +223,42 @@ class VaultFileTest {
         // Not sorted: the order still counts.
         assertTrue(vault(texts[2]).isSame(vault(withoutParents(texts[2]))))
         assertFalse(vault(texts[2]).isSame(vault(withoutParents(texts[3]))))
+    }
+
+    /** 20 keys with long paths, as short as a wallet app can write them. Saved, every key gets its whole ending. */
+    private fun longVault(steps: Int) = (1..20).joinToString(",") { number ->
+        val path = "m" + (1..steps).joinToString("") { "/${2_147_483_000 + number}'" }
+        TestSeed(ByteArray(16) { number.toByte() }).account(path)
+    }.let { "wsh(sortedmulti(2,$it))" }
+
+    /** It fits in a scan, and it is longer after that. It must not lock the vaults that are saved already. */
+    @Test
+    fun aLongVaultIsSavedAndReadAgain() {
+        val text = longVault(steps = 2)
+        val long = vault(text)
+        assertTrue("${text.length} ${long.descriptor.length}", text.length <= 3_000 && long.descriptor.length > 3_000)
+        store.write(all.take(1))
+        assertTrue(store.write(all.take(1) + SavedVault("Long", long)) is StoreResult.Opened)
+        val opened = store.open() as StoreResult.Opened
+        assertEquals(listOf(all[0].vault.descriptor, long.descriptor), opened.vaults.map { it.vault.descriptor })
+    }
+
+    /** Whatever goes wrong: the old file is replaced only by one that can really be read. */
+    @Test
+    fun aFileThatCannotBeReadBackReplacesNothing() {
+        store.write(all.take(1))
+        val good = file.readBytes()
+        val damaging = object : VaultCipher by cipher {
+            override fun encrypt(plain: ByteArray, isFirst: Boolean) =
+                cipher.encrypt(plain, isFirst).also { it[20] = (it[20] + 1).toByte() }
+        }
+        assertEquals(StoreResult.Failed(StoreProblem.FAILED), VaultFile(file, damaging).write(all))
+        assertTrue(good.contentEquals(file.readBytes()))
+        assertEquals(listOf("vaults"), folder.root.list()!!.toList())
+        // More than Miftah21 reads.
+        val many = List(1_500) { SavedVault("Vault $it", vault(texts[5])) }
+        assertTrue(many.sumOf { it.vault.descriptor.length } > 1_000_000)
+        assertEquals(StoreResult.Failed(StoreProblem.FAILED), store.write(many))
+        assertEquals(1, (store.open() as StoreResult.Opened).vaults.size)
     }
 }

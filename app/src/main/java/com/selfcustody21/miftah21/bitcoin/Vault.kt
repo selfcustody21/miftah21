@@ -115,6 +115,9 @@ class Vault private constructor(
         /** A larger text does not fit in one QR code. */
         private const val MAX_LENGTH = 3_000
 
+        /** For [Vault.descriptor], which can be longer than what was scanned: 20 keys with the longest paths. */
+        private const val MAX_DESCRIPTOR = 6_000
+
         /** How some wallet apps start the text: "addwallet NAME&descriptor". */
         private const val ADD_WALLET = "addwallet "
 
@@ -145,6 +148,9 @@ class Vault private constructor(
             }
         }
 
+        /** Reads what [Vault.descriptor] gave, with the same strict rules as a scanned one. Null when it is anything else. */
+        fun ofDescriptor(text: String): Vault? = read(text, MAX_DESCRIPTOR) as? Vault
+
         private fun setup(text: String, hadChecksum: Boolean): VaultResult {
             if (hasPrivateKey(text)) return VaultResult.Invalid(VaultProblem.PRIVATE_KEY)
             return when (val setup = MultisigSetup.read(text)) {
@@ -169,8 +175,8 @@ class Vault private constructor(
             if (text.startsWith(ADD_WALLET)) text.removePrefix(ADD_WALLET).substringBeforeLast("&").let(NameRules::suggestion) else null
 
         /** A [Vault], or the [VaultProblem]. */
-        private fun read(text: String): Any {
-            if (text.length > MAX_LENGTH) return VaultProblem.NOT_A_VAULT
+        private fun read(text: String, maxLength: Int = MAX_LENGTH): Any {
+            if (text.length > maxLength) return VaultProblem.NOT_A_VAULT
             if (ANIMATED.matches(text)) return VaultProblem.ANIMATED
             if (hasPrivateKey(text)) return VaultProblem.PRIVATE_KEY
             // A descriptor never has "&".
