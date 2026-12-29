@@ -47,6 +47,7 @@ import com.selfcustody21.miftah21.ui.LocalOpenDetails
 import com.selfcustody21.miftah21.ui.MiftahApp
 import com.selfcustody21.miftah21.ui.Notice
 import com.selfcustody21.miftah21.ui.ScanActions
+import com.selfcustody21.miftah21.ui.ScreenReaders
 import com.selfcustody21.miftah21.ui.WorkScreen
 import com.selfcustody21.miftah21.ui.isNamePage
 import com.selfcustody21.miftah21.ui.theme.MiftahTheme
@@ -56,7 +57,7 @@ import kotlinx.coroutines.delay
 /**
  * Shows one screen with made-up data and allows screenshots. Debug builds only.
  * Extras: "screen" (broken, work, work_pin, work_export, work_remove, work_reset, work_set_up, work_import, or a name from SampleSteps),
- * "rtl" (true or false) and "appearance" (FOLLOW_PHONE, LIGHT or DARK).
+ * "reader" (true: as on an old phone with an accessibility app, "allow": and the user allowed it), "rtl" (true or false) and "appearance" (FOLLOW_PHONE, LIGHT or DARK).
  */
 class PreviewActivity : ComponentActivity() {
     companion object {
@@ -108,6 +109,11 @@ class PreviewActivity : ComponentActivity() {
         SampleSteps.puks[screen]?.forEach(flow.typedPuk::add)
         if (screen.endsWith("_hidden")) flow.typedPuk.toggleShown()
         if (screen.endsWith("_shown")) flow.pin.toggleShown()
+        val reader = intent.getStringExtra("reader")
+        val readers = if (reader == null && screen != "screen_reader") ScreenReaders() else ScreenReaders(isAndroidSafe = false)
+        readers.isAnyOn = reader != null || screen == "screen_reader"
+        if (reader == "allow" || screen == "screen_reader") readers.ask()
+        if (reader == "allow") readers.answer(true)
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction, LocalOpenDetails provides screen.endsWith("_more")) {
                 MiftahTheme(isDark) {
@@ -140,6 +146,7 @@ class PreviewActivity : ComponentActivity() {
                             isCodeUnclear = screen == "sign_scan_unclear",
                             mustLift = screen == "tap_address_lift",
                             isCovered = screen.startsWith("covered"),
+                            readers = readers,
                         )
                     }
                 }

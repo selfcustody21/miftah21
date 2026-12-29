@@ -69,7 +69,7 @@ private fun pukTexts(maker: PukMaker) = CodeTexts(
     stringResource(R.string.set_up_puk_show),
     stringResource(R.string.set_up_puk_hide),
     stringResource(R.string.set_up_puk_hidden),
-    stringResource(R.string.set_up_puk_keys_hidden),
+    keysHidden(R.string.set_up_puk_keys_hidden, R.string.set_up_puk_keys_ask),
     stringResource(R.string.pin_too_long),
 )
 
@@ -97,7 +97,7 @@ internal fun PukScreen(
         scroll,
         keys = {
             CodeButtons(puk, texts, onContinue)
-            PinKeyboard(puk, texts.keysHidden, capitals = true)
+            PinKeyboard(puk, texts, capitals = true)
         },
     ) {
         Box(Modifier.padding(horizontal = 20.dp)) { message() }
@@ -164,7 +164,7 @@ private fun PukBox(puk: PukEntry, texts: CodeTexts) {
                 .pointerInput(puk) { detectTapGestures { puk.moveTo(cursorAt(it, places, puk.length)) } }
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
-                .semantics { isSensitiveData = true },
+                .secret(texts.hidden),
             contentAlignment = Alignment.Center,
         ) {
             val length = puk.length

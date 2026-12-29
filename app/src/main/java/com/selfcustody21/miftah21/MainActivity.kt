@@ -17,6 +17,7 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,6 +47,7 @@ import com.selfcustody21.miftah21.ui.BetaNoticeScreen
 import com.selfcustody21.miftah21.ui.CoveredMessage
 import com.selfcustody21.miftah21.ui.MiftahApp
 import com.selfcustody21.miftah21.ui.ScanActions
+import com.selfcustody21.miftah21.ui.ScreenReaders
 import com.selfcustody21.miftah21.ui.TouchGuard
 import com.selfcustody21.miftah21.ui.WithMessage
 import com.selfcustody21.miftah21.ui.isNamePage
@@ -93,6 +95,10 @@ open class MainActivity : ComponentActivity() {
 
     /** Null from Android 12, where no other app can cover this one. */
     private val touchGuard = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) TouchGuard() else null
+
+    private val readers = ScreenReaders()
+    private val accessibility by lazy { getSystemService(AccessibilityManager::class.java) }
+    private val onAccessibility = AccessibilityManager.AccessibilityStateChangeListener { readers.isAnyOn = it }
 
     /** Only a test gives another one. */
     protected open fun nfcPhone(): NfcPhone = AndroidNfcPhone(this)
@@ -148,6 +154,7 @@ open class MainActivity : ComponentActivity() {
                     onWaiting = nfc::keepListening,
                     mustLift = mustLift,
                     isCovered = touchGuard?.isCovered == true,
+                    readers = readers,
                 )
             }
         }
@@ -204,12 +211,15 @@ open class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        readers.isAnyOn = accessibility.isEnabled
+        accessibility.addAccessibilityStateChangeListener(onAccessibility)
         readCameraState()
         openCamera()
         nfc.start(onState = { nfcState = it }, onMustLift = { mustLift = it }) { !isNoticeShown && flow.onCard(it) }
     }
 
     override fun onPause() {
+        accessibility.removeAccessibilityStateChangeListener(onAccessibility)
         camera.stop()
         nfc.stop()
         super.onPause()
@@ -217,6 +227,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         flow.onHidden()
+        readers.forget()
         // The screen is not drawn again in the background, so the last camera picture is thrown away here.
         cameraView?.let { (it.parent as? ViewGroup)?.removeView(it) }
         super.onStop()

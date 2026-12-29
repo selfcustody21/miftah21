@@ -150,11 +150,13 @@ fun TypeResetScreen(
     }
 }
 
+/** [hidden]: for letters of a secret, what screen readers are told instead. Null for the word RESET, which is no secret. */
 @Composable
-internal fun LetterKeys(onLetter: (Char) -> Unit, onDelete: () -> Unit, capitals: Boolean = true) {
+internal fun LetterKeys(onLetter: (Char) -> Unit, onDelete: () -> Unit, capitals: Boolean = true, hidden: String? = null) {
     val rows = (if (capitals) PinKeys.Capitals else PinKeys.Letters).map { row -> row.filter { it.isLetter() } }.filter { it.isNotEmpty() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 6.dp)) {
+        val access = if (hidden == null) Modifier else Modifier.secret(hidden)
+        Column(access.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 6.dp)) {
             rows.forEachIndexed { index, row ->
                 KeyRow {
                     row.forEach { CharKey(it, onLetter) }

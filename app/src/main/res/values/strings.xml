@@ -16,6 +16,10 @@
     <string name="nfc_off">NFC is off. Turn it on to use your card.</string>
     <string name="tap_help">No card found yet. Move the card slowly over the back of the phone. Also check that NFC is on: swipe down from the top of the screen.</string>
     <string name="screen_covered">Something covers part of this screen. Miftah21 ignores your touches until it is gone. Wait until the volume bar closes, or close chat bubbles, side panels, screen filters and other floating apps.</string>
+    <string name="screen_reader_use">Use a screen reader</string>
+    <string name="screen_reader_warning">Let screen readers read secrets? Other apps with accessibility access can then read your PIN, PUK, passphrase and seed words too.</string>
+    <string name="screen_reader_allow">Allow until I leave Miftah21</string>
+    <string name="screen_reader_hide">Keep hidden</string>
     <string name="card_not_needed">Card found, but this screen does not use it. Tap the card when Miftah21 asks for it.</string>
     <string name="nfc_missing">This phone has no NFC, so it cannot read cards.</string>
     <string name="nfc_settings">Open NFC settings</string>
@@ -80,6 +84,7 @@
     <string name="pin_hide">Hide PIN</string>
     <string name="pin_continue">Continue</string>
     <string name="key_hidden_info">PIN keyboard. It is hidden from screen readers. Choose Show PIN to use it with one.</string>
+    <string name="key_hidden_ask">PIN keyboard. It is hidden from screen readers. Choose Use a screen reader to use it with one.</string>
     <string name="key_delete">Delete</string>
     <string name="key_delete_all">Delete all</string>
     <string name="key_space">Space</string>
@@ -499,6 +504,10 @@
     <string name="import_passphrase_hide">Hide</string>
     <string name="import_passphrase_hidden">The passphrase is hidden</string>
     <string name="import_passphrase_keys">Passphrase keyboard. It is hidden from screen readers. Choose Show to use it with one.</string>
+    <string name="import_passphrase_keys_ask">Passphrase keyboard. It is hidden from screen readers. Choose Use a screen reader to use it with one.</string>
+    <string name="import_word_keys_ask">Letter keyboard. It is hidden from screen readers. Choose Use a screen reader to use it with one.</string>
+    <string name="import_letters_hidden">The letters are hidden</string>
+    <string name="import_word_hidden">The word is hidden</string>
     <string name="import_passphrase_long">Too long (max 100)</string>
     <string name="import_used">Used</string>
     <string name="import_not_used">Not used</string>
@@ -616,6 +625,7 @@
     <string name="set_up_puk_hide">Hide PUK</string>
     <string name="set_up_puk_hidden">The PUK is hidden</string>
     <string name="set_up_puk_keys_hidden">PUK keyboard. It is hidden from screen readers. Choose Show PUK to use it with one.</string>
+    <string name="set_up_puk_keys_ask">PUK keyboard. It is hidden from screen readers. Choose Use a screen reader to use it with one.</string>
     <string name="set_up_type_puk_foreign">Your PUK never looks like this. It has 12 characters, and never 0, 1, 2, 5, 8, B, I, L, O, S, U or Z. Check your paper.</string>
     <string name="puk_cursor">Put the cursor after this character</string>
     <string name="set_up_name_title">Give this card a name (optional)</string>

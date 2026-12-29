@@ -42,6 +42,9 @@ class TapScreensOnEmulator : Instrumentation() {
     /** Only [CoveredOnEmulator]. */
     private var isCovered = false
 
+    /** Only [SecretsOnEmulator]. */
+    private var isSecrets = false
+
     /** Only [SignedPageOnEmulator]. */
     private var isPages = false
 
@@ -52,6 +55,7 @@ class TapScreensOnEmulator : Instrumentation() {
         vaultPart = arguments?.getString("vaults").orEmpty()
         isNames = arguments?.getString("names") != null
         isCovered = arguments?.getString("covered") != null
+        isSecrets = arguments?.getString("secrets") != null
         isPages = arguments?.getString("pages") != null
         picture = arguments?.getString("maker").orEmpty()
         super.onCreate(arguments)
@@ -64,6 +68,7 @@ class TapScreensOnEmulator : Instrumentation() {
             when {
                 picture.isNotEmpty() -> MakerPicture(this, ::say).take(picture)
                 isCovered -> CoveredOnEmulator(this, ::say).run()
+                isSecrets -> SecretsOnEmulator(this, ::say).run()
                 isPages -> SignedPageOnEmulator(this, ::say).run()
                 isNames -> NamesOnEmulator(this, ::say).run()
                 vaultPart.isNotEmpty() -> SavedVaultsOnEmulator(this, ::say).run(vaultPart)

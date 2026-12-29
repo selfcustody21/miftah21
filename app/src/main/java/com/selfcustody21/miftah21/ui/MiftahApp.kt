@@ -60,9 +60,13 @@ fun MiftahApp(
     onWaiting: () -> Unit = {},
     mustLift: Boolean = false,
     isCovered: Boolean = false,
-) = CompositionLocalProvider(LocalMustLift provides mustLift) {
+    readers: ScreenReaders = remember { ScreenReaders() },
+) = CompositionLocalProvider(LocalMustLift provides mustLift, LocalMayRead provides readers.mayRead) {
     WithMessage({ if (isCovered) CoveredMessage() else CardNotNeededMessage(flow.cardsNotNeeded) }) {
-        CurrentScreen(flow, nfc, version, appearance, onAppearance, onNfcSettings, camera, scan, isCodeUnclear, onWaiting)
+        if (readers.isAsking) return@WithMessage ScreenReaderScreen(readers::answer)
+        WithScreenReaderButton(readers.isOffered && flow.work == null && flow.step.hasSecret, readers::ask) {
+            CurrentScreen(flow, nfc, version, appearance, onAppearance, onNfcSettings, camera, scan, isCodeUnclear, onWaiting)
+        }
     }
 }
 

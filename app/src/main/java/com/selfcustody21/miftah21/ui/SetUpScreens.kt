@@ -16,8 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.isSensitiveData
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
@@ -63,7 +61,7 @@ fun ShowPukScreen(puk: PinEntry, onBack: () -> Unit, onContinue: () -> Unit) {
         WhiteCard {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    modifier = Modifier.secret(stringResource(R.string.set_up_puk_hidden)).fillMaxWidth().padding(20.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -74,7 +72,7 @@ fun ShowPukScreen(puk: PinEntry, onBack: () -> Unit, onContinue: () -> Unit) {
                                 Text(
                                     puk[index].toString(),
                                     style = style,
-                                    modifier = Modifier.semantics { isSensitiveData = true },
+                                    modifier = Modifier.secret(),
                                 )
                             }
                         }

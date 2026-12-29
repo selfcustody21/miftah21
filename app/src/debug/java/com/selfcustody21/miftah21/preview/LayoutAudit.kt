@@ -23,7 +23,7 @@ object LayoutAudit {
 
     /** The keyboard must end above the phone's bottom bar, without scrolling. */
     private fun keyboardEnd(view: View, node: SemanticsNode): String? {
-        val names = listOf(R.string.key_hidden_info, R.string.key_delete).map(view.context::getString)
+        val names = listOf(R.string.key_hidden_info, R.string.key_hidden_ask, R.string.import_word_keys_ask, R.string.key_delete).map(view.context::getString)
         val found = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it in names }
         if (!found) return node.children.firstNotNullOfOrNull { keyboardEnd(view, it) }
         val bar = ViewCompat.getRootWindowInsets(view)!!.getInsets(WindowInsetsCompat.Type.systemBars()).bottom

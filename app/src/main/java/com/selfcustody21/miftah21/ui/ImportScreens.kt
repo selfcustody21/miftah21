@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
@@ -54,7 +53,6 @@ import com.selfcustody21.miftah21.ui.theme.MiftahShapes
 import com.selfcustody21.miftah21.ui.theme.MiftahSizes
 import com.selfcustody21.miftah21.ui.theme.MiftahText
 
-private val Sensitive = Modifier.semantics { isSensitiveData = true }
 
 /** A card from an unknown maker or without a certificate is normal, so it gets no note. A false certificate is refused before. */
 @Composable
@@ -118,13 +116,13 @@ fun TypeWordScreen(place: Int, count: Int, words: WordEntry, onBack: () -> Unit,
                     suggestions.isEmpty() -> Info(stringResource(R.string.import_no_word))
                     else -> suggestions.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pair.forEach { PillButton(it, { onWord(it) }, Modifier.weight(1f).then(Sensitive), compact = true) }
+                            pair.forEach { PillButton(it, { onWord(it) }, Modifier.weight(1f).secret(), compact = true) }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
-            LetterKeys(words::add, words::deleteLetter, capitals = false)
+            LetterKeys(words::add, words::deleteLetter, capitals = false, stringResource(R.string.import_word_keys_ask))
         }
     }
 }
@@ -135,6 +133,7 @@ private fun TypedLetters(words: WordEntry) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = Modifier
+                .secret(stringResource(R.string.import_letters_hidden))
                 .fillMaxWidth()
                 .textBox(isEmpty = words.typedLength == 0)
                 .heightIn(min = 52.dp)
@@ -142,7 +141,7 @@ private fun TypedLetters(words: WordEntry) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(words.typedLength) { Text(words.typed(it).toString(), style = MiftahText.Code, modifier = Sensitive) }
+            repeat(words.typedLength) { Text(words.typed(it).toString(), style = MiftahText.Code, modifier = Modifier.secret()) }
         }
     }
 }
@@ -191,7 +190,7 @@ private fun WordRow(place: Int, words: WordEntry, onFix: (Int) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text((place + 1).toString(), style = MiftahText.Body, modifier = Modifier.widthIn(min = 22.dp))
-        Text(words[place].orEmpty(), style = MiftahText.Item, modifier = Sensitive)
+        Text(words[place].orEmpty(), style = MiftahText.Item, modifier = Modifier.secret(stringResource(R.string.import_word_hidden)))
     }
 }
 
@@ -210,7 +209,7 @@ fun TypePassphraseScreen(
         stringResource(R.string.import_passphrase_show),
         stringResource(R.string.import_passphrase_hide),
         stringResource(R.string.import_passphrase_hidden),
-        stringResource(R.string.import_passphrase_keys),
+        keysHidden(R.string.import_passphrase_keys, R.string.import_passphrase_keys_ask),
         stringResource(R.string.import_passphrase_long),
     )
     val title = if (isRepeat) R.string.import_passphrase_repeat else R.string.menu_import
@@ -218,7 +217,7 @@ fun TypePassphraseScreen(
     LaunchedEffect(isRepeat, isDifferent, passphrase.length == 0) { scroll.scrollTo(0) }
     KeyboardPage(
         stringResource(title), onBack, scroll,
-        keys = { PinKeyboard(passphrase, texts.keysHidden, capitals = false) },
+        keys = { PinKeyboard(passphrase, texts, capitals = false) },
     ) {
         val wide = Modifier.padding(horizontal = 20.dp)
         if (isDifferent) Box(wide) { Info(stringResource(R.string.import_passphrase_different)) }

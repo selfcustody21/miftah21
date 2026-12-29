@@ -76,7 +76,11 @@ class CodeTexts(
     val hidden: String,
     val keysHidden: String,
     val tooLong: String,
-)
+) {
+    /** May this be read out now? A secret only after "Show", and only if screen readers may read secrets. */
+    @Composable
+    internal fun isReadable(pin: PinEntry) = show == null || (pin.isShown && LocalMayRead.current)
+}
 
 @Composable
 fun pinTexts() = CodeTexts(
@@ -84,7 +88,7 @@ fun pinTexts() = CodeTexts(
     stringResource(R.string.pin_show),
     stringResource(R.string.pin_hide),
     stringResource(R.string.pin_hidden),
-    stringResource(R.string.key_hidden_info),
+    keysHidden(R.string.key_hidden_info, R.string.key_hidden_ask),
     stringResource(R.string.pin_too_long),
 )
 
@@ -153,7 +157,7 @@ fun CodeScreen(
             }
             PinBox(pin, texts)
             CodeButtons(pin, texts, onContinue)
-            PinKeyboard(pin, texts.keysHidden, capitals)
+            PinKeyboard(pin, texts, capitals)
         }
     }
 }
@@ -233,7 +237,7 @@ internal fun PinBox(pin: PinEntry, texts: CodeTexts) {
         .heightIn(min = 56.dp)
         .padding(horizontal = 14.dp, vertical = 8.dp)
     // While hidden, accessibility services get only words such as "The PIN is hidden", not even its length.
-    val access = if (pin.isShown) {
+    val access = if (texts.isReadable(pin)) {
         Modifier.semantics { isSensitiveData = true }
     } else {
         Modifier.clearAndSetSemantics { contentDescription = texts.hidden }
@@ -280,11 +284,11 @@ private enum class Shift { OFF, ONCE, LOCKED }
  * in a PIN. Pressed keys do not light up or pop up: only a small vibration and a new dot.
  */
 @Composable
-fun PinKeyboard(pin: PinEntry, hiddenInfo: String, capitals: Boolean) {
+fun PinKeyboard(pin: PinEntry, texts: CodeTexts, capitals: Boolean) {
     var symbols by remember { mutableStateOf(false) }
     var shift by remember { mutableStateOf(if (capitals) Shift.LOCKED else Shift.OFF) }
     // The name of a pressed or touched key would give the PIN away, so the keys are hidden too.
-    val access = if (pin.isShown) Modifier else Modifier.clearAndSetSemantics { contentDescription = hiddenInfo }
+    val access = if (texts.isReadable(pin)) Modifier else Modifier.clearAndSetSemantics { contentDescription = texts.keysHidden }
     val type = { key: Char ->
         pin.add(key)
         if (shift == Shift.ONCE) shift = Shift.OFF

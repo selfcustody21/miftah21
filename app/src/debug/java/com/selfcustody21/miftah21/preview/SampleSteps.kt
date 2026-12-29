@@ -246,6 +246,7 @@ object SampleSteps {
     val all: Map<String, Step> = SampleCards.all.mapValues { Step.Overview(it.value, identity) } + signing + mapOf(
         "opening" to Step.FirstTap(),
         "covered" to Step.FirstTap(),
+        "screen_reader" to Step.FirstTap(),
         "nfc_off" to Step.FirstTap(),
         "opening_stopped" to Step.FirstTap(pinCheckStopped = true),
         "settings" to Step.Settings(Step.FirstTap()),

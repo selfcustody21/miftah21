@@ -80,7 +80,7 @@ class CoveredOnEmulator(private val test: Instrumentation, private val say: (Str
         press(flow::leave)
         tap(card)
         press(flow::openPin)
-        val keys = middle(context.getString(R.string.key_hidden_info))
+        val keys = middle(context.getString(if (Build.VERSION.SDK_INT < 34) R.string.key_hidden_ask else R.string.key_hidden_info))
         cover()
         touch(keys)
         expect("no key of the PIN while covered", flow.pin.length == if (isGuarded) 0 else 1)

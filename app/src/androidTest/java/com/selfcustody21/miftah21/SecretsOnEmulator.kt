@@ -1,0 +1,151 @@
+// Copyright (C) 2026 SelfCustody21
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.selfcustody21.miftah21
+
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.view.accessibility.AccessibilityNodeInfo
+import com.selfcustody21.miftah21.card.FakeCard
+import com.selfcustody21.miftah21.flow.Step
+import com.selfcustody21.miftah21.nfc.FakePhone
+import com.selfcustody21.miftah21.preview.NfcTestActivity
+import com.selfcustody21.miftah21.preview.PreviewActivity
+import com.selfcustody21.miftah21.preview.SampleSteps
+import com.selfcustody21.miftah21.ui.hasSecret
+import java.util.concurrent.ConcurrentLinkedQueue
+
+/**
+ * Reads the pages and the events like any app with accessibility access. Up to Android 13 no secret may be found, unless
+ * the user allowed it. On newer phones, the made-up pages are shown as on an old one.
+ */
+class SecretsOnEmulator(private val test: Instrumentation, private val say: (String) -> Unit) {
+    private val context = test.targetContext
+    private val events = ConcurrentLinkedQueue<String>()
+    private val problems = mutableListOf<String>()
+    private val isOld = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    fun run() {
+        test.uiAutomation.setOnAccessibilityEventListener { event ->
+            if (event.packageName == context.packageName) events += event.text.map { "$it" } + listOfNotNull(event.contentDescription).map { "$it" }
+        }
+        samples()
+        if (isOld) realPages()
+        check(problems.isEmpty()) { problems }
+    }
+
+    private fun samples() {
+        for ((name, step) in SampleSteps.all.filterValues { it.hasSecret }) {
+            val hidden = show(name, if (isOld) null else "hide")
+            if (hidden.isNotEmpty()) problems += "$name can be read: $hidden"
+            val allowed = show(name, "allow")
+            // A hidden PIN stays hidden, and an empty box has no letters. The words and the new PUK are always there.
+            val mustShow = step is Step.CheckWords || step is Step.ShowPuk || name.endsWith("_shown") || step is Step.TypeWord
+            if (mustShow && allowed.isEmpty()) problems += "$name cannot be read, but the user allowed it"
+            say("${if (hidden.isEmpty()) "ok" else "BAD"}  $name: ${hidden.size} secrets, after allowing ${allowed.size}")
+        }
+    }
+
+    private fun show(name: String, reader: String?): List<String> {
+        events.clear()
+        val intent = Intent(context, PreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("screen", name).putExtra("reader", reader)
+        val activity: Activity = test.startActivitySync(intent)
+        Thread.sleep(700)
+        test.waitForIdleSync()
+        val found = secrets()
+        test.runOnMainSync(activity::finish)
+        test.waitForIdleSync()
+        return found
+    }
+
+    /** Single characters are the keys, a PIN, a PUK or letters. The places of the words have one character too. */
+    private fun secrets(): List<String> {
+        val texts = page() + events
+        val words = setOf("abandon", "mushroom", "ability", "able", "about", "above")
+        val single = texts.filter { it.length == 1 && !it.single().isWhitespace() }
+        val isWordPage = texts.any { it == context.getString(R.string.import_check_title) }
+        return texts.filter { text -> words.any { it in text.lowercase() } } + if (isWordPage) single.filter { it[0] !in '1'..'9' } else single
+    }
+
+    private fun realPages() {
+        val phone = FakePhone()
+        NfcTestActivity.phone = phone
+        val intent = Intent(context, NfcTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val flow = (test.startActivitySync(intent) as MainActivity).flow
+        fun openPin() {
+            waitFor("looking for a card") { phone.isLooking }
+            phone.hold(FakeCard(FakeCard.V12_5).newTap())
+            press(flow::openPin)
+            press(flow.pin::toggleShown)
+            press { "5678".forEach(flow.pin::add) }
+            Thread.sleep(500)
+        }
+        openPin()
+        expect("a shown PIN is not read", secrets().isEmpty())
+        click(R.string.screen_reader_use)
+        expect("the question has the warning", page().any { it == context.getString(R.string.screen_reader_warning) })
+        click(R.string.screen_reader_hide)
+        expect("still hidden", secrets().isEmpty() && flow.pin.length == 4)
+        click(R.string.screen_reader_use)
+        click(R.string.screen_reader_allow)
+        expect("the PIN and its keys are read after allowing", listOf("5", "6", "7", "8", "a").all { it in page() })
+        expect("the button is gone", page().none { it == context.getString(R.string.screen_reader_use) })
+        shell("input keyevent 3")
+        Thread.sleep(1_500)
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        Thread.sleep(1_500)
+        events.clear()
+        openPin()
+        expect("hidden again after the app was left", secrets().isEmpty())
+    }
+
+    private fun page(): List<String> {
+        val found = mutableListOf<String>()
+        fun look(node: AccessibilityNodeInfo?) {
+            node ?: return
+            node.text?.let { found += "$it" }
+            node.contentDescription?.let { found += "$it" }
+            for (i in 0 until node.childCount) look(node.getChild(i))
+        }
+        look(test.uiAutomation.rootInActiveWindow?.takeIf { it.packageName == context.packageName })
+        check(found.isNotEmpty()) { "nothing can be read at all" }
+        return found
+    }
+
+    private fun click(text: Int) {
+        fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
+            node == null -> null
+            node.text?.toString() == context.getString(text) -> generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
+            else -> (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
+        }
+        val button = checkNotNull(look(test.uiAutomation.rootInActiveWindow)) { "no button ${context.getString(text)}" }
+        button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        Thread.sleep(700)
+        test.waitForIdleSync()
+    }
+
+    private fun press(button: () -> Unit) {
+        test.runOnMainSync(button)
+        test.waitForIdleSync()
+    }
+
+    private fun expect(what: String, isTrue: Boolean) {
+        check(isTrue) { "$what: ${page()}" }
+        say("ok  $what")
+    }
+
+    private fun waitFor(what: String, isTrue: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (!isTrue()) {
+            check(System.nanoTime() < end) { "waited too long for $what" }
+            Thread.sleep(100)
+        }
+    }
+
+    private fun shell(command: String) =
+        ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }
+}
