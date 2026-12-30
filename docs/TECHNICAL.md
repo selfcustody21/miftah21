@@ -2,7 +2,7 @@
 
 For developers and for readers who want every detail. How to use the app is in the [user guide](USER-GUIDE.md).
 
-"Worked on a real card" means that a person tried it. The cards and versions are in
+"Worked on a real card" means that a person tried it with a test version. The cards and versions are in
 [Tested cards](../README.md#tested-cards). Everything else is only tested on a computer and in an emulator, with a
 made-up card. There was no outside security audit.
 

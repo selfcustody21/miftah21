@@ -76,10 +76,10 @@ person with these real cards:
 | J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 7 | set up, seed import, saving vaults, checking addresses, one single wallet payment and one vault payment, both signed and sent |
 | J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
 
-The published version has version code 9. Its app code is the same as version code 8.
+These were test versions. The published version has version code 10. Parts of the app were changed after these tests.
 
-Remove seed, and signing a vault payment without the vault, also worked with a real card. The wallet apps in the tests with real cards
-were BlueWallet and Nunchuk.
+Remove seed, and signing a vault payment without the vault, also worked with a real card in a test version. The wallet apps in the
+tests with real cards were BlueWallet and Nunchuk.
 
 **Not tested with a real card:** applet 0.13, 0.14 and 0.15, unlock PIN with applet 0.15 or older, and signing with the real Sparrow and
 Bitcoin Keeper apps. Few phone models were tried.
