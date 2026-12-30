@@ -9,7 +9,7 @@
 Miftah21 is an app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC. It works
 offline: the app has no internet access at all.
 
-Available now for Android. An iPhone version is planned for the future.
+Available now for Android.
 
 Independent app, not made by Satochip.
 
@@ -52,6 +52,12 @@ Miftah21". That is normal for a DIY card.
 - Signs payments by QR code, for a single wallet or a multisig vault
 
 It does not create a seed. It does not show a balance, and it cannot send: your wallet app does that.
+
+## Planned
+
+- Taproot, for cards with applet 0.16-0.1 or newer
+- An iPhone version
+- Anti-klepto (anti-exfil), if the Satochip applet supports it
 
 ## Documents
 
