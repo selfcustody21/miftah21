@@ -30,6 +30,11 @@ Only the newest version gets fixes.
 | **Windows of other apps on top** | **Android 12 and newer:** Android hides them while Miftah21 is open. **Android 8 to 11:** Miftah21 ignores your touches while something covers a part of the page, and says so | **Android 8 to 11:** the window itself can still be there and hide or change what you read. On the pages where you type a card name or a vault name, only touches on the covered place are ignored. **Every version:** windows of apps with accessibility access. Android does not hide or report them |
 | **Apps with accessibility access** | **Android 14 and newer:** Android gives secrets only to real screen readers. **Android 8 to 13:** Miftah21 hides PIN, PUK, passphrase and seed words from all of them | **Android 8 to 13:** if you choose "Use a screen reader", all of them can read your secrets until you leave Miftah21. An app that can press buttons for you could also choose it. Addresses, amounts and the public keys of a vault are not hidden on any version |
 
+**A warning about accessibility access.** On every Android version, Miftah21 shows an orange page with the names of the apps that have this
+access, except those that came with the phone. After "I know these apps, continue", it comes again only for a new app. This is a warning
+and not full protection: Miftah21 cannot take the access away, and a harmful app could even press "continue" for you. If you do not
+know an app in the list, turn off its access before you use Miftah21.
+
 Use the newest Android that you can. Allow accessibility access only for apps that you really need.
 
 ## What it cannot protect against

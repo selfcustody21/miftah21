@@ -8,8 +8,9 @@ made-up card. There was no outside security audit.
 
 ## What is stored
 
-Only the appearance (Light, Dark or Follow phone), that the beta notice was read, and [saved vaults](#saved-vaults) if you want
-them. Android's backup and its move to a new phone are off for Miftah21.
+Only the appearance (Light, Dark or Follow phone), that the beta notice was read, the package names of the apps for which you pressed
+"I know these apps, continue" (see [Other apps on the same phone](#other-apps-on-the-same-phone)), and
+[saved vaults](#saved-vaults) if you want them. Android's backup and its move to a new phone are off for Miftah21.
 
 **Memory:** a PIN, PUK, seed or passphrase is kept in arrays that are wiped after use, and when the app goes to the background.
 This is best effort: Android can keep short-lived copies that no app can wipe.
@@ -47,6 +48,21 @@ Android tells Miftah21 with each touch if something covers the page, but not wha
 
 **Accessibility access.** Such an app can read the page, for example a screen reader for blind people, but also a harmful app.
 
+- **A warning, on every Android version.** Miftah21 looks for such apps when it opens, when it comes back to the front, and at once when an app
+  gets the access. If one did not come with the phone, an orange page shows the names of all of them, before any other page. Only a
+  running command to the card is finished first. The step behind the page stays, and no card is read there.
+- **It is only a warning, not a protection.** The app keeps its access, and it could press "I know these apps, continue" itself.
+- After "continue", the page comes again only for a new app. Miftah21 knows an app by its package name. So an update is not a new app, and
+  the same name from another package is. If you remove an app and install another one with the same package name, there is no new warning.
+- **What counts:** Android says if an app came with the phone. There is no warning for those, such as TalkBack on many phones. What a service
+  says about itself does not count, for example that it is a tool for blind people.
+- **How:** Android's list of running services, and Android's setting with all enabled ones, because older phones leave some services out of
+  the list. This needs no permission and no entry to see other apps. If Android tells only the package name, the app is shown too.
+- Names of apps are untrusted. Hidden characters are removed, and only 40 characters are shown. The package name is below in small text.
+- Tested on emulators with Android 9, 11, 13 and 16.
+
+What such an app can read:
+
 - **Android 14 and newer:** Miftah21 marks secrets as sensitive. Android then gives them only to real screen readers.
 - **Android 8 to 13:** this mark does nothing. So Miftah21 hides from all of them: the PIN, the PUK, the passphrase, the seed words, the suggested
   words, and the keys of the keyboards for them. While such an app is on, the button **Use a screen reader** is at the top of these pages.
@@ -78,7 +94,7 @@ Android tells Miftah21 with each touch if something covers the page, but not wha
 An emulator has no NFC. `TapScreensOnEmulator` goes through the real app to every tap screen, with a made-up card and
 a made-up NFC chip that follows Android's rules. The emulator's camera must show a published SeedQR. With `-e names 1`
 it checks the two name fields with the real keyboard. With `-e covered 1` it touches pages while the volume bar covers a part of them, and
-with `-e secrets 1` it reads all pages with secrets like an app with accessibility access.
+with `-e access 1` it gives another app accessibility access. With `-e secrets 1` it reads all pages with secrets like an app with accessibility access.
 
 ## Set up card
 

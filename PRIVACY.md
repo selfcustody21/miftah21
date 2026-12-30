@@ -7,6 +7,8 @@ reports.
 
 - the appearance: Light, Dark or Follow phone
 - that you have read the beta notice
+- the package names of apps with accessibility access, only if you pressed "I know these apps, continue". So Miftah21 does not warn you about
+  them again
 - vaults, only if you choose to save them. They are encrypted, and Android opens them only just after you unlock the phone. A
   saved vault shows your full balance and history. It cannot spend.
 

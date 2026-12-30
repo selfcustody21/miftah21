@@ -157,6 +157,19 @@ Only if you want it. Miftah21 keeps the vault configuration, encrypted, on this 
 full balance and history, but it cannot spend. **It is not a backup:** keep your own backup of the vault. You can rename and delete
 it here. If you remove the screen lock of the phone, scan the vault again.
 
+## "Another app can read your screen"
+
+Some apps have accessibility access. They can read what Miftah21 shows, press buttons and cover the screen. Password managers and screen
+readers may need this. A harmful app can use it too.
+
+Miftah21 shows you the names of these apps on an orange page. Apps that came with your phone are not in the list.
+
+- **You do not know an app in the list:** choose **Open settings** and turn off its access. Then come back.
+- **You know all of them:** choose **I know these apps, continue**. The page comes again only when a new app gets the access.
+
+An app can give itself any name. Look at the small text below it too: that is its package name. This page is a warning and not full
+protection. It cannot stop such an app.
+
 ## Screen readers
 
 **Android 14 and newer:** nothing to do.
