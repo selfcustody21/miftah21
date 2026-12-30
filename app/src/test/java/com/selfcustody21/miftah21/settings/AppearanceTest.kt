@@ -25,7 +25,7 @@ class AppearanceTest {
         }
     }
 
-    /** Looks through the whole app: only the appearance, that the beta notice was read, and the encrypted file with vaults that the user saves. */
+    /** Looks through the whole app: only the appearance, that the beta notice was read, which accessibility apps the user knows, and the encrypted file with vaults that the user saves. */
     @Test
     fun nothingElseIsSaved() {
         val waysToSave = Regex(
@@ -37,6 +37,7 @@ class AppearanceTest {
         val expected = setOf(
             "Appearance.kt" to "getSharedPreferences", "Appearance.kt" to "putString",
             "BetaNotice.kt" to "getSharedPreferences", "BetaNotice.kt" to "putBoolean",
+            "KnownApps.kt" to "getSharedPreferences", "KnownApps.kt" to "putString",
             "MainActivity.kt" to "FilesDir",
             "VaultFile.kt" to "FileOutputStream", "VaultFile.kt" to "Files.move",
         )

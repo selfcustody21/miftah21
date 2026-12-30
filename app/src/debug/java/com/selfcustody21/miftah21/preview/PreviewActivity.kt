@@ -39,7 +39,9 @@ import com.selfcustody21.miftah21.nfc.NfcState
 import com.selfcustody21.miftah21.saved.StoreProblem
 import com.selfcustody21.miftah21.saved.StoreResult
 import com.selfcustody21.miftah21.saved.VaultStore
+import com.selfcustody21.miftah21.settings.AccessWarning
 import com.selfcustody21.miftah21.settings.Appearance
+import com.selfcustody21.miftah21.settings.KnownApps
 import com.selfcustody21.miftah21.settings.isNight
 import com.selfcustody21.miftah21.ui.BetaNoticeScreen
 import com.selfcustody21.miftah21.ui.ConfirmedBadge
@@ -147,6 +149,7 @@ class PreviewActivity : ComponentActivity() {
                             mustLift = screen == "tap_address_lift",
                             isCovered = screen.startsWith("covered"),
                             readers = readers,
+                            access = SampleSteps.accessApps[screen]?.let { AccessWarning(NothingKnown).apply { update(it) } },
                         )
                     }
                 }
@@ -158,6 +161,11 @@ class PreviewActivity : ComponentActivity() {
             }
         }
     }
+}
+
+private object NothingKnown : KnownApps {
+    override fun load() = emptySet<String>()
+    override fun save(packages: Set<String>) = Unit
 }
 
 /** Saves nothing. */

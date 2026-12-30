@@ -40,6 +40,7 @@ import com.selfcustody21.miftah21.flow.VaultsFailed
 import com.selfcustody21.miftah21.flow.WaitsForCard
 import com.selfcustody21.miftah21.nfc.NfcCardReader
 import com.selfcustody21.miftah21.nfc.NfcState
+import com.selfcustody21.miftah21.settings.AccessWarning
 import com.selfcustody21.miftah21.settings.Appearance
 import com.selfcustody21.miftah21.ui.theme.MiftahShapes
 import com.selfcustody21.miftah21.ui.theme.MiftahSizes
@@ -61,8 +62,16 @@ fun MiftahApp(
     mustLift: Boolean = false,
     isCovered: Boolean = false,
     readers: ScreenReaders = remember { ScreenReaders() },
+    access: AccessWarning? = null,
+    onAccessSettings: () -> Unit = {},
 ) = CompositionLocalProvider(LocalMustLift provides mustLift, LocalMayRead provides readers.mayRead) {
+    BuzzWhenDone(flow.tapsFinished)
     WithMessage({ if (isCovered) CoveredMessage() else CardNotNeededMessage(flow.cardsNotNeeded) }) {
+        // Before every other page, but never in the middle of a command to the card. The step behind it stays.
+        if (access?.isNeeded == true && flow.work == null) {
+            val shown = access.apps
+            return@WithMessage AccessWarningScreen(shown, onAccessSettings) { access.accept(shown) }
+        }
         if (readers.isAsking) return@WithMessage ScreenReaderScreen(readers::answer)
         WithScreenReaderButton(readers.isOffered && flow.work == null && flow.step.hasSecret, readers::ask) {
             CurrentScreen(flow, nfc, version, appearance, onAppearance, onNfcSettings, camera, scan, isCodeUnclear, onWaiting)
@@ -86,7 +95,6 @@ private fun CurrentScreen(
     val step = flow.step
     val work = flow.work
     BackHandler(enabled = work != null || step !is Step.FirstTap, onBack = flow::back)
-    BuzzWhenDone(flow.tapsFinished)
     if (work == null && step is WaitsForCard) KeepListening(step, onWaiting)
     if (work != null) {
         val signing = ((step as? Step.PinTap)?.task as? PinTask.Sign)?.review

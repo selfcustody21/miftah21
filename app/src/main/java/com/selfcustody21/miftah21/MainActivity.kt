@@ -38,9 +38,12 @@ import com.selfcustody21.miftah21.nfc.NfcPhone
 import com.selfcustody21.miftah21.nfc.NfcState
 import com.selfcustody21.miftah21.saved.AndroidVaultCipher
 import com.selfcustody21.miftah21.saved.VaultFile
+import com.selfcustody21.miftah21.settings.AccessWarning
 import com.selfcustody21.miftah21.settings.Appearance
 import com.selfcustody21.miftah21.settings.AppearanceSetting
+import com.selfcustody21.miftah21.settings.AppsWithAccess
 import com.selfcustody21.miftah21.settings.BetaNotice
+import com.selfcustody21.miftah21.settings.SavedKnownApps
 import com.selfcustody21.miftah21.settings.isBetaVersion
 import com.selfcustody21.miftah21.settings.isNight
 import com.selfcustody21.miftah21.ui.BetaNoticeScreen
@@ -100,6 +103,10 @@ open class MainActivity : ComponentActivity() {
     private val accessibility by lazy { getSystemService(AccessibilityManager::class.java) }
     private val onAccessibility = AccessibilityManager.AccessibilityStateChangeListener { readers.isAnyOn = it }
 
+    /** Apps with accessibility access, while this app can be seen. */
+    private val appsWithAccess by lazy { AppsWithAccess(this) }
+    internal val access by lazy { AccessWarning(SavedKnownApps(this)) }
+
     /** Only a test gives another one. */
     protected open fun nfcPhone(): NfcPhone = AndroidNfcPhone(this)
 
@@ -147,7 +154,7 @@ open class MainActivity : ComponentActivity() {
                         appearance = it
                         setting.save(it)
                     },
-                    onNfcSettings = ::openNfcSettings,
+                    onNfcSettings = { openSettings(Settings.ACTION_NFC_SETTINGS) },
                     camera = cameraState,
                     isCodeUnclear = isCodeUnclear,
                     scan = scanActions,
@@ -155,6 +162,8 @@ open class MainActivity : ComponentActivity() {
                     mustLift = mustLift,
                     isCovered = touchGuard?.isCovered == true,
                     readers = readers,
+                    access = access,
+                    onAccessSettings = { openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
                 )
             }
         }
@@ -196,7 +205,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        val isNamePage = !isNoticeShown && flow.work == null && flow.step.isNamePage
+        val isNamePage = !isNoticeShown && !access.isNeeded && flow.work == null && flow.step.isNamePage
         return when (touchGuard?.check(event.actionMasked, event.flags, isNamePage)) {
             null, TouchGuard.Answer.USE -> super.dispatchTouchEvent(event)
             TouchGuard.Answer.IGNORE -> true
@@ -209,13 +218,22 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        appsWithAccess.start(access::update)
+    }
+
     override fun onResume() {
         super.onResume()
+        appsWithAccess.look(isSettled = true)
         readers.isAnyOn = accessibility.isEnabled
         accessibility.addAccessibilityStateChangeListener(onAccessibility)
         readCameraState()
         openCamera()
-        nfc.start(onState = { nfcState = it }, onMustLift = { mustLift = it }) { !isNoticeShown && flow.onCard(it) }
+        nfc.start(onState = { nfcState = it }, onMustLift = { mustLift = it }) {
+            // No card is read behind a page that asks something first.
+            !isNoticeShown && !access.isNeeded && flow.onCard(it)
+        }
     }
 
     override fun onPause() {
@@ -226,6 +244,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        appsWithAccess.stop()
         flow.onHidden()
         readers.forget()
         // The screen is not drawn again in the background, so the last camera picture is thrown away here.
@@ -245,9 +264,9 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openNfcSettings() {
+    private fun openSettings(page: String) {
         try {
-            startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
+            startActivity(Intent(page))
         } catch (_: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }

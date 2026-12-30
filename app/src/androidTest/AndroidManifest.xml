@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 SelfCustody21 -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Only in the test app: another app with accessibility access. It does nothing. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Miftah21 test">
+        <service
+            android:name="com.selfcustody21.miftah21.QuietService"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/quiet_service" />
+        </service>
+    </application>
+</manifest>

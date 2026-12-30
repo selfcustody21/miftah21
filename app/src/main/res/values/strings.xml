@@ -16,6 +16,12 @@
     <string name="nfc_off">NFC is off. Turn it on to use your card.</string>
     <string name="tap_help">No card found yet. Move the card slowly over the back of the phone. Also check that NFC is on: swipe down from the top of the screen.</string>
     <string name="screen_covered">Something covers part of this screen. Miftah21 ignores your touches until it is gone. Wait until the volume bar closes, or close chat bubbles, side panels, screen filters and other floating apps.</string>
+    <string name="access_title">Another app can read your screen</string>
+    <string name="access_apps">These apps have accessibility access:</string>
+    <string name="access_info">They can read what Miftah21 shows, press buttons and cover the screen. Password managers and screen readers may need this. If you do not know an app in this list, turn off its access before you use Miftah21.</string>
+    <string name="access_no_name">App without a name</string>
+    <string name="access_settings">Open settings</string>
+    <string name="access_continue">I know these apps, continue</string>
     <string name="screen_reader_use">Use a screen reader</string>
     <string name="screen_reader_warning">Let screen readers read secrets? Other apps with accessibility access can then read your PIN, PUK, passphrase and seed words too.</string>
     <string name="screen_reader_allow">Allow until I leave Miftah21</string>

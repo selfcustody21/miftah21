@@ -54,6 +54,7 @@ import com.selfcustody21.miftah21.flow.Step
 import com.selfcustody21.miftah21.flow.UnblockOutcome
 import com.selfcustody21.miftah21.flow.VaultsFailed
 import com.selfcustody21.miftah21.saved.StoreProblem
+import com.selfcustody21.miftah21.settings.AppWithAccess
 
 /** Every screen, with made-up data. Not in release builds. */
 object SampleSteps {
@@ -550,6 +551,17 @@ object SampleSteps {
         StoreProblem.entries.associate { "saved_failed_$it" to VaultsFailed(it, settings) } +
         Reason.entries.associate { "again_$it" to Step.CheckAgain(identity, it) } +
         ResetStop.entries.associate { "reset_check_$it" to Step.CheckReset(reset, it, mayBeReset = false) }
+
+    /** Names of other apps can be anything. */
+    val accessApps = mapOf(
+        "access_one" to listOf(AppWithAccess("com.example.passwords", "Password manager", isFromPhone = false)),
+        "access_many" to listOf(
+            AppWithAccess("com.example.passwords", "Password manager", isFromPhone = false),
+            AppWithAccess("com.example.a.very.long.name.of.a.package.that.does.not.fit.on.one.line", "Everything is fine. ".repeat(20), isFromPhone = false),
+            AppWithAccess("org.example.reader", "\u202Eقارئ الشاشة", isFromPhone = false),
+            AppWithAccess("org.example.quiet", "\u200B", isFromPhone = false),
+        ),
+    )
 
     val cameras = mapOf(
         "scan_not_allowed" to CameraState.NOT_ALLOWED,
