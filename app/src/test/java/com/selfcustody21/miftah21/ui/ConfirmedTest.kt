@@ -81,6 +81,18 @@ class ConfirmedTest {
         assertEquals(setOf(Authenticity.VERIFIED), cards.filter { it.isMakerGreen }.map { it.authenticity }.toSet())
     }
 
+    /** A card without a known maker is normal, so it gets an explanation and no warning. */
+    @Test
+    fun onlyTheTwoNormalResultsAreExplained() {
+        val texts = Authenticity.entries.associateWith { it.explanation() }.filterValues { it != null }
+        val expected = mapOf(
+            Authenticity.UNKNOWN_MAKER to R.string.overview_unknown_maker_info,
+            Authenticity.NO_CERTIFICATE to R.string.overview_no_certificate_info,
+        )
+        assertEquals(expected, texts)
+        for (name in listOf("maker_unknown", "maker_none")) assertFalse(name, (steps.getValue(name) as Step.Overview).card.hasRedWarning)
+    }
+
     /** The emulator checks the same for what is really drawn on every screen, see LayoutAudit. */
     @Test
     fun greenIsNeverNextToARedWarning() {

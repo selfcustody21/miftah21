@@ -168,7 +168,9 @@
     <string name="overview_authenticity">Authenticity</string>
     <string name="overview_verified">Verified by %1$s</string>
     <string name="overview_unknown_maker">Maker not known to Miftah21</string>
+    <string name="overview_unknown_maker_info">The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or small-business card.</string>
     <string name="overview_no_certificate">No certificate</string>
+    <string name="overview_no_certificate_info">Normal for a DIY card. If you bought it as an original Satochip, ask the seller.</string>
     <string name="overview_mismatch">Does not match</string>
     <string name="overview_not_checked">Not checked</string>
     <string name="notice_mismatch">Certificate does not match this card. It may be a fake card.</string>

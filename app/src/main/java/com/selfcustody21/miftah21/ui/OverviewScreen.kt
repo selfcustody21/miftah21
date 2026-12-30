@@ -72,6 +72,14 @@ fun OverviewScreen(
     }
 }
 
+/** Both are normal for a DIY card, so this is plain text and no warning. The other results explain themselves. */
+@StringRes
+internal fun Authenticity.explanation() = when (this) {
+    Authenticity.UNKNOWN_MAKER -> R.string.overview_unknown_maker_info
+    Authenticity.NO_CERTIFICATE -> R.string.overview_no_certificate_info
+    Authenticity.VERIFIED, Authenticity.MISMATCH, Authenticity.NOT_CHECKED, Authenticity.NEEDS_PIN -> null
+}
+
 @StringRes
 private fun CardOverview.lockedNotice() = when {
     canUnblock -> R.string.notice_locked
@@ -120,18 +128,21 @@ private fun CardSummary(card: CardOverview) {
                 stringResource(R.string.overview_seed),
                 stringResource(if (card.hasSeed) R.string.overview_seed_present else R.string.overview_seed_missing),
             )
-            Fact(
-                stringResource(R.string.overview_authenticity),
-                when (card.authenticity) {
-                    Authenticity.VERIFIED -> stringResource(R.string.overview_verified, card.maker.orEmpty())
-                    Authenticity.UNKNOWN_MAKER -> stringResource(R.string.overview_unknown_maker)
-                    Authenticity.NO_CERTIFICATE -> stringResource(R.string.overview_no_certificate)
-                    Authenticity.MISMATCH -> stringResource(R.string.overview_mismatch)
-                    Authenticity.NOT_CHECKED -> stringResource(R.string.overview_not_checked)
-                    Authenticity.NEEDS_PIN -> stringResource(R.string.overview_check_needs_pin)
-                },
-                isConfirmed = card.isMakerGreen,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Fact(
+                    stringResource(R.string.overview_authenticity),
+                    when (card.authenticity) {
+                        Authenticity.VERIFIED -> stringResource(R.string.overview_verified, card.maker.orEmpty())
+                        Authenticity.UNKNOWN_MAKER -> stringResource(R.string.overview_unknown_maker)
+                        Authenticity.NO_CERTIFICATE -> stringResource(R.string.overview_no_certificate)
+                        Authenticity.MISMATCH -> stringResource(R.string.overview_mismatch)
+                        Authenticity.NOT_CHECKED -> stringResource(R.string.overview_not_checked)
+                        Authenticity.NEEDS_PIN -> stringResource(R.string.overview_check_needs_pin)
+                    },
+                    isConfirmed = card.isMakerGreen,
+                )
+                card.authenticity.explanation()?.let { Text(stringResource(it), style = MiftahText.Body) }
+            }
             Fact(stringResource(R.string.overview_applet), card.version.toString())
         }
     }
