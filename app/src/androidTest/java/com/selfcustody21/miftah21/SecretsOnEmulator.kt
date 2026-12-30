@@ -50,16 +50,21 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
     }
 
     private fun samples() {
-        for ((name, step) in SampleSteps.all.filterValues { it.hasSecret }) {
+        for ((name, step) in SampleSteps.all.filter { (name, step) -> step.hasSecret || name.startsWith(SHOWN_KEY) }) {
             val hidden = show(name, if (isOld) null else "hide")
             if (hidden.isNotEmpty()) problems += "$name can be read: $hidden"
+            val isHiddenNamed = lastPage.any { it == context.getString(R.string.export_hidden) }
             val allowed = show(name, "allow")
             // A hidden PIN stays hidden, and an empty box has no letters. The words and the new PUK are always there.
-            val mustShow = step is Step.CheckWords || step is Step.ShowPuk || name.endsWith("_shown") || step is Step.TypeWord
+            val mustShow = step is Step.CheckWords || step is Step.ShowPuk || name.endsWith("_shown") || step is Step.TypeWord ||
+                step is Step.ShowExport
+            if (step is Step.ShowExport && !isHiddenNamed) problems += "$name does not say that the key is hidden"
             if (mustShow && allowed.isEmpty()) problems += "$name cannot be read, but the user allowed it"
             say("${if (hidden.isEmpty()) "ok" else "BAD"}  $name: ${hidden.size} secrets, after allowing ${allowed.size}")
         }
     }
+
+    private var lastPage = emptyList<String>()
 
     private fun show(name: String, reader: String?): List<String> {
         events.clear()
@@ -69,6 +74,7 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
         Thread.sleep(700)
         test.waitForIdleSync()
         val found = secrets()
+        lastPage = page()
         test.runOnMainSync(activity::finish)
         test.waitForIdleSync()
         return found
@@ -80,7 +86,8 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
         val words = setOf("abandon", "mushroom", "ability", "able", "about", "above")
         val single = texts.filter { it.length == 1 && !it.single().isWhitespace() }
         val isWordPage = texts.any { it == context.getString(R.string.import_check_title) }
-        return texts.filter { text -> words.any { it in text.lowercase() } } + if (isWordPage) single.filter { it[0] !in '1'..'9' } else single
+        val long = texts.filter { text -> words.any { it in text.lowercase() } || "]xpub" in text || text.startsWith("xpub") }
+        return long + if (isWordPage) single.filter { it[0] !in '1'..'9' } else single
     }
 
     private fun realPages() {
@@ -183,4 +190,8 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
 
     private fun shell(command: String) =
         ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { String(it.readBytes()) }
+
+    private companion object {
+        const val SHOWN_KEY = "key_visible"
+    }
 }

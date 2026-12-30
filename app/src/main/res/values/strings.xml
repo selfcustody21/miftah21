@@ -23,7 +23,7 @@
     <string name="access_settings">Open settings</string>
     <string name="access_continue">I know these apps, continue</string>
     <string name="screen_reader_use">Use a screen reader</string>
-    <string name="screen_reader_warning">Let screen readers read secrets? Other apps with accessibility access can then read your PIN, PUK, passphrase and seed words too.</string>
+    <string name="screen_reader_warning">Let screen readers read secrets? Other apps with accessibility access can then read your PIN, PUK, passphrase, seed words and exported public key too.</string>
     <string name="screen_reader_allow">Allow until I leave Miftah21</string>
     <string name="screen_reader_hide">Keep hidden</string>
     <string name="card_not_needed">Card found, but this screen does not use it. Tap the card when Miftah21 asks for it.</string>
@@ -237,6 +237,7 @@
     <string name="export_qr">QR code with your public key</string>
     <string name="export_scan">Scan this QR code with your wallet app. Then check that the app shows the same master fingerprint.</string>
     <string name="export_text">The same public key as text</string>
+    <string name="export_hidden">The public key is hidden</string>
 
     <!-- Verify address -->
     <string name="address_info">Check that an address is yours before money is sent to it. Start with the address. Miftah21 finds the wallet or vault.</string>

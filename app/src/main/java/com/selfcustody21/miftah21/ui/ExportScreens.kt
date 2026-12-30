@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
@@ -367,7 +366,7 @@ private fun KeyText(text: String) {
             Text(
                 text,
                 style = MiftahText.Code.merge(TextStyle(fontSize = MiftahText.Small.fontSize)),
-                modifier = Modifier.semantics { isSensitiveData = true },
+                modifier = Modifier.secret(stringResource(R.string.export_hidden)),
             )
         }
     }

@@ -3,6 +3,7 @@
 
 package com.selfcustody21.miftah21.ui
 
+import com.selfcustody21.miftah21.flow.CardFlow
 import com.selfcustody21.miftah21.flow.Step
 import com.selfcustody21.miftah21.preview.SampleSteps
 import java.io.File
@@ -90,7 +91,20 @@ class ScreenReadersTest {
     fun noPageOnlyMarksASecret() {
         val marked = File("src/main/java").walk().filter { it.extension == "kt" }
             .associate { it.name to Regex("isSensitiveData = true").findAll(it.readText()).count() }.filterValues { it > 0 }
-        // The keys, the PIN box and the PUK letters are inside of something that is hidden. An xpub is no secret.
-        assertEquals(mapOf("ScreenReaders.kt" to 1, "PinScreen.kt" to 3, "PukScreen.kt" to 1, "ExportScreens.kt" to 1), marked)
+        // The keys, the PIN box and the PUK letters are inside of something that is hidden.
+        assertEquals(mapOf("ScreenReaders.kt" to 1, "PinScreen.kt" to 3, "PukScreen.kt" to 1), marked)
+    }
+
+    /** Whoever has the exported key sees the full balance and history. So its page is like the ones with a secret, once it is shown. */
+    @Test
+    fun theExportedKeyIsLikeASecret() {
+        val start = SampleSteps.all.getValue("key_visible") as Step.ShowExport
+        val flow = CardFlow(start = start, startKey = SampleSteps.keyFor(start))
+        assertFalse("nothing to read yet", flow.hasSecretOnPage)
+        flow.toggleKeyShown()
+        assertTrue(flow.hasSecretOnPage)
+        flow.toggleKeyShown()
+        assertFalse(flow.hasSecretOnPage)
+        assertTrue("Modifier.secret(stringResource(R.string.export_hidden))" in File("src/main/java").walk().single { it.name == "ExportScreens.kt" }.readText())
     }
 }

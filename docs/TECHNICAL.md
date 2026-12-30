@@ -70,11 +70,11 @@ What such an app can read:
   Android 8 to 13. The mark stays also after you allowed reading. Right after a change, Android can need a moment to say if an app came
   with the phone. Until then, secrets are hidden.
 - **Android 8 to 13:** the mark does nothing. So Miftah21 hides from all of them: the PIN, the PUK, the passphrase, the seed words, the suggested
-  words, and the keys of the keyboards for them. While such an app is on, the button **Use a screen reader** is at the top of these pages.
+  words, the public key that you export, and the keys of the keyboards for them. While such an app is on, the button **Use a screen reader** is at the top of these pages.
   After a warning, the user can allow reading. The answer is not saved, and is forgotten when the app is left.
 - **What stays open:** after the user allowed it, every app with accessibility access can read these secrets. Some of
   these apps can also press buttons, so a harmful one could press this button itself. On every version they can read what is not secret:
-  addresses, amounts, names and the public keys of a vault. Up to Android 13 also the public key that you export.
+  addresses, amounts, names and the public keys of a vault.
 - Tested on emulators with Android 9, 11, 13 and 16, not with a real screen reader.
 
 ## Colors

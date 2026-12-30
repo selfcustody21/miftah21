@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
+import com.selfcustody21.miftah21.flow.CardFlow
 import com.selfcustody21.miftah21.flow.Step
 import com.selfcustody21.miftah21.ui.theme.MiftahColors
 import com.selfcustody21.miftah21.ui.theme.MiftahSizes
@@ -85,6 +86,9 @@ internal fun Modifier.secret(hidden: String? = null): Modifier =
 @Composable
 internal fun keysHidden(@StringRes afterShow: Int, @StringRes afterAsking: Int) =
     stringResource(if (LocalMayRead.current) afterShow else afterAsking)
+
+/** The page shows something that is hidden from screen readers now. The exported key is there only after the user asks for it. */
+val CardFlow.hasSecretOnPage get() = step.hasSecret || (step is Step.ShowExport && isKeyShown)
 
 /** The pages with a PIN, a PUK, a passphrase or seed words. */
 val Step.hasSecret: Boolean

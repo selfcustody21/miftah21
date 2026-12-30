@@ -181,8 +181,8 @@ protection. It cannot stop such an app.
 **Android 14 and newer:** nothing to do if you use only the screen reader that came with your phone. If another app has accessibility
 access too, it is as on Android 8 to 13.
 
-**Android 8 to 13:** every app with accessibility access could read your secrets there. So Miftah21 hides the PIN, PUK, passphrase, seed words
-and their keyboards from all of them. If you need a screen reader, choose **Use a screen reader** at the top of the page. It
+**Android 8 to 13:** every app with accessibility access could read your secrets there. So Miftah21 hides the PIN, PUK, passphrase, seed words,
+their keyboards and the public key that you export from all of them. If you need a screen reader, choose **Use a screen reader** at the top of the page. It
 counts until you leave Miftah21. Other apps with accessibility access can then read your secrets too.
 
 ## Before you give a card away

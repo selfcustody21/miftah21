@@ -73,7 +73,7 @@ fun MiftahApp(
             return@WithMessage AccessWarningScreen(shown, onAccessSettings) { access.accept(shown) }
         }
         if (readers.isAsking) return@WithMessage ScreenReaderScreen(readers::answer)
-        WithScreenReaderButton(readers.isOffered && flow.work == null && flow.step.hasSecret, readers::ask) {
+        WithScreenReaderButton(readers.isOffered && flow.work == null && flow.hasSecretOnPage, readers::ask) {
             CurrentScreen(flow, nfc, version, appearance, onAppearance, onNfcSettings, camera, scan, isCodeUnclear, onWaiting)
         }
     }
