@@ -108,6 +108,40 @@ class BlueWalletTest {
         )) assertEquals(bad, VaultProblem.FIELDS, problem(bad))
     }
 
+    /** The comment belongs to the next line. Anything between them, or a second path for the same key, is not clear. */
+    @Test
+    fun theCommentStandsDirectlyBeforeItsKey() {
+        val all = BlueWalletCodes.text(different)
+        val comment = "# derivation: ${different.keys[0].path}\n"
+        assertTrue(comment in all && vault(all).isSame(different))
+        val policy = all.lines().single { it.startsWith("Policy") } + "\n"
+        val lines = different.keys.map { "${it.fingerprint.uppercase()}: ${it.xpub}\n" }
+        val head = "Name: A\nPolicy: 2 of 3\nFormat: P2WSH\n"
+        fun each(comment: (Int) -> String) =
+            head + different.keys.indices.joinToString("") { "Derivation: ${different.keys[it].path}\n${comment(it)}${lines[it]}" }
+        assertTrue("A path for each key", vault(each { "" }).isSame(different))
+        for (bad in listOf(
+            // A field between them.
+            all.replace(policy, "").replace(comment, comment + policy),
+            all.replace(comment, "${comment}Derivation: m/48'/0'/0'/2'\n"),
+            all.replace(comment, "${comment}Sorted: true\n"),
+            // Both kinds of paths for one key, also when they are the same.
+            each { "# derivation: ${different.keys[it].path}\n" }, each { if (it == 1) "# derivation: ${different.keys[it].path}\n" else "" },
+            head + different.keys.indices.joinToString("") { "# derivation: ${different.keys[it].path}\nDerivation: ${different.keys[it].path}\n${lines[it]}" },
+        )) assertEquals(bad, VaultProblem.FIELDS, problem(bad))
+    }
+
+    /** The file of a Coldcard, with its comments, empty lines and one path for all keys, or one before each key. */
+    @Test
+    fun coldcardFiles() {
+        val key = { vault: Vault, at: Int -> "${vault.keys[at].fingerprint.uppercase()}: ${vault.keys[at].xpub}\n" }
+        val start = "# Coldcard Multisig setup file (exported from 0F056943)\n#\nName: CC-2-of-3\nPolicy: 2 of 3\nFormat: P2WSH\n"
+        val shared = "$start\nDerivation: ${native.keys[0].path}\n\n" + native.keys.indices.joinToString("\n") { key(native, it) }
+        assertTrue(vault(shared).isSame(native))
+        val each = start + different.keys.indices.joinToString("") { "\nDerivation: ${different.keys[it].path}\n\n${key(different, it)}" }
+        assertTrue(vault(each).isSame(different))
+    }
+
     /** A key for another kind of address, also those of single wallets, and damaged ones. */
     @Test
     fun keyTypes() {

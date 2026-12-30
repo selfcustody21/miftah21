@@ -13,7 +13,8 @@ package com.selfcustody21.miftah21.bitcoin
  *     73C5DA0A: xpub...
  *
  * There is one "Derivation" before the first key for all keys, or one before each key. BlueWallet writes a path that is
- * different in a comment instead, "# derivation: m/...". It is only for the next key, and it wins over the shared one.
+ * different in a comment instead, "# derivation: m/...". It is only for the key directly after it, and it wins
+ * over the shared one. It cannot stand together with a "Derivation" for each key.
  * The keys are always sorted. Some programs fill in what is missing. Miftah21 never does.
  */
 internal object MultisigSetup {
@@ -88,6 +89,8 @@ internal object MultisigSetup {
             }
             val field = FIELD.matchEntire(line)
             if (field != null) {
+                // The comment is for the key directly after it.
+                if (ownPath != null) throw Wrong(VaultProblem.FIELDS)
                 val (name, value) = field.destructured
                 if (name.equals("derivation", ignoreCase = true)) {
                     paths += value.trim()
@@ -116,6 +119,8 @@ internal object MultisigSetup {
         if (all.toInt() != keys.size || needed.toInt() > keys.size) throw Wrong(VaultProblem.KEY_COUNT)
         val isShared = places == listOf(0)
         if (paths.isNotEmpty() && !isShared && places != keys.indices.toList()) throw Wrong(VaultProblem.FIELDS)
+        // Two paths for one key: nobody knows which one is meant.
+        if (paths.isNotEmpty() && !isShared && ownPaths.any { it != null }) throw Wrong(VaultProblem.FIELDS)
         val texts = keys.mapIndexed { at, key -> key(key, ownPaths[at] ?: paths[if (isShared) 0 else at], script) }
         val name = NameRules.suggestion(fields.getValue("name"))
         return Result.Descriptor("${script.start}sortedmulti($needed,${texts.joinToString(",")})${script.end}", name)
