@@ -93,6 +93,15 @@ class ConfirmedTest {
         for (name in listOf("maker_unknown", "maker_none")) assertFalse(name, (steps.getValue(name) as Step.Overview).card.hasRedWarning)
     }
 
+    /** The explanation is a note under its row, so it looks like the small descriptions in the menu. */
+    @Test
+    fun theExplanationLooksLikeANote() {
+        val page = File("src/main/java/com/selfcustody21/miftah21/ui/OverviewScreen.kt").readText()
+        assertTrue("Text(stringResource(text.info), style = MiftahText.Small)" in page)
+        val note = page.substringAfter("card.authenticity.explanation()?.let {").substringBefore("}")
+        assertTrue(note, "Text(stringResource(it), style = MiftahText.Small, modifier = Modifier.padding(bottom = 8.dp))" in note)
+    }
+
     /** The emulator checks the same for what is really drawn on every screen, see LayoutAudit. */
     @Test
     fun greenIsNeverNextToARedWarning() {

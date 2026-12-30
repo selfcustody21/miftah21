@@ -141,7 +141,9 @@ private fun CardSummary(card: CardOverview) {
                     },
                     isConfirmed = card.isMakerGreen,
                 )
-                card.authenticity.explanation()?.let { Text(stringResource(it), style = MiftahText.Body) }
+                card.authenticity.explanation()?.let {
+                    Text(stringResource(it), style = MiftahText.Small, modifier = Modifier.padding(bottom = 8.dp))
+                }
             }
             Fact(stringResource(R.string.overview_applet), card.version.toString())
         }
