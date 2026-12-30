@@ -38,19 +38,24 @@ import com.selfcustody21.miftah21.ui.theme.MiftahColors
 import com.selfcustody21.miftah21.ui.theme.MiftahSizes
 
 /**
- * May screen readers read a secret that is on the page? From Android 14, Android itself gives [isSensitiveData] only to
- * real screen readers. Before that, every app with accessibility access could read it. So there it is hidden from all of
- * them, until the user allows it. The answer is only kept in memory, and forgotten when the app is left.
+ * May screen readers read a secret that is on the page? From Android 14, Android gives [isSensitiveData] only to services that
+ * say about themselves that they are a tool for people with disabilities. Android believes them, so any app can say it. This is
+ * enough only while no other app than those of the phone has accessibility access. Otherwise, and always before Android 14,
+ * secrets are hidden from all of them until the user allows it. The answer is only kept in memory, and forgotten when the app
+ * is left. The mark stays on also after that.
  */
-class ScreenReaders(private val isAndroidSafe: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+class ScreenReaders(private val hasMark: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
     /** Any app with accessibility access is on. Android does not say if it is a screen reader. */
     var isAnyOn by mutableStateOf(false)
+
+    /** An app that did not come with the phone has accessibility access. True until Android was asked. */
+    var hasOtherApp by mutableStateOf(true)
     var isAsking by mutableStateOf(false)
         private set
     private var isAllowed by mutableStateOf(false)
 
-    val mayRead get() = isAndroidSafe || isAllowed
-    val isOffered get() = !mayRead && isAnyOn
+    val mayRead get() = isAllowed || (hasMark && !hasOtherApp)
+    val isOffered get() = !mayRead && (isAnyOn || (hasMark && hasOtherApp))
 
     fun ask() {
         isAsking = isOffered

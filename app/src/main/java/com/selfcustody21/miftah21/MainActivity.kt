@@ -220,7 +220,11 @@ open class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        appsWithAccess.start(access::update)
+        appsWithAccess.start { apps, isSettled ->
+            access.update(apps, isSettled)
+            // At once, also when Android does not know yet what kind of app it is.
+            readers.hasOtherApp = apps.any { !it.isFromPhone }
+        }
     }
 
     override fun onResume() {

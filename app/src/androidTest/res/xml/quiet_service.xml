@@ -3,4 +3,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- It names no kind of feedback on purpose: older phones leave such a service out of their list. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:canRetrieveWindowContent="true" />
+    android:canRetrieveWindowContent="true"
+    android:isAccessibilityTool="true" />

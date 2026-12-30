@@ -15,7 +15,7 @@ import org.junit.Test
 class ScreenReadersTest {
     @Test
     fun hiddenUntilTheUserAllowsItAndOnlyUntilTheAppIsLeft() {
-        val old = ScreenReaders(isAndroidSafe = false)
+        val old = ScreenReaders(hasMark = false)
         assertFalse(old.mayRead)
         assertFalse("no button without an accessibility app", old.isOffered)
         old.answer(true)
@@ -39,15 +39,40 @@ class ScreenReadersTest {
         assertFalse(old.isAsking)
     }
 
-    /** From Android 14, Android gives secrets only to real screen readers. Then nothing is asked. */
+    /** With only the screen reader of the phone, nothing is asked from Android 14. */
     @Test
-    fun newerPhonesAreAsBefore() {
-        val new = ScreenReaders(isAndroidSafe = true)
+    fun newerPhonesTrustTheAppsOfThePhone() {
+        val new = ScreenReaders(hasMark = true)
+        assertFalse("hidden until Android was asked", new.mayRead)
+        new.hasOtherApp = false
         new.isAnyOn = true
         assertTrue(new.mayRead)
         assertFalse(new.isOffered)
         new.ask()
         assertFalse(new.isAsking)
+    }
+
+    /** What a service says about itself is no proof, so another app is treated as on an older phone. */
+    @Test
+    fun newerPhonesHideSecretsFromOtherApps() {
+        val new = ScreenReaders(hasMark = true)
+        new.isAnyOn = true
+        new.hasOtherApp = false
+        assertTrue(new.mayRead)
+        new.hasOtherApp = true
+        assertFalse("at once", new.mayRead)
+        assertTrue(new.isOffered)
+        new.ask()
+        new.answer(false)
+        assertFalse(new.mayRead)
+        new.ask()
+        new.answer(true)
+        assertTrue(new.mayRead)
+        assertFalse(new.isOffered)
+        new.forget()
+        assertFalse(new.mayRead)
+        new.hasOtherApp = false
+        assertTrue("the access was turned off", new.mayRead)
     }
 
     @Test

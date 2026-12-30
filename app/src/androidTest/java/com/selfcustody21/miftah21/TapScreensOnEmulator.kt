@@ -44,6 +44,7 @@ class TapScreensOnEmulator : Instrumentation() {
 
     /** Only [SecretsOnEmulator]. */
     private var isSecrets = false
+    private var isSecretsReal = false
 
     /** Only [AccessOnEmulator]. */
     private var isAccess = false
@@ -59,6 +60,7 @@ class TapScreensOnEmulator : Instrumentation() {
         isNames = arguments?.getString("names") != null
         isCovered = arguments?.getString("covered") != null
         isSecrets = arguments?.getString("secrets") != null
+        isSecretsReal = arguments?.getString("secrets") == "real"
         isAccess = arguments?.getString("access") != null
         isPages = arguments?.getString("pages") != null
         picture = arguments?.getString("maker").orEmpty()
@@ -72,7 +74,7 @@ class TapScreensOnEmulator : Instrumentation() {
             when {
                 picture.isNotEmpty() -> MakerPicture(this, ::say).take(picture)
                 isCovered -> CoveredOnEmulator(this, ::say).run()
-                isSecrets -> SecretsOnEmulator(this, ::say).run()
+                isSecrets -> SecretsOnEmulator(this, onlyReal = isSecretsReal, ::say).run()
                 isAccess -> AccessOnEmulator(this, ::say).run()
                 isPages -> SignedPageOnEmulator(this, ::say).run()
                 isNames -> NamesOnEmulator(this, ::say).run()

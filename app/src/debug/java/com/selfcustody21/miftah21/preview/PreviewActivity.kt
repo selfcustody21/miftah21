@@ -112,7 +112,8 @@ class PreviewActivity : ComponentActivity() {
         if (screen.endsWith("_hidden")) flow.typedPuk.toggleShown()
         if (screen.endsWith("_shown")) flow.pin.toggleShown()
         val reader = intent.getStringExtra("reader")
-        val readers = if (reader == null && screen != "screen_reader") ScreenReaders() else ScreenReaders(isAndroidSafe = false)
+        val readers = if (reader == null && screen != "screen_reader") ScreenReaders() else ScreenReaders(hasMark = false)
+        readers.hasOtherApp = false
         readers.isAnyOn = reader != null || screen == "screen_reader"
         if (reader == "allow" || screen == "screen_reader") readers.ask()
         if (reader == "allow") readers.answer(true)

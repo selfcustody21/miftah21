@@ -5,6 +5,8 @@ package com.selfcustody21.miftah21
 
 import android.app.Activity
 import android.app.Instrumentation
+import android.app.UiAutomation
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -19,21 +21,31 @@ import com.selfcustody21.miftah21.ui.hasSecret
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * Reads the pages and the events like any app with accessibility access. Up to Android 13 no secret may be found, unless
- * the user allowed it. On newer phones, the made-up pages are shown as on an old one.
+ * Reads the pages and the events like any app with accessibility access. No secret may be found, unless the user
+ * allowed it. From Android 14 this is so when another app has the access. The made-up pages are shown as on an old phone there.
+ * [onlyReal]: without the made-up pages, which take several minutes.
  */
-class SecretsOnEmulator(private val test: Instrumentation, private val say: (String) -> Unit) {
+class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal: Boolean, private val say: (String) -> Unit) {
     private val context = test.targetContext
+    private val service = "${test.context.packageName}/${QuietService::class.java.name}"
+
+    /** Without this flag, Android turns every service off during a test. */
+    private val ui = test.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
     private val events = ConcurrentLinkedQueue<String>()
     private val problems = mutableListOf<String>()
     private val isOld = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
     fun run() {
-        test.uiAutomation.setOnAccessibilityEventListener { event ->
+        ui.setOnAccessibilityEventListener { event ->
             if (event.packageName == context.packageName) events += event.text.map { "$it" } + listOfNotNull(event.contentDescription).map { "$it" }
         }
-        samples()
-        if (isOld) realPages()
+        if (!onlyReal) samples()
+        turnOff()
+        try {
+            realPages()
+        } finally {
+            turnOff()
+        }
         check(problems.isEmpty()) { problems }
     }
 
@@ -85,16 +97,28 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
             Thread.sleep(500)
         }
         openPin()
+        if (!isOld) {
+            waitFor("the PIN, with no other app") { secrets().count { it in "5678" } >= 4 }
+            expect("nothing is asked with no other app", page().none { it == context.getString(R.string.screen_reader_use) })
+            shell("settings put secure enabled_accessibility_services $service")
+            shell("settings put secure accessibility_enabled 1")
+            waitFor("the warning") { page().any { it == context.getString(R.string.access_title) } }
+            events.clear()
+            click(R.string.access_continue)
+            say("ok  another app has the access, and it says that it is a tool for people with disabilities")
+        }
         expect("a shown PIN is not read", secrets().isEmpty())
         click(R.string.screen_reader_use)
-        expect("the question has the warning", page().any { it == context.getString(R.string.screen_reader_warning) })
+        waitFor("the question with the warning") { page().any { it == context.getString(R.string.screen_reader_warning) } }
+        say("ok  the question has the warning")
         click(R.string.screen_reader_hide)
         expect("still hidden", secrets().isEmpty() && flow.pin.length == 4)
         click(R.string.screen_reader_use)
         click(R.string.screen_reader_allow)
         waitFor("the PIN and its keys after allowing") { page().let { page -> listOf("5", "6", "7", "8", "a").all { it in page } } }
         say("ok  the PIN and its keys are read after allowing")
-        expect("the button is gone", page().none { it == context.getString(R.string.screen_reader_use) })
+        waitFor("the button to go away") { page().none { it == context.getString(R.string.screen_reader_use) } }
+        say("ok  the button is gone")
         shell("input keyevent 3")
         Thread.sleep(1_500)
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -102,6 +126,16 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
         events.clear()
         openPin()
         expect("hidden again after the app was left", secrets().isEmpty())
+        if (isOld) return
+        turnOff()
+        waitFor("the PIN after the access was turned off") { secrets().isNotEmpty() }
+        say("ok  as before after the access was turned off")
+    }
+
+    private fun turnOff() {
+        shell("settings delete secure enabled_accessibility_services")
+        shell("settings put secure accessibility_enabled 0")
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().remove("known_accessibility_apps").commit()
     }
 
     private fun page(): List<String> {
@@ -112,7 +146,7 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
             node.contentDescription?.let { found += "$it" }
             for (i in 0 until node.childCount) look(node.getChild(i))
         }
-        look(test.uiAutomation.rootInActiveWindow?.takeIf { it.packageName == context.packageName })
+        look(ui.rootInActiveWindow?.takeIf { it.packageName == context.packageName })
         check(found.isNotEmpty()) { "nothing can be read at all" }
         return found
     }
@@ -123,8 +157,8 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
             node.text?.toString() == context.getString(text) -> generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
             else -> (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
         }
-        waitFor("the button ${context.getString(text)}") { look(test.uiAutomation.rootInActiveWindow) != null }
-        look(test.uiAutomation.rootInActiveWindow)!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        waitFor("the button ${context.getString(text)}") { look(ui.rootInActiveWindow) != null }
+        look(ui.rootInActiveWindow)!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         Thread.sleep(700)
         test.waitForIdleSync()
     }
@@ -148,5 +182,5 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
     }
 
     private fun shell(command: String) =
-        ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }
+        ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { String(it.readBytes()) }
 }
