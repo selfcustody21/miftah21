@@ -92,7 +92,8 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
         expect("still hidden", secrets().isEmpty() && flow.pin.length == 4)
         click(R.string.screen_reader_use)
         click(R.string.screen_reader_allow)
-        expect("the PIN and its keys are read after allowing", listOf("5", "6", "7", "8", "a").all { it in page() })
+        waitFor("the PIN and its keys after allowing") { page().let { page -> listOf("5", "6", "7", "8", "a").all { it in page } } }
+        say("ok  the PIN and its keys are read after allowing")
         expect("the button is gone", page().none { it == context.getString(R.string.screen_reader_use) })
         shell("input keyevent 3")
         Thread.sleep(1_500)
@@ -122,8 +123,8 @@ class SecretsOnEmulator(private val test: Instrumentation, private val say: (Str
             node.text?.toString() == context.getString(text) -> generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
             else -> (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
         }
-        val button = checkNotNull(look(test.uiAutomation.rootInActiveWindow)) { "no button ${context.getString(text)}" }
-        button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        waitFor("the button ${context.getString(text)}") { look(test.uiAutomation.rootInActiveWindow) != null }
+        look(test.uiAutomation.rootInActiveWindow)!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         Thread.sleep(700)
         test.waitForIdleSync()
     }

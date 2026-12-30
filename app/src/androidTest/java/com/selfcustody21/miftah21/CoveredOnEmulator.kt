@@ -21,6 +21,9 @@ import com.selfcustody21.miftah21.flow.Step
 import com.selfcustody21.miftah21.nfc.FakePhone
 import com.selfcustody21.miftah21.preview.NfcTestActivity
 import com.selfcustody21.miftah21.preview.SampleSteps
+import com.selfcustody21.miftah21.saved.AndroidVaultCipher
+import com.selfcustody21.miftah21.saved.VaultFile
+import java.io.File
 
 /**
  * Real touches while something covers a part of the page. The volume bar of the phone does that on every Android version,
@@ -34,6 +37,8 @@ class CoveredOnEmulator(private val test: Instrumentation, private val say: (Str
     private val covered = context.getString(R.string.screen_covered)
 
     init {
+        // What a stopped run left behind.
+        VaultFile(File(context.noBackupFilesDir, "vaults"), AndroidVaultCipher(context)).deleteAll()
         NfcTestActivity.phone = phone
         val intent = Intent(context, NfcTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         flow = (test.startActivitySync(intent) as MainActivity).flow
@@ -102,8 +107,8 @@ class CoveredOnEmulator(private val test: Instrumentation, private val say: (Str
         expect("the message about the card", isShown(context.getString(R.string.card_not_needed)))
         touch(middle(context.getString(R.string.about_title)))
         expect("a touch works while the message is shown", flow.step is Step.About)
-        Thread.sleep(4_500)
-        expect("the message goes away", !isShown(context.getString(R.string.card_not_needed)))
+        waitFor("the message to go away") { !isShown(context.getString(R.string.card_not_needed)) }
+        say("ok  the message goes away")
     }
 
     private fun namePageAndUnlock() {
@@ -177,7 +182,10 @@ class CoveredOnEmulator(private val test: Instrumentation, private val say: (Str
 
     private fun middle(text: String): Pair<Int, Int> {
         val area = Rect()
-        checkNotNull(find(text)) { "$text is not on the page of ${flow.step}" }.getBoundsInScreen(area)
+        waitFor(text) { find(text) != null }
+        // It may still move, for example when the keyboard opens.
+        Thread.sleep(300)
+        find(text)!!.getBoundsInScreen(area)
         return area.centerX() to area.centerY()
     }
 
