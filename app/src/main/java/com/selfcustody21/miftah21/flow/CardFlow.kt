@@ -2797,7 +2797,6 @@ class CardFlow(
         /** A card found again so soon after a finished tap is still the same tap. */
         private const val SAME_TAP_MS = 3_000L
 
-        /** Another vault could fit. */
         /** For the fingerprint or screen lock. */
         const val MAX_UNLOCK_MS = 120_000L
 
