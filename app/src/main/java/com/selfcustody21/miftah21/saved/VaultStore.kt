@@ -19,6 +19,13 @@ enum class StoreProblem {
     /** Something is different from what Miftah21 saved. */
     CHANGED,
     FAILED,
+    ;
+
+    /**
+     * May the user delete everything? Without this, vaults that never open again would stop every vault payment. Not when it
+     * can work the next time, and not when the vaults are open and only the saving failed.
+     */
+    fun mayDeleteAll(hasSaved: Boolean, areLocked: Boolean) = hasSaved && this != NOT_UNLOCKED && (this != FAILED || areLocked)
 }
 
 sealed interface StoreResult {

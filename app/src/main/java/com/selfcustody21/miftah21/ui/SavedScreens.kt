@@ -217,19 +217,18 @@ fun DeleteVaultScreen(step: SavedStep.Delete, onDelete: () -> Unit, onBack: () -
 }
 
 @Composable
-fun VaultsFailedScreen(problem: StoreProblem, hasSaved: Boolean, onDelete: () -> Unit, onBack: () -> Unit) {
+fun VaultsFailedScreen(problem: StoreProblem, hasSaved: Boolean, areLocked: Boolean, onDelete: () -> Unit, onBack: () -> Unit) {
     val text = when (problem) {
         StoreProblem.NO_SCREEN_LOCK -> if (hasSaved) R.string.saved_lock_removed else R.string.save_no_lock
         StoreProblem.NOT_UNLOCKED -> R.string.saved_not_unlocked
         StoreProblem.KEY_LOST -> R.string.saved_key_lost
         StoreProblem.CHANGED -> R.string.saved_changed
-        StoreProblem.FAILED -> R.string.saved_failed
+        StoreProblem.FAILED -> if (hasSaved && areLocked) R.string.saved_failed_open else R.string.saved_failed
     }
     Page {
         TopBar(stringResource(R.string.saved_title), onBack)
         Notice(stringResource(text), isError = problem == StoreProblem.CHANGED)
-        // Not after a problem that can be gone the next time.
-        if (hasSaved && problem != StoreProblem.NOT_UNLOCKED && problem != StoreProblem.FAILED) {
+        if (problem.mayDeleteAll(hasSaved, areLocked)) {
             PillButton(stringResource(R.string.saved_delete_all), onDelete, Modifier.fillMaxWidth())
         }
         PillButton(stringResource(R.string.action_back), onBack, Modifier.fillMaxWidth())

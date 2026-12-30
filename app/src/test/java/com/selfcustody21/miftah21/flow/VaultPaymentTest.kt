@@ -31,6 +31,7 @@ import com.selfcustody21.miftah21.card.SignStop
 import com.selfcustody21.miftah21.card.TestSeed
 import com.selfcustody21.miftah21.card.testReader
 import com.selfcustody21.miftah21.saved.FakeCipher
+import com.selfcustody21.miftah21.saved.StoreProblem
 import com.selfcustody21.miftah21.saved.StoreResult
 import com.selfcustody21.miftah21.saved.VaultFile
 import java.io.File
@@ -191,20 +192,132 @@ class VaultPaymentTest {
         assertNull(flow.savedVaults)
     }
 
+    /** Nobody knows which vault it is from before the saved ones were compared. */
     @Test
-    fun withoutChangeNothingIsAsked() {
+    fun alsoWithoutChangeTheSavedVaultsAreOpened() {
         save("Family" to family)
-        for (version in listOf(V12_5, V16)) {
+        for ((at, version) in listOf(V12_5, V16).withIndex()) {
             val card = FakeCard(version, seed = PublishedKeys.ABANDON_SEED)
             open(card)
             scan(all())
-            assertEquals(0, asked)
-            assertNull(review().vaultName)
+            answer()
+            assertEquals(at + 1, asked)
+            assertEquals("Family", review().vaultName)
             assertEquals(2, review().payment.threshold)
             assertTrue(review().payment.outputs.none { it.isClaimed || it.mayBeOwn })
             assertEquals(1, sign(card).signed.payment.signatures)
             assertEquals("Each key once in a tap", card.pathsRead.distinct(), card.pathsRead)
         }
+    }
+
+    @Test
+    fun withoutChangeAndWithoutSavedVaultsNothingIsAsked() {
+        open()
+        scan(all())
+        assertEquals(0, asked)
+        assertNull(review().vaultName)
+        assertEquals(1, sign().signed.payment.signatures)
+        // Another vault is saved, and it does not fit.
+        save("Other" to vault(dora, emil))
+        open()
+        scan(all())
+        answer()
+        assertNull(review().vaultName)
+        assertEquals(1, sign().signed.payment.signatures)
+    }
+
+    /** While the saved vaults are locked, no way leads around them. */
+    @Test
+    fun lockedVaultsMustBeOpenedFirst() {
+        save("Family" to family)
+        for (payment in listOf(payment(), all(), all(vault(anna, dora)))) {
+            fun assertStopped() {
+                at<SignStep.AskVault>()
+                assertTrue(flow.areVaultsLocked)
+                flow.continueWithoutVault()
+                at<SignStep.AskVault>()
+                assertNull(flow.work)
+            }
+            open()
+            asked = 0
+            scan(payment)
+            assertEquals("Asked at once", 1, asked)
+            answer(isUnlocked = false)
+            assertStopped()
+            // The button, and cancelled again.
+            flow.useSavedVault()
+            answer(isUnlocked = false)
+            assertStopped()
+            // A scanned vault is not enough: it must be compared first.
+            scanVault(family)
+            answer(isUnlocked = false)
+            flow.toggleKeysCompared()
+            flow.continueSigning()
+            assertFalse(at<SignStep.ShowVault>().canContinue)
+            flow.back()
+            assertStopped()
+            flow.scanVault()
+            flow.back()
+            assertStopped()
+            // A new scan asks again.
+            flow.back()
+            scan(payment)
+            answer(isUnlocked = false)
+            assertStopped()
+            again(payment)
+            answer(isUnlocked = false)
+            assertStopped()
+            // Also after the app was left.
+            flow.leave()
+            open()
+            scan(payment)
+            answer(isUnlocked = false)
+            assertStopped()
+            assertEquals(6, asked)
+        }
+        assertEquals(0, card.hashesSigned.size)
+    }
+
+    /** When Android cannot open the file any more, the user can delete it and go on. */
+    @Test
+    fun vaultsThatCannotBeOpenedCanBeDeleted() {
+        val broken = mapOf<StoreProblem, () -> Unit>(
+            StoreProblem.NO_SCREEN_LOCK to { cipher.hasScreenLock = false },
+            StoreProblem.KEY_LOST to { cipher.key = null },
+            StoreProblem.CHANGED to { file.writeBytes(ByteArray(50)) },
+            StoreProblem.FAILED to {
+                file.delete()
+                file.mkdir()
+            },
+        )
+        for ((problem, breakIt) in broken) for (payment in listOf(payment(), all())) {
+            cipher.hasScreenLock = true
+            save("Family" to family)
+            breakIt()
+            open()
+            scan(payment)
+            if (problem != StoreProblem.NO_SCREEN_LOCK) answer()
+            val failed = at<VaultsFailed>()
+            assertEquals(problem, failed.problem)
+            assertTrue("$problem", failed.problem.mayDeleteAll(flow.hasSavedVaults, flow.areVaultsLocked))
+            // Back does not open a way around it.
+            flow.back()
+            flow.continueWithoutVault()
+            at<SignStep.AskVault>()
+            flow.useSavedVault()
+            if (problem != StoreProblem.NO_SCREEN_LOCK) answer()
+            at<VaultsFailed>()
+            flow.deleteVault()
+            flow.confirmDeleteVault()
+            at<SignStep.AskVault>()
+            assertFalse(flow.hasSavedVaults || flow.areVaultsLocked)
+            flow.continueWithoutVault()
+            assertNull(review().vaultName)
+        }
+        // Not when it can work the next time, and not when only the saving did not work.
+        assertFalse(StoreProblem.NOT_UNLOCKED.mayDeleteAll(hasSaved = true, areLocked = true))
+        assertFalse(StoreProblem.FAILED.mayDeleteAll(hasSaved = true, areLocked = false))
+        assertFalse(StoreProblem.NO_SCREEN_LOCK.mayDeleteAll(hasSaved = false, areLocked = false))
     }
 
     @Test
@@ -251,11 +364,7 @@ class VaultPaymentTest {
         open()
         scan(payment())
         answer(isUnlocked = false)
-        flow.continueWithoutVault()
-        assertTrue(review().payment.outputs[1].isClaimed)
-        flow.stopSigning()
-        flow.open(CardAction.SIGN)
-        scan(payment())
+        again(payment())
         answer()
         assertEquals("Family", review().vaultName)
     }
@@ -273,13 +382,10 @@ class VaultPaymentTest {
         )
         open()
         for ((what, vault) in changed) {
-            // Also without change: the vaults are open, so the difference is seen.
+            // Also without change.
             for (payment in listOf(payment(vault), all(vault))) {
                 again(payment)
-                if (flow.savedVaults == null) {
-                    if (flow.work == null) continue
-                    answer()
-                }
+                if (flow.savedVaults == null) answer()
                 assertEquals(what, PaymentProblem.CHANGED_VAULT, at<SignStep.Scan>().problem)
                 // Only with exactly the same keys it may be a second vault of the same signers.
                 assertEquals(what, what == "another rule" || what == "another type", at<SignStep.Scan>().mayBeOtherVault)

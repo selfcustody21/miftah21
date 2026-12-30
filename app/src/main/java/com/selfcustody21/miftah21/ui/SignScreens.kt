@@ -154,7 +154,7 @@ fun AskVaultScreen(
         } else {
             MainButton(stringResource(R.string.sign_vault_scan), onScan)
         }
-        if (step.canGoWithout) {
+        if (step.canGoWithout && !isLocked) {
             PillButton(stringResource(R.string.sign_vault_without), onWithout, Modifier.fillMaxWidth())
             Text(stringResource(R.string.sign_vault_without_info), style = MiftahText.Small)
         }

@@ -396,6 +396,7 @@
     <string name="saved_not_unlocked">Android did not accept this unlock for the saved vaults. Try again with your fingerprint, or with the PIN, pattern or password of your phone.</string>
     <string name="saved_key_lost">The saved vaults cannot be opened any more. This happens when the screen lock of the phone was removed. Delete them and scan your vault again. Your bitcoin is not affected.</string>
     <string name="saved_changed">The saved vaults were changed or damaged, not by Miftah21. Do not trust them. Miftah21 does not use them. Delete them and scan your vault again from your own backup.</string>
+    <string name="saved_failed_open">The phone could not open the saved vaults. Nothing was changed. Try again. If it never works again, delete them here and scan them again.</string>
     <string name="saved_failed">The phone could not open or save the vaults. Nothing was changed. Try again.</string>
     <string name="vault_not_found_info">It can still be from this vault, with a higher number.</string>
     <string name="key_hardened">Hardened mark</string>
@@ -670,7 +671,7 @@
     <string name="sign_false_signature">The card gave a false signature. Miftah21 threw everything away. The card may be broken or fake. Do not use it for new payments until you know why.</string>
     <string name="sign_vault">Payment from a vault</string>
     <string name="sign_vault_info">No saved vault fits this payment. Scan your vault, so Miftah21 can prove what comes back to you.</string>
-    <string name="sign_vault_locked">Your saved vaults are still locked. Open them or scan your vault, so Miftah21 can prove what comes back to you.</string>
+    <string name="sign_vault_locked">Your saved vaults are still locked. Open them first, so Miftah21 can compare this payment with them. Until then it cannot be signed.</string>
     <string name="sign_vault_scan">Scan vault (recommended)</string>
     <string name="sign_vault_without">Continue without it</string>
     <string name="sign_vault_without_info">Then Miftah21 shows all money as money that leaves you, also your change.</string>

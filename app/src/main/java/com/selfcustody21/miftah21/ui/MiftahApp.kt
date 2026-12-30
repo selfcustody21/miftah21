@@ -145,7 +145,7 @@ private fun CurrentScreen(
         is SavedStep.One -> SavedVaultScreen(step.saved, flow::renameVault, flow::deleteVault, flow::back)
         is SavedStep.Rename -> VaultNameScreen(flow.vaultName, step.isTaken, flow::back, flow::continueVaultName)
         is SavedStep.Delete -> DeleteVaultScreen(step, flow::confirmDeleteVault, flow::back)
-        is VaultsFailed -> VaultsFailedScreen(step.problem, flow.hasSavedVaults, flow::deleteVault, flow::back)
+        is VaultsFailed -> VaultsFailedScreen(step.problem, flow.hasSavedVaults, flow.areVaultsLocked, flow::deleteVault, flow::back)
         is DeleteAllVaults -> DeleteAllVaultsScreen(flow::confirmDeleteVault, flow::back)
         is AddressStep.ScanVault -> ScanScreen(
             VaultScan, step.problem?.let { ScanProblem(it.message(), it.isDanger) }, camera, scan, flow::back, flow::scanVault,

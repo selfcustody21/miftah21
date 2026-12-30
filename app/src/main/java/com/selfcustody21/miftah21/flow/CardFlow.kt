@@ -738,9 +738,10 @@ class CardFlow(
             if (!value.canGoWithout) refusals.putIfAbsent(value.psbt.id, value.problem)
             if (value.psbt.id in refusals) return value.copy(problem = value.problem ?: refusals[value.psbt.id], canGoWithout = false)
         }
-        // A payment without marked change does not ask for a vault first.
-        if (value is SignStep.Check && value.wallet.isUnknown && value.psbt.id in refusals) {
-            return SignStep.AskVault(value.card, value.identity, value.psbt, refusals[value.psbt.id], canGoWithout = false)
+        // Nothing is signed without the vault while a saved one could still tell that something is wrong.
+        if (value is SignStep.Check && value.wallet.isUnknown && (areVaultsLocked || value.psbt.id in refusals)) {
+            val canGoWithout = value.psbt.id !in refusals
+            return SignStep.AskVault(value.card, value.identity, value.psbt, refusals[value.psbt.id], canGoWithout)
         }
         return value
     }
@@ -1861,8 +1862,9 @@ class CardFlow(
             is WalletClaim.Problem -> SignStep.Scan(card, identity, claim.problem)
             WalletClaim.Multisig -> when {
                 savedVaults?.isNotEmpty() == true -> SignStep.FindVault(card, identity, psbt)
-                VaultSearch.hasChange(psbt) -> SignStep.AskVault(card, identity, psbt)
-                // Nothing comes back, so there is nothing that only the vault could prove.
+                // Locked: they are opened first, for every payment.
+                areVaultsLocked || VaultSearch.hasChange(psbt) -> SignStep.AskVault(card, identity, psbt)
+                // Nothing comes back, and nothing is saved that could be compared.
                 else -> SignStep.Check(card, identity, psbt, SigningWallet.NO_VAULT)
             }
             is WalletClaim.Single -> {
@@ -1905,10 +1907,10 @@ class CardFlow(
         }
     }
 
-    /** The user knows that change is then shown as money that leaves. */
+    /** The user knows that change is then shown as money that leaves. Never while the saved vaults are locked. */
     fun continueWithoutVault() = onButton {
         val current = step
-        if (current is SignStep.AskVault && current.canGoWithout) {
+        if (current is SignStep.AskVault && current.canGoWithout && !areVaultsLocked) {
             step = SignStep.Check(current.card, current.identity, current.psbt, SigningWallet.NO_VAULT)
             startWork(step)
         }
