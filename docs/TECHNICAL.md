@@ -197,8 +197,8 @@ The QR code and the text are always the same:
 A **custom path** can have at most 8 steps: every address needs 2 more, and the card allows 10. Miftah21 finds single wallets only at the
 standard paths. So it cannot verify addresses or sign payments of a single wallet with another path, and says so on the page.
 
-Taproot is not available yet. Applets below v0.14 cannot sign Taproot. For newer ones, Miftah21 keeps it
-off until the card and the wallet apps work together.
+Taproot is not available yet. Applets below v0.14 cannot sign Taproot. It is planned for a later version, for
+cards with applet 0.16-0.1 or newer. Until then, Miftah21 keeps it off for every card.
 
 The key is forgotten when you leave the screen or when the app goes to the background.
 

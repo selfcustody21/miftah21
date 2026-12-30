@@ -63,6 +63,9 @@ Anyone who has the public key can see your balance and history. Share it only wi
 4. Tap **Show public key (xpub)**.
 5. Scan the QR code with your wallet app, and compare the master fingerprint there.
 
+In your wallet app, choose the same address type as in Miftah21. Do not choose Taproot. Miftah21 cannot sign for it yet. Taproot is
+planned for a later version, for cards with applet 0.16-0.1 or newer.
+
 **Custom path** is for experts, with at most 8 steps. Miftah21 cannot verify addresses or sign payments of a **single wallet** with a path of
 its own. Use it only for a vault, or with another signing app.
 
