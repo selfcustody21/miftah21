@@ -6,7 +6,10 @@ package com.selfcustody21.miftah21
 import android.app.Instrumentation
 import android.app.KeyguardManager
 import android.content.Intent
+import android.graphics.Rect
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.view.accessibility.AccessibilityNodeInfo
 import com.selfcustody21.miftah21.bitcoin.BitcoinAddress
 import com.selfcustody21.miftah21.bitcoin.Vault
 import com.selfcustody21.miftah21.camera.QrFound
@@ -173,6 +176,7 @@ class SavedVaultsOnEmulator(private val test: Instrumentation, private val say: 
         waitFor("Android's question", 10_000) { shell("dumpsys window").contains(Regex("mCurrentFocus=.*com.android.settings|mCurrentFocus=.*Biometric")) }
         Thread.sleep(2_000)
         if (isRight) {
+            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.O) touchField()
             shell("input text $LOCK")
             shell("input keyevent 66")
             // Android's question sometimes loses what is typed too early. Then it is typed once more.
@@ -191,6 +195,18 @@ class SavedVaultsOnEmulator(private val test: Instrumentation, private val say: 
         }
         waitFor("the answer", 10_000) { flow.work == null }
         waitFor("Miftah21 again", 10_000) { shell("dumpsys window").contains(Regex("mCurrentFocus=.*NfcTestActivity")) }
+    }
+
+    /** On Android 8.0 "Cancel" has the focus on this page, so Enter would press it. A user touches the field first. */
+    private fun touchField() {
+        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
+            node == null || node.className == "android.widget.EditText" -> node
+            else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it)) }
+        }
+        val field = checkNotNull(find(test.uiAutomation.rootInActiveWindow)) { "no field" }
+        val place = Rect().also(field::getBoundsInScreen)
+        shell("input tap ${place.centerX()} ${place.centerY()}")
+        Thread.sleep(500)
     }
 
     private fun sendPin(card: FakeCard) {
