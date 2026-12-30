@@ -4,8 +4,6 @@
 package com.selfcustody21.miftah21.card
 
 import com.selfcustody21.miftah21.bitcoin.PathStep
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.math.BigInteger
 import java.security.MessageDigest

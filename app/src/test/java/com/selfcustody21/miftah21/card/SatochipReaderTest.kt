@@ -5,7 +5,6 @@ package com.selfcustody21.miftah21.card
 
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V12
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V15
-import com.selfcustody21.miftah21.card.FakeCard.Companion.V12_5
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V16
 import com.selfcustody21.miftah21.card.FakeCard.Companion.VERSIONS
 import com.selfcustody21.miftah21.card.FakeCard.Companion.WITH_CERTIFICATE

@@ -9,7 +9,6 @@ import com.selfcustody21.miftah21.card.FakeCard.Companion.V15
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V16
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
