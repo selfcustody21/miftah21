@@ -751,6 +751,7 @@
     <string name="sign_fee_later">Fee can be raised later</string>
     <string name="sign_yes">Yes</string>
     <string name="sign_not">No</string>
+    <string name="sign_may_be_mixed">Miftah21 cannot prove that all inputs are from the same vault. Scan the vault to be sure.</string>
     <string name="sign_unproven">Miftah21 cannot check the amounts of these inputs, so the real fee could be much higher. If your wallet app asks you to sign this payment again, stop.</string>
     <string name="sign_unproven_confirm">I understand that the real fee could be much higher.</string>
     <string name="sign_must_wait">The money in this payment must first be old enough. Your wallet app knows when it can be sent.</string>

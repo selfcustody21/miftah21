@@ -509,6 +509,7 @@ private fun Cautions(payment: Payment) {
     if (payment.mustWait) Notice(stringResource(R.string.sign_must_wait))
     // Many wallet apps leave out the earlier payments, but then a false amount would hide a high fee.
     if (payment.hasUnprovenAmounts) Notice(stringResource(R.string.sign_unproven))
+    if (payment.mayBeMixed) Notice(stringResource(R.string.sign_may_be_mixed))
     if (payment.outputs.any { it.use == OutputUse.DATA }) Text(stringResource(R.string.sign_data_line), style = MiftahText.Small)
 }
 

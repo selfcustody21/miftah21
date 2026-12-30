@@ -29,11 +29,7 @@ object PaymentCheck {
             val input = psbt.transaction.inputs[at]
             if (wallet.isUnknown) unknownInput(input, fields, card) else input(input, fields, wallet)
         }
-        // Without the vault, this is all that says that every input is from the same one.
-        fun form(input: PaymentInput) = with(input.script) {
-            listOf(threshold, keys.size, redeem == null, witness == null, input.ownKeys.map { it.account })
-        }
-        if (inputs.distinctBy(::form).size > 1) throw Refused(PaymentProblem.OTHER_WALLET)
+        if (wallet.isUnknown) checkSameVault(psbt, inputs)
         checkSignatures(psbt, inputs)
         val outputs = psbt.outputs.mapIndexed { at, fields ->
             output(psbt.transaction.outputs[at], fields, wallet, card)
@@ -43,6 +39,25 @@ object PaymentCheck {
         PaymentResult.Valid(Payment(psbt, wallet, inputs, outputs))
     } catch (refused: Refused) {
         PaymentResult.Invalid(refused.problem)
+    }
+
+    /**
+     * Without the vault, this is all that says that every input is from the same one: the same rule and type, and the same
+     * names for all keys. It finds a mix, but it proves nothing, because the wallet app writes the names.
+     */
+    private fun checkSameVault(psbt: Psbt, inputs: List<PaymentInput>) {
+        val forms = inputs.mapIndexed { at, input ->
+            val claims = psbt.inputs[at].claims(InputField.KEY)
+            val names = input.script.keys.map { key ->
+                // Null when the payment says nothing about a key. Then it must be so in every input.
+                claims.find { it.key.contentEquals(key) }?.let { it.fingerprint + it.path.dropLast(2) }
+            }
+            with(input.script) { listOf(threshold, redeem == null, witness == null, names.sortedBy { it.orEmpty() }) }
+        }
+        // One place of one vault has only one script.
+        val scripts = inputs.flatMap { input -> input.ownKeys.map { (it.account to it.place) to input.script.output.toList() } }
+        val isMixed = forms.distinct().size > 1 || scripts.groupBy({ it.first }, { it.second }).values.any { it.distinct().size > 1 }
+        if (isMixed) throw Refused(PaymentProblem.OTHER_WALLET)
     }
 
     /** What is wrong with an input, whatever wallet it is from. */

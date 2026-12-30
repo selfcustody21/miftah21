@@ -73,8 +73,6 @@ data class PaymentFacts(
  */
 class Approval private constructor(
     val payment: Payment,
-    /** Null when the vault is not known. Then the card proves each key of [toSign] itself. */
-    val signer: KeyOrigin?,
     val toSign: List<ToSign>,
     private val approved: ByteArray,
     private val facts: PaymentFacts,
@@ -108,6 +106,15 @@ class Approval private constructor(
         if (read.any { !it.bytes.contentEquals(signed) }) return null
         return SignedPayment(checked, codes, facts.sameIn(PaymentFacts.of(checked)))
     }
+
+    /**
+     * All keys of the wallet that are said to be from this card, not only the one that signs. The card must have every one of
+     * them before it gets anything to sign. Empty when the vault is not known: see [claimedKeys].
+     */
+    val ownOrigins = payment.wallet.origins.filter { it.fingerprint.equals(fingerprint, ignoreCase = true) }
+
+    /** The same without the vault, from all inputs: the keys that the payment says are from this card, by their account. */
+    internal val claimedKeys: Map<KeyPath, List<OwnKey>> = payment.inputs.flatMap { it.ownKeys }.groupBy { it.account }
 
     /** The key that this approval signs with. */
     fun isSigner(signer: Signer): Boolean =
@@ -163,7 +170,7 @@ class Approval private constructor(
                 val toSign = missing(payment, { it.script.keys[at] }, { origin.path })
                 if (toSign.isEmpty()) continue
                 if (isTooLarge(approved, toSign)) return invalid(PaymentProblem.TOO_LARGE)
-                return ApprovalResult.Valid(Approval(payment, origin, toSign, approved, facts, fingerprint))
+                return ApprovalResult.Valid(Approval(payment, toSign, approved, facts, fingerprint))
             }
             return invalid(PaymentProblem.ALREADY_SIGNED)
         }
@@ -173,7 +180,7 @@ class Approval private constructor(
                 val toSign = missing(payment, { it.ownKeys[at].key }, { it.ownKeys[at].account }, { it.ownKeys[at].place })
                 if (toSign.isEmpty()) continue
                 if (isTooLarge(approved, toSign)) return invalid(PaymentProblem.TOO_LARGE)
-                return ApprovalResult.Valid(Approval(payment, null, toSign, approved, facts, fingerprint))
+                return ApprovalResult.Valid(Approval(payment, toSign, approved, facts, fingerprint))
             }
             return invalid(PaymentProblem.ALREADY_SIGNED)
         }

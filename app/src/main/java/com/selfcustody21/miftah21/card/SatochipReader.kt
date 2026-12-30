@@ -703,8 +703,8 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
     /**
      * Sends [pin] with the same rules as [enterPin], then lets the card sign what the user approved.
      *
-     * The card must first prove that it has the wallet's key, or without the vault, the key of each input. Only then it gets the first hash. Every signature is checked
-     * at once, and the first false one stops everything. [onStart] is called before the first hash leaves the phone,
+     * The card must first prove every key that the wallet, or without the vault the payment, says is from this card. Only
+     * then it gets the first hash. Every signature is checked at once, and the first false one stops everything. [onStart] is called before the first hash leaves the phone,
      * [onSigned] after every signature. A lost card is never asked again by itself: signing changes nothing on it.
      */
     fun sign(
@@ -721,20 +721,19 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         fun stop(reason: SignStop) = PinResult.NotSigned(reason, now.pinTriesLeft)
         if (now.has2FA) return@withPin stop(SignStop.TWO_FACTOR)
         if (!now.hasSeed) return@withPin stop(SignStop.OTHER_KEY)
-        val signer = approval.signer
-        if (signer != null) {
-            val own = session.readWalletKey(signer.path, isForExport = false)
-            val isRightKey = signer.isSame(own)
-            own.clear()
-            if (!isRightKey) return@withPin stop(SignStop.OTHER_KEY)
-        } else if (!session.hasKey(approval.toSign[0])) {
-            return@withPin stop(SignStop.OTHER_KEY)
+        fun has(path: KeyPath, isRight: (WalletKey) -> Boolean): Boolean {
+            val own = session.readWalletKey(path, isForExport = false)
+            return isRight(own).also { own.clear() }
         }
+        val areRight = approval.ownOrigins.all { origin -> has(origin.path, origin::isSame) } &&
+            approval.claimedKeys.all { (account, keys) ->
+                has(account) { own -> own.node?.let { node -> keys.all { it.isBelow(node) } } == true }
+            }
+        if (!areRight) return@withPin stop(SignStop.OTHER_KEY)
         onStart()
         // Inputs with the same key come together, so the card makes each key only once.
         val signatures = arrayOfNulls<ByteArray>(approval.toSign.size)
         approval.toSign.withIndex().groupBy { it.value.path }.values.flatten().forEachIndexed { done, (at, one) ->
-            if (signer == null && !session.hasKey(one)) return@withPin stop(SignStop.OTHER_KEY)
             signatures[at] = session.sign(one) ?: return@withPin stop(SignStop.FALSE_SIGNATURE)
             onSigned(done + 1)
         }

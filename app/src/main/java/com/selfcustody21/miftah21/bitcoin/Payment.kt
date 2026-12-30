@@ -35,7 +35,11 @@ class PaymentInput internal constructor(
 /** One key that can sign. [fingerprint] and [path] are null when an unknown vault says nothing about this key. */
 class Signer internal constructor(val fingerprint: String?, val path: KeyPath?, val hasSigned: Boolean)
 
-internal class OwnKey(val account: KeyPath, val place: AddressPlace, val key: ByteArray)
+internal class OwnKey(val account: KeyPath, val place: AddressPlace, val key: ByteArray) {
+    /** [node]: the card's key at [account]. */
+    fun isBelow(node: PublicNode) =
+        node.child(if (place.isChange) 1 else 0)?.child(place.number)?.publicKey?.contentEquals(key) == true
+}
 
 class PaymentOutput internal constructor(
     val amount: Long,
@@ -182,6 +186,12 @@ class Payment internal constructor(
      */
     val hasUnprovenAmounts get() = inputs.size > 1 && inputs.any { !it.isProven }
 
+    /**
+     * Without the vault, only the names in the payment say that all inputs are from the same one. The wallet app writes these
+     * names, so they are no proof.
+     */
+    val mayBeMixed get() = wallet.isUnknown && inputs.size > 1
+
     /** How many signatures every input has. */
     val signatures get() = inputs.minOf { it.signedBy.size }
     val threshold get() = inputs[0].script.threshold
@@ -201,11 +211,11 @@ class Payment internal constructor(
                     Signer(claim?.fingerprint, path, input.hasFrom(key))
                 }
             }
-            return all[0].map { first ->
-                val everywhere = all.drop(1).all { input ->
-                    input.any { it.hasSigned && it.fingerprint == first.fingerprint && it.path == first.path }
-                }
-                Signer(first.fingerprint, first.path, first.hasSigned && everywhere)
+            // Only what every input has. [PaymentCheck] refuses a mix before.
+            return all[0].groupBy { it.fingerprint to it.path }.keys.flatMap { name ->
+                val same = all.map { input -> input.filter { it.fingerprint to it.path == name } }
+                val signed = same.minOf { signers -> signers.count { it.hasSigned } }
+                List(same.minOf { it.size }) { Signer(name.first, name.second, hasSigned = it < signed) }
             }
         }
 

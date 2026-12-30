@@ -407,12 +407,6 @@ internal class CardSession(private val transport: CardTransport, private val wat
             ?: throw CardFailure(CardError.BAD_REPLY)
     }
 
-    /** True when the card has the key that [one] needs. The key stays the last one, so it is not made again for signing. */
-    fun hasKey(one: ToSign): Boolean {
-        val path = one.path.toString()
-        return one.isKey((keys[path] ?: makeKey(path)).key)
-    }
-
     /**
      * Lets the card sign one hash with the key at its path. Needs the PIN. Null when the card has another key there,
      * or gives a false signature. Nothing on the card changes.

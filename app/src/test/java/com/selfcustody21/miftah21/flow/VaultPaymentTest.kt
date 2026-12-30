@@ -10,8 +10,11 @@ import com.selfcustody21.miftah21.bitcoin.Multisig
 import com.selfcustody21.miftah21.bitcoin.OutputScript
 import com.selfcustody21.miftah21.bitcoin.OutputUse
 import com.selfcustody21.miftah21.bitcoin.PathStep
+import com.selfcustody21.miftah21.bitcoin.Payment
+import com.selfcustody21.miftah21.bitcoin.PaymentCheck
 import com.selfcustody21.miftah21.bitcoin.PaymentMaker
 import com.selfcustody21.miftah21.bitcoin.PaymentProblem
+import com.selfcustody21.miftah21.bitcoin.PaymentResult
 import com.selfcustody21.miftah21.bitcoin.Psbt
 import com.selfcustody21.miftah21.bitcoin.PsbtField
 import com.selfcustody21.miftah21.bitcoin.PsbtFields
@@ -724,20 +727,128 @@ class VaultPaymentTest {
             val other = FakeCard(version, seed = PublishedKeys.ABANDON_SEED)
             open(other)
             // Somebody else's vault, with the name of this card on the first key.
-            val psbt = all(vault(ben, carl)).let { psbt ->
-                psbt.withInputs(psbt.inputs.map { input ->
-                    PsbtFields(input.all.map { field ->
-                        val isBen = field.type == InputField.KEY && field.value.take(4) == PublishedKeys.hex(ben.fingerprint).toList()
-                        if (isBen) PsbtField(field.key, PublishedKeys.hex(anna.fingerprint) + field.value.drop(4)) else field
-                    })
-                })
-            }
-            scan(psbt)
-                flow.continueSigning()
+            scan(named(all(vault(ben, carl)), ben, anna))
+            flow.continueSigning()
             sendPin()
             tap(other)
             assertEquals(SignStop.OTHER_KEY, at<SignStep.Refused>().reason)
             assertEquals(0, other.hashesSigned.size)
+        }
+    }
+
+    /** [from] says that it is [to]: only the name, never the key. */
+    private fun named(psbt: Psbt, from: TestSeed, to: TestSeed) = psbt.withInputs(psbt.inputs.map { input ->
+        PsbtFields(input.all.map { field ->
+            val isFrom = field.type == InputField.KEY && field.value.take(4) == PublishedKeys.hex(from.fingerprint).toList()
+            if (isFrom) PsbtField(field.key, PublishedKeys.hex(to.fingerprint) + field.value.drop(4)) else field
+        })
+    })
+
+    /** Two inputs, from [first] and [second], at these places. */
+    private fun mixed(first: Vault, second: Vault, at: Int = 0, secondAt: Int = 1): Psbt {
+        // The older payments pay to the scripts of one vault, so in a mix they would not fit.
+        val isProven = first === second
+        val (one, other) = listOf(first, second).map { vault ->
+            maker(vault).input(at, 50_000) { hasPreviousPayment = isProven }.input(secondAt, 50_000) { hasPreviousPayment = isProven }
+                .pay(friend, 99_000).psbt()
+        }
+        return one.withInputs(listOf(one.inputs[0], other.inputs[1]))
+    }
+
+    /** The same type, the same rule and the same account of the card. Only the other keys are from another vault. */
+    @Test
+    fun inputsFromTwoVaultsAreRefused() {
+        val otherKey = vault(anna, ben, dora)
+        val otherPath = listOf(anna.account("m/48'/0'/0'/2'"), ben.account("m/48'/0'/0'/2'"), carl.account("m/48'/0'/7'/2'"))
+            .joinToString(",") { "$it/<0;1>/*" }.let { (Vault.parse("wsh(sortedmulti(2,$it))") as VaultResult.Valid).vault }
+        val right = mixed(family, family)
+        fun without(at: Int) = right.withInputs(right.inputs.mapIndexed { number, input ->
+            // The name of one key is missing in one input.
+            if (number != at) input else PsbtFields(input.all.filterNot {
+                it.type == InputField.KEY && it.value.take(4) == PublishedKeys.hex(carl.fingerprint).toList()
+            })
+        })
+        open()
+        scan(right)
+        review()
+        for ((what, psbt) in mapOf(
+            "another key" to mixed(family, otherKey), "the other order" to mixed(otherKey, family),
+            "another path" to mixed(family, otherPath), "a name is missing" to without(0), "or here" to without(1),
+            // The names are the same, but one place has only one script.
+            "the same place" to named(mixed(family, otherKey, at = 3, secondAt = 3), dora, carl),
+        )) {
+            again(psbt)
+            assertEquals(what, PaymentProblem.OTHER_WALLET, at<SignStep.Scan>().problem)
+        }
+        // The very same address twice is normal.
+        again(mixed(family, family, at = 3, secondAt = 3))
+        review()
+    }
+
+    /** With other names everything looks the same. This cannot be found without the vault, so the user is told. */
+    @Test
+    fun namesAreNoProof() {
+        open()
+        scan(mixed(family, family))
+        assertTrue(review().payment.mayBeMixed)
+        val done = sign()
+        assertTrue(done.signed.payment.mayBeMixed)
+        assertEquals(listOf(anna.fingerprint), done.signed.payment.signers.filter { it.hasSigned }.map { it.fingerprint })
+        again(all())
+        assertFalse("One input is only from one vault", review().payment.mayBeMixed)
+        // With the vault it is proven.
+        save("Family" to family)
+        open()
+        scan(mixed(family, family))
+        answer()
+        assertFalse(review().payment.mayBeMixed)
+    }
+
+    /** Only what is the same in every input is shown as a signer. */
+    @Test
+    fun signersAreTheSameInEveryInput() {
+        val two = mixed(family, family)
+        open()
+        scan(two)
+        assertEquals(
+            setOf(anna, ben, carl).map { it.fingerprint }.toSet(), review().payment.signers.map { it.fingerprint }.toSet(),
+        )
+        // Inputs that the check would never let through.
+        val (one, other) = listOf(family, vault(anna, ben, dora)).map { vault ->
+            val psbt = maker(vault).input(0, 50_000).pay(friend, 49_000).psbt()
+            (PaymentCheck.check(psbt, SigningWallet.NO_VAULT, anna.fingerprint) as PaymentResult.Valid).payment
+        }
+        val psbt = two.withInputs(listOf(one.psbt.inputs[0], other.psbt.inputs[0]))
+        val both = Payment(psbt, SigningWallet.NO_VAULT, one.inputs + other.inputs, one.outputs)
+        assertEquals(setOf(anna.fingerprint, ben.fingerprint), both.signers.map { it.fingerprint }.toSet())
+    }
+
+    /** The payment or the vault says that two keys are from this card, and one of them is not. */
+    @Test
+    fun everyKeyOfTheCardIsProven() {
+        val keys = listOf(anna.account("m/48'/0'/0'/2'"), ben.account("m/48'/0'/1'/2'"), carl.account("m/48'/0'/0'/2'"))
+        fun vault(keys: List<String>) =
+            (Vault.parse("wsh(sortedmulti(2,${keys.joinToString(",") { "$it/<0;1>/*" }}))") as VaultResult.Valid).vault
+        val real = vault(listOf(keys[0], anna.account("m/48'/0'/1'/2'"), keys[2]))
+        val swapped = vault(listOf(keys[0], keys[1].replace(ben.fingerprint, anna.fingerprint), keys[2]))
+        for (isSaved in listOf(false, true)) for (version in listOf(V12_5, V16)) for ((vault, isRight) in listOf(real to true, swapped to false)) {
+            file.delete()
+            if (isSaved) save("Mine" to vault)
+            val card = FakeCard(version, seed = PublishedKeys.ABANDON_SEED)
+            open(card)
+            scan(mixed(vault, vault))
+            if (isSaved) answer()
+            assertEquals(isSaved, review().vaultName != null)
+            flow.continueSigning()
+            sendPin()
+            tap(card)
+            if (isRight) {
+                assertEquals(1, at<SignStep.Done>().signed.payment.signatures)
+                assertEquals("Each key once in a tap", card.pathsRead.distinct(), card.pathsRead)
+            } else {
+                assertEquals(SignStop.OTHER_KEY, at<SignStep.Refused>().reason)
+                assertEquals("Before the first signature", 0, card.hashesSigned.size)
+            }
         }
     }
 
