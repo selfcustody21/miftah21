@@ -44,7 +44,7 @@ Android tells Miftah21 with each touch if something covers the page, but not wha
   secret, no address and no payment. The public keys of a vault and their tick are on the page before. A test checks this.
 - **What stays open:** ignoring touches does not remove the window. It can still hide something or show you something false. Windows of
   apps with accessibility access give no signal, and they are not hidden from Android 12 on either. No app can change that.
-- Tested on emulators with Android 9 and 11. Android 8 and 10 were not tested.
+- Tested on emulators with Android 8.0, 8.1, 9 and 11. Android 10 was not tested.
 
 **Accessibility access.** Such an app can read the page, for example a screen reader for blind people, but also a harmful app.
 

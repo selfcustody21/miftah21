@@ -56,27 +56,27 @@ class CoveredOnEmulator(private val test: Instrumentation, private val say: (Str
         }
     }
 
+    /** The button is in the middle of the page: on Android 8 the volume bar is at the top, over the buttons there. */
     private fun strictPage() {
         press(flow::leave)
-        val settings = context.getString(R.string.settings_title)
-        waitFor("the opening screen") { find(settings) != null }
-        val button = middle(settings)
+        press(flow::openSettings)
+        val button = middle(context.getString(R.string.about_title))
         cover()
         touch(button)
-        if (!isGuarded) return expect("a touch next to the volume bar works", flow.step is Step.Settings)
-        expect("a touch next to the volume bar is ignored", flow.step is Step.FirstTap)
+        if (!isGuarded) return expect("a touch next to the volume bar works", flow.step is Step.About)
+        expect("a touch next to the volume bar is ignored", flow.step is Step.Settings)
         expect("the page says why", isShown(covered))
         uncover()
         expect("the text waits for the next touch", isShown(covered))
         touch(button)
-        expect("the next touch works at once", flow.step is Step.Settings)
+        expect("the next touch works at once", flow.step is Step.About)
         expect("the text is gone", !isShown(covered))
         cover()
         touch(button)
-        expect("ignored again", flow.step is Step.Settings && isShown(covered))
+        expect("ignored again", flow.step is Step.About && isShown(covered))
         shell("input keyevent 4")
         Thread.sleep(500)
-        expect("Back works while the page is covered", flow.step is Step.FirstTap)
+        expect("Back works while the page is covered", flow.step is Step.Settings)
         uncover()
     }
 

@@ -52,7 +52,7 @@ class TouchGuard {
     }
 
     companion object {
-        /** [MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED]. The name is from Android 10, but Android 9 sends it too. */
+        /** [MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED]. The name is from Android 10, but Android 8 and 9 send it too. */
         const val PARTLY = 0x2
         const val STRICT = MotionEvent.FLAG_WINDOW_IS_OBSCURED or PARTLY
     }
