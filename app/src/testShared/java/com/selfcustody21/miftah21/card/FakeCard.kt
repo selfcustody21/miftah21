@@ -136,6 +136,10 @@ class FakeCard(
     /** Makes the card always answer this command with this status word. */
     var answerWith: (command: String) -> Int? = { null }
     var selectAnswer: Int? = null
+
+    /** A false card: it gives the key of another path, or another chain code. */
+    var changesPath: (List<Int>) -> List<Int> = { it }
+    var changesChain: (List<Int>, ByteArray) -> ByteArray = { _, chain -> chain }
     var saysNoSecureChannel = false
 
     /** Every hash that the card signed, in all taps. */
@@ -460,9 +464,9 @@ class FakeCard(
                 val path = data.toList().chunked(4) { it.fold(0) { sum, byte -> (sum shl 8) or (byte.toInt() and 0xFF) } }
                 if (path.size != command[2].toInt() || path.size > 10) throw Refused(0x9C0F)
                 pathsRead += path
-                val (key, chain) = derive(path)
+                val (key, chain) = derive(changesPath(path))
                 lastKey = key
-                val out = chain + withSize(publicKey(key).copyOfRange(1, 33))
+                val out = changesChain(path, chain) + withSize(publicKey(key).copyOfRange(1, 33))
                 val signed = out + withSize(sign(key, out))
                 signed + withSize(sign(authentikey, signed))
             }

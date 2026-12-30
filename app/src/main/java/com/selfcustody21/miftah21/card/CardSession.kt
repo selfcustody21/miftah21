@@ -383,6 +383,11 @@ internal class CardSession(private val transport: CardTransport, private val wat
         val key = answer[0]
         val chainCode = answer[1]
         if (key == null || key.size != 65 || chainCode == null || chainCode.size != 32) throw CardFailure(CardError.BAD_REPLY)
+        // Two places in one wallet never have the same key. A card that says so gives false keys.
+        val isRepeated = keys.any { (other, known) ->
+            other != path && (known.key.contentEquals(key) || known.chainCode.contentEquals(chainCode))
+        }
+        if (isRepeated) throw CardFailure(CardError.BAD_REPLY)
         lastPath = path
         CardKey(key, chainCode).also { keys[path] = it }
     }

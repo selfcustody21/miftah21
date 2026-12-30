@@ -90,6 +90,36 @@ class ExportWalletTest {
         assertEquals("[73c5da0a/86'/0'/0']" + PublishedKeys.BIP86_XPUB, taproot)
     }
 
+    /** Two places never have the same key or the same chain code. Every answer here is signed as it should be. */
+    @Test
+    fun oneKeyAtTwoPathsIsRefused() {
+        fun read(change: FakeCard.() -> Unit): Pair<CardError?, FakeCard> {
+            val card = card(FakeCard.V16).apply(change)
+            val session = CardSession(card.newTap())
+            session.select()
+            session.readStatus()
+            session.openSecureChannel()
+            assertEquals(PinReply.Ok, session.sendPin("1234".toByteArray()))
+            return try {
+                session.readWalletKey(WalletType.SINGLE_NATIVE_SEGWIT.path(0), isForExport = false)
+                session.readWalletKey(WalletType.SINGLE_NATIVE_SEGWIT.path(1), isForExport = false)
+                // The same path again is no second key.
+                session.readWalletKey(WalletType.SINGLE_NATIVE_SEGWIT.path(0), isForExport = false)
+                null to card
+            } catch (failure: CardFailure) {
+                failure.error to card
+            }
+        }
+        val first = WalletType.SINGLE_NATIVE_SEGWIT.path(0).steps.map { it.number or Int.MIN_VALUE }
+        assertEquals(null, read {}.first)
+        assertEquals("the same key and chain code", CardError.BAD_REPLY, read { changesPath = { if (it.isEmpty()) it else first } }.first)
+        assertEquals("the key of the root", CardError.BAD_REPLY, read {
+            changesPath = { emptyList() }
+            changesChain = { path, chain -> chain.copyOf().also { it[0] = path.size.toByte() } }
+        }.first)
+        assertEquals("the same chain code", CardError.BAD_REPLY, read { changesChain = { _, _ -> ByteArray(32) { 1 } } }.first)
+    }
+
     /** Everything after the 4 version bytes, without the checksum. */
     private fun keyData(key: String): ByteArray {
         val alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
