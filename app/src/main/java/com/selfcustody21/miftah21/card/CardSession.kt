@@ -265,10 +265,20 @@ internal class CardSession(private val transport: CardTransport, private val wat
         return all
     }
 
+    /** The caller wipes [secret]. This wipes the copies that the library asked for. */
+    private fun sendSecret(ins: Int, p1: Int, secret: ByteArray): APDUResponse {
+        val command = SecretCommand(CLA, ins, p1, 0, secret)
+        return try {
+            library.cardTransmit(command)
+        } finally {
+            command.wipe()
+        }
+    }
+
     private fun sendCode(ins: Int, data: ByteArray): PinReply {
         channel.allow(sends = 1, encryptedOnly = true)
         library.expectData = false
-        val reply = library.cardTransmit(APDUCommand(CLA, ins, 0, 0, data))
+        val reply = sendSecret(ins, 0, data)
         channel.error?.let { if (it == CardError.PIN_NEEDED) throw CardFailure(it) else return PinReply.Unknown }
         return when (val sw = reply.sw) {
             SW_OK -> PinReply.Ok
@@ -297,7 +307,7 @@ internal class CardSession(private val transport: CardTransport, private val wat
         return try {
             channel.allow(sends = 1, encryptedOnly = true)
             library.expectData = false
-            val reply = library.cardTransmit(APDUCommand(CLA, INS_SETUP, 0, 0, data))
+            val reply = sendSecret(INS_SETUP, 0, data)
             if (channel.error == null) reply.sw else null
         } finally {
             data.fill(0)
@@ -312,7 +322,7 @@ internal class CardSession(private val transport: CardTransport, private val wat
         channel.allow(sends = 1, encryptedOnly = true)
         library.expectData = false
         keys.clear()
-        library.cardTransmit(APDUCommand(CLA, INS_IMPORT_SEED, seed.size, 0, seed))
+        sendSecret(INS_IMPORT_SEED, seed.size, seed)
     }
 
     /**
@@ -324,7 +334,7 @@ internal class CardSession(private val transport: CardTransport, private val wat
         channel.allow(sends = 1, encryptedOnly = true)
         library.expectData = false
         keys.clear()
-        library.cardTransmit(APDUCommand(CLA, INS_REMOVE_SEED, pin.size, 0, pin))
+        sendSecret(INS_REMOVE_SEED, pin.size, pin)
     }
 
     /**
