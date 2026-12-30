@@ -65,13 +65,20 @@ class AnimatedVault {
             PartProblem.FINISHED, PartProblem.PAYMENT -> VaultProblem.PAYMENT
         }
 
-        private fun vault(type: String, data: ByteArray): VaultResult = try {
+        private fun vault(type: String, data: ByteArray): VaultResult = orNotSupported {
             if (type == BYTES) {
                 content(UR(type, data).toBytes(), hadChecksum = true)
             } else {
                 vault(UR(type, data).decodeFromRegistry() as CryptoOutput)
             }
+        }
+
+        /** The library can also stumble over a value that it took before, so every exception means the same. */
+        internal fun orNotSupported(read: () -> VaultResult): VaultResult = try {
+            read()
         } catch (_: UR.URException) {
+            VaultResult.Invalid(VaultProblem.NOT_SUPPORTED)
+        } catch (_: RuntimeException) {
             VaultResult.Invalid(VaultProblem.NOT_SUPPORTED)
         }
 

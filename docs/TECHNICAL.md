@@ -371,6 +371,8 @@ screen shows how many parts are read. Then the result goes through the same stri
 - BBQr and text in parts have no checksum. So Miftah21 wants to see every part twice, and both must be the same.
 - Packed data (BBQr) stops at the limit, so a small code cannot fill the memory.
 - All parts are forgotten when the camera closes.
+- If a reader or a library fails on what is in a code, Miftah21 says that the code cannot be used. The tests try thousands of
+  damaged and random codes of every kind: vaults, payments, addresses, seeds and plain texts.
 - A code with a private key or a seed is refused.
 - If a dense code is not clear after some seconds, Miftah21 gives a hint.
 

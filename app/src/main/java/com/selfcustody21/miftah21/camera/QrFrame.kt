@@ -13,16 +13,19 @@ import com.google.zxing.ResultMetadataType
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.multi.qrcode.QRCodeMultiReader
 import com.google.zxing.qrcode.QRCodeReader
+import com.selfcustody21.miftah21.bitcoin.AddressProblem
 import com.selfcustody21.miftah21.bitcoin.AddressResult
 import com.selfcustody21.miftah21.bitcoin.AnimatedPsbt
 import com.selfcustody21.miftah21.bitcoin.AnimatedVault
 import com.selfcustody21.miftah21.bitcoin.BitcoinAddress
+import com.selfcustody21.miftah21.bitcoin.PaymentProblem
 import com.selfcustody21.miftah21.bitcoin.PsbtResult
 import com.selfcustody21.miftah21.bitcoin.PsbtScan
 import com.selfcustody21.miftah21.bitcoin.QrType
 import com.selfcustody21.miftah21.bitcoin.SeedQr
-import com.selfcustody21.miftah21.bitcoin.VaultScan
+import com.selfcustody21.miftah21.bitcoin.VaultProblem
 import com.selfcustody21.miftah21.bitcoin.VaultResult
+import com.selfcustody21.miftah21.bitcoin.VaultScan
 
 /** What the camera looks for. */
 enum class QrKind { SEED, ADDRESS, VAULT, PAYMENT }
@@ -71,20 +74,7 @@ object QrFrame {
         return try {
             val result = decode(bitmaps)
             try {
-                when (wanted) {
-                    QrKind.SEED -> SeedQr.read(result.text, result.rawBytes)?.let { QrFound.Seed(it) } ?: QrFound.Other
-                    QrKind.ADDRESS -> QrFound.Address(BitcoinAddress.parse(result.text))
-                    QrKind.VAULT -> when (val scan = vault.add(result.text)) {
-                        is VaultScan.Parts -> QrFound.Parts(scan.read, scan.total, scan.again)
-                        is VaultScan.Finished -> QrFound.OfVault(scan.result)
-                        null -> QrFound.Unclear
-                    }
-                    QrKind.PAYMENT -> when (val scan = payment.add(result.text)) {
-                        is PsbtScan.Parts -> QrFound.Parts(scan.read, scan.total, scan.again)
-                        is PsbtScan.Finished -> QrFound.OfPayment(scan.result, scan.type)
-                        null -> QrFound.Unclear
-                    }
-                }
+                orRefused(wanted) { content(result, wanted, vault, payment) }
             } finally {
                 wipe(result)
             }
@@ -92,16 +82,48 @@ object QrFrame {
             null
         } catch (_: ReaderException) {
             QrFound.Unclear
+        } catch (_: RuntimeException) {
+            // The QR library stumbled over the picture. The next one can be better.
+            QrFound.Unclear
         } finally {
             for (bitmap in bitmaps) {
                 try {
                     bitmap.blackMatrix.clear()
                 } catch (_: ReaderException) {
                     // There was no black and white copy of this picture.
+                } catch (_: RuntimeException) {
+                    // The same, and the light below is wiped in any case.
                 }
             }
             half.fill(0)
             light.fill(0)
+        }
+    }
+
+    private fun content(result: Result, wanted: QrKind, vault: AnimatedVault, payment: AnimatedPsbt): QrFound = when (wanted) {
+        QrKind.SEED -> SeedQr.read(result.text, result.rawBytes)?.let { QrFound.Seed(it) } ?: QrFound.Other
+        QrKind.ADDRESS -> QrFound.Address(BitcoinAddress.parse(result.text))
+        QrKind.VAULT -> when (val scan = vault.add(result.text)) {
+            is VaultScan.Parts -> QrFound.Parts(scan.read, scan.total, scan.again)
+            is VaultScan.Finished -> QrFound.OfVault(scan.result)
+            null -> QrFound.Unclear
+        }
+        QrKind.PAYMENT -> when (val scan = payment.add(result.text)) {
+            is PsbtScan.Parts -> QrFound.Parts(scan.read, scan.total, scan.again)
+            is PsbtScan.Finished -> QrFound.OfPayment(scan.result, scan.type)
+            null -> QrFound.Unclear
+        }
+    }
+
+    /** Anyone can make a QR code. If no reader expected what is in it, it is refused like any other wrong code. */
+    internal fun orRefused(wanted: QrKind, read: () -> QrFound): QrFound = try {
+        read()
+    } catch (_: RuntimeException) {
+        when (wanted) {
+            QrKind.SEED -> QrFound.Other
+            QrKind.ADDRESS -> QrFound.Address(AddressResult.Invalid(AddressProblem.NOT_VALID))
+            QrKind.VAULT -> QrFound.OfVault(VaultResult.Invalid(VaultProblem.NOT_SUPPORTED))
+            QrKind.PAYMENT -> QrFound.OfPayment(PsbtResult.Invalid(PaymentProblem.NOT_VALID))
         }
     }
 
