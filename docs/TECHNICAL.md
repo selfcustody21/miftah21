@@ -13,7 +13,8 @@ Only the appearance (Light, Dark or Follow phone), that the beta notice was read
 [saved vaults](#saved-vaults) if you want them. Android's backup and its move to a new phone are off for Miftah21.
 
 **Memory:** a PIN, PUK, seed or passphrase is kept in arrays that are wiped after use, and when the app goes to the background.
-This is best effort: Android can keep short-lived copies that no app can wipe.
+The card library makes plain copies of a command before it encrypts it. For commands with a PIN, a PUK or a seed, Miftah21 wipes them right
+after sending. This is best effort: Android and the encryption can keep short-lived copies that no app can wipe.
 
 **Clipboard:** "Copy report info" in About is the only thing that Miftah21 ever copies. It has the app version, the Android
 version, the phone model and the version of the last card that was read. "Paste address" is the only thing that Miftah21 ever reads
@@ -63,14 +64,18 @@ Android tells Miftah21 with each touch if something covers the page, but not wha
 
 What such an app can read:
 
-- **Android 14 and newer:** Miftah21 marks secrets as sensitive. Android then gives them only to real screen readers.
-- **Android 8 to 13:** this mark does nothing. So Miftah21 hides from all of them: the PIN, the PUK, the passphrase, the seed words, the suggested
+- **Android 14 and newer, only apps of the phone have the access:** Miftah21 marks secrets as sensitive. Android then gives them only to
+  services that say about themselves that they are a tool for people with disabilities. Android believes what a service says.
+- **Android 14 and newer, another app has the access too:** what it says about itself is no proof. So Miftah21 hides the secrets, as on
+  Android 8 to 13. The mark stays also after you allowed reading. Right after a change, Android can need a moment to say if an app came
+  with the phone. Until then, secrets are hidden.
+- **Android 8 to 13:** the mark does nothing. So Miftah21 hides from all of them: the PIN, the PUK, the passphrase, the seed words, the suggested
   words, and the keys of the keyboards for them. While such an app is on, the button **Use a screen reader** is at the top of these pages.
   After a warning, the user can allow reading. The answer is not saved, and is forgotten when the app is left.
-- **What stays open on Android 8 to 13:** after the user allowed it, every app with accessibility access can read these secrets. Some of
+- **What stays open:** after the user allowed it, every app with accessibility access can read these secrets. Some of
   these apps can also press buttons, so a harmful one could press this button itself. On every version they can read what is not secret:
   addresses, amounts, names and the public keys of a vault. Up to Android 13 also the public key that you export.
-- Tested on emulators with Android 9, 11 and 13, not with a real screen reader.
+- Tested on emulators with Android 9, 11, 13 and 16, not with a real screen reader.
 
 ## Colors
 
@@ -189,6 +194,9 @@ The QR code and the text are always the same:
 | Multisig, Native SegWit | `m/48'/0'/0'/2'` |
 | Multisig, Nested SegWit | `m/48'/0'/0'/1'` |
 
+A **custom path** can have at most 8 steps: every address needs 2 more, and the card allows 10. Miftah21 finds single wallets only at the
+standard paths. So it cannot verify addresses or sign payments of a single wallet with another path, and says so on the page.
+
 Taproot is not available yet. Applets below v0.14 cannot sign Taproot. For newer ones, Miftah21 keeps it
 off until the card and the wallet apps work together.
 
@@ -294,12 +302,16 @@ What Miftah21 can read:
 |---|---|
 | Script | `wsh(...)`, `sh(wsh(...))`, `sh(...)` |
 | Keys | `multi` and `sortedmulti`, up to 20 keys (15 for `sh`) |
-| Each key | `[fingerprint/path]xpub...` |
+| Each key | `[fingerprint/path]xpub...`, the path with at most 8 steps |
 | After each key | nothing, `/<0;1>/*`, `/{0,1}/*` or `/**`, the same for all keys |
 | Around it | the text alone, or `addwallet name&...` |
 | Checksum | checked when there is one |
 
 Anything else is refused, also when only one part is unknown or missing.
+
+**Long paths:** every address needs 2 steps more than the path of its key, and a Satochip card allows 10. So with more than 8 steps a card could
+never sign, and such a vault is refused. An older version could still save one. That file still opens, and the vault can be seen, renamed
+and deleted. But its addresses are never green, and Miftah21 does not sign its payments.
 
 - **BlueWallet** (checked in its code, commit `aa6a8f6b`): "Export Coordination Setup", which is an animated QR code.
 - **Nunchuk** (checked in the code of libnunchuk, commit `a1551de7`): "BC-UR2" and "BC-UR2 (legacy)", both animated.
@@ -313,8 +325,9 @@ BlueWallet, Nunchuk's "BC-UR2 (legacy)" and many signing devices use a text with
 makes the same vault from it as from a descriptor.
 
 - One `Derivation` before the first key for all keys, or one before each key.
-- BlueWallet writes a path that is different in a comment, `# derivation: m/...`. It is for the next key only, and wins over
-  the shared `Derivation`. All other comments are ignored.
+- BlueWallet writes a path that is different in a comment, `# derivation: m/...`. It is only for the key directly after it, and
+  wins over the shared `Derivation`. With another field between them, or together with a `Derivation` for each key, the text is refused.
+  All other comments are ignored.
 - Keys are `xpub`, or `Zpub` with `P2WSH`, or `Ypub` with `P2SH-P2WSH`. Miftah21 checks a `Zpub` or `Ypub` and turns it into the
   same key as `xpub`. Any other combination is refused.
 - BlueWallet's backup of the whole wallet looks almost the same, but has `seed:` lines. Miftah21 refuses it with a red warning,
@@ -407,11 +420,13 @@ Miftah21 signs a payment that a wallet app made (a PSBT, version 0).
 1. Open **Sign payment** and scan the QR code from your wallet app.
 2. Single wallet: enter the PIN and tap once, so Miftah21 can read the wallet's public key. Nothing is signed. Miftah21
    remembers this key until the app goes to the background, and skips this tap for the same card.
-   Vault: Miftah21 asks for your screen lock and finds the right saved vault by itself, from the public keys and scripts in the
+   Vault: Miftah21 always asks for your screen lock first when vaults are saved, also when nothing in the payment comes back to you. It finds the right saved vault by itself, from the public keys and scripts in the
    payment. No question, and no choice between vaults that do not fit. Its name is on the next page.
    No saved vault fits: scan the vault (recommended), or continue without it. For a scanned vault you can tick that you compared its keys.
    Without the tick, the change gets an orange note instead of "Change checked".
-   After a vault was refused as false for this payment, "Continue without it" is not offered again.
+   While saved vaults are locked, there is no signing without the vault. If the phone cannot open them any more, you can delete them there.
+   After a vault was refused for this payment, also because it only looks like a saved one, "Continue without it" is not offered again, and
+   the reason stays on the page.
 3. Check the payment, all on one page: every address with its amount, the fee, one line about your change, and every warning.
    **More details** has the rest: the change addresses with their amounts, the fee rate, the vault rule, who signed, inputs, outputs
    with paths, totals, and the transaction ID.
@@ -419,7 +434,11 @@ Miftah21 signs a payment that a wallet app made (a PSBT, version 0).
 5. The next page shows, from top to bottom: the result, one block with the payment, the notes, **More details**, and the QR code. Scan it with your wallet app. Check the address and amount there once more.
 
 **Without the vault** Miftah21 cannot prove what comes back to you. So all money is shown as money that leaves, also your change. The
-card must still prove that it has one of the keys.
+card must still prove that it has every key that the payment says is from this card.
+
+Miftah21 then compares all inputs: the rule, the type, and the fingerprint and path of every key must be the same, and two inputs at the same place
+must have the same script. If not, the payment is refused. But the wallet app writes these names, so they are no proof. With two or more
+inputs an orange note says so. Under **More details** only signers are shown that are the same in every input.
 
 **A payment that looks like it is from a saved vault but has another key** is refused with a red warning. With exactly the same keys and
 only another rule or type, it is refused too, but Miftah21 says how to save it first if it is a second vault of yours.
@@ -486,8 +505,8 @@ protect against a hacked phone, and it cannot know if an address really belongs 
 
 The page then lists what was compared, with a check mark only for what was really compared and is the same.
 
-**At the card.** After the PIN, the card must first prove that it has the wallet's key: same fingerprint, path and
-extended key. Only then it gets the first hash. Every signature is checked at once, and the first false one stops
+**At the card.** After the PIN, the card must first prove every key that is said to be from it, also when a vault has several: same
+fingerprint, path and extended key. A card that gives the same key for two paths is refused. Only then it gets the first hash. Every signature is checked at once, and the first false one stops
 everything. A signature in the form that Bitcoin nodes do not accept ("high S") is changed to the accepted form. A lost
 card is never asked again by itself: signing changes nothing on the card, so you enter the PIN and tap again.
 

@@ -63,6 +63,9 @@ Anyone who has the public key can see your balance and history. Share it only wi
 4. Tap **Show public key (xpub)**.
 5. Scan the QR code with your wallet app, and compare the master fingerprint there.
 
+**Custom path** is for experts, with at most 8 steps. Miftah21 cannot verify addresses or sign payments of a **single wallet** with a path of
+its own. Use it only for a vault, or with another signing app.
+
 ### Verify address
 
 Do this before you give an address to somebody. A hacked wallet app could show a false one.
@@ -98,9 +101,11 @@ You need the wallet app on **another** phone or computer.
 1. In the wallet app make the payment, and show it as a QR code.
 2. In Miftah21 open **Sign payment** and scan it.
 3. Single wallet: enter the PIN and hold the card once, so that Miftah21 can read your public key. This tap signs nothing.
-   Saved vault: unlock it. Miftah21 finds the right one, and shows its name on the next page.
-   If you cancel the screen lock, choose **Open saved vaults** to try again.
-   Vault that is not saved: scan it. You can continue without it, but then your change also looks like money that leaves you.
+   Vault: if you have saved vaults, unlock them. Miftah21 finds the right one, and shows its name on the next page.
+   If you cancel the screen lock, choose **Open saved vaults** to try again. You cannot sign while they are locked.
+   If the phone cannot open them any more, delete them there and scan your vaults again.
+   Vault that is not saved: scan it. You can continue without it, but then your change also looks like money that leaves you, and
+   Miftah21 cannot prove that all inputs are from the same vault.
 4. **Check every address and amount.** Compare the address with the person you pay. Look at the fee and at every warning.
    "Change checked" in green, with a check mark, means: Miftah21 itself proved that the rest of your money comes back to you. It says
    nothing about the receiver or the fee.
@@ -172,7 +177,8 @@ protection. It cannot stop such an app.
 
 ## Screen readers
 
-**Android 14 and newer:** nothing to do.
+**Android 14 and newer:** nothing to do if you use only the screen reader that came with your phone. If another app has accessibility
+access too, it is as on Android 8 to 13.
 
 **Android 8 to 13:** every app with accessibility access could read your secrets there. So Miftah21 hides the PIN, PUK, passphrase, seed words
 and their keyboards from all of them. If you need a screen reader, choose **Use a screen reader** at the top of the page. It

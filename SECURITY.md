@@ -19,6 +19,8 @@ Only the newest version gets fixes.
   your card too. So the result is green only for a saved vault, or after you compared all its public keys with your backup.
 - **A fake card,** when the genuine one has a certificate. Miftah21 checks it without internet, and imports no seed if the certificate
   does not match the card.
+- **Inputs of different vaults.** A payment that mixes them is refused. If you sign without your vault, Miftah21 can only compare what the wallet
+  app says about the keys. That is no proof, so with two or more inputs it shows an orange note. Scan the vault to be sure.
 - **Other apps.** No screenshots, no phone keyboard for secrets, no copying of secrets. How well Miftah21 can protect you from windows on
   top and from accessibility apps depends on your Android version, see below.
 - **Lost connections.** A PIN, PUK, seed or erase command is never sent twice by itself.
@@ -28,7 +30,7 @@ Only the newest version gets fixes.
 | | Protected | Not protected |
 |---|---|---|
 | **Windows of other apps on top** | **Android 12 and newer:** Android hides them while Miftah21 is open. **Android 8 to 11:** Miftah21 ignores your touches while something covers a part of the page, and says so | **Android 8 to 11:** the window itself can still be there and hide or change what you read. On the pages where you type a card name or a vault name, only touches on the covered place are ignored. **Every version:** windows of apps with accessibility access. Android does not hide or report them |
-| **Apps with accessibility access** | **Android 14 and newer:** Android gives secrets only to real screen readers. **Android 8 to 13:** Miftah21 hides PIN, PUK, passphrase and seed words from all of them | **Android 8 to 13:** if you choose "Use a screen reader", all of them can read your secrets until you leave Miftah21. An app that can press buttons for you could also choose it. Addresses, amounts and the public keys of a vault are not hidden on any version |
+| **Apps with accessibility access** | Miftah21 hides PIN, PUK, passphrase and seed words. **Android 8 to 13:** from all of them. **Android 14 and newer:** when an app that did not come with your phone has this access. With only the apps of your phone, Android gives the secrets just to those that say that they are a tool for people with disabilities. Android does not check if that is true | **Every version:** if you choose "Use a screen reader", all of them can read your secrets until you leave Miftah21. An app that can press buttons for you could also choose it. Addresses, amounts and the public keys of a vault are not hidden on any version |
 
 **A warning about accessibility access.** On every Android version, Miftah21 shows an orange page with the names of the apps that have this
 access, except those that came with the phone. After "I know these apps, continue", it comes again only for a new app. This is a warning
