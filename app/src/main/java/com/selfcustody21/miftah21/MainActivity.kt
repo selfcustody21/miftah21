@@ -93,7 +93,7 @@ open class MainActivity : ComponentActivity() {
     /** The first time, the beta notice comes before everything else. No card is read behind it. */
     private var isNoticeShown by mutableStateOf(false)
 
-    /** Null from Android 12, where no other app can cover this one. */
+    /** Null from Android 12, where Android hides the windows of other apps. */
     private val touchGuard = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) TouchGuard() else null
 
     private val readers = ScreenReaders()
@@ -111,7 +111,7 @@ open class MainActivity : ComponentActivity() {
         CardLibraryLogging.turnOff()
         // No screenshots, screen recording or preview in the recent apps list.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        // From Android 12, no other app can show a window over any screen of Miftah21.
+        // From Android 12, Android hides the windows of other apps, except those with accessibility access.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(true)
         // On older phones: ignore touches where another app draws over this one. See also [dispatchTouchEvent].
         window.decorView.filterTouchesWhenObscured = true

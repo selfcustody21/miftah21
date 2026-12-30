@@ -18,7 +18,7 @@ There was no outside security audit. What was tried on real cards is in the [REA
 
 The menu shows only what works for your card now. If you leave Miftah21, it forgets everything and you start again with a tap.
 
-**Colors:** green means that the card confirmed it, or that Miftah21 proved where your change goes. Orange is something unusual. Red is danger: stop and read. Gray is normal.
+**Colors:** green means that it was proven: by the card, or by Miftah21 from the keys of your card or vault. For a vault, green also needs that it is saved, or that you compared its public keys. Orange is something unusual. Red is danger: stop and read. Gray is normal.
 
 **Who made the card?** "Verified by Satochip" means that Satochip signed it. "No certificate" and "Maker not known to Miftah21" are
 normal for a card that you made yourself. **"Certificate does not match this card" may be a fake card. Do not use it.**
@@ -47,6 +47,9 @@ For a card without a seed. Miftah21 does not make seeds: you need 12 or 24 Engli
 
 If Miftah21 says "Do not use this card", remove that seed again.
 
+Miftah21 does not import a seed into a card with the red message "Certificate does not match this card". A card without a certificate, or
+from a maker that Miftah21 does not know, works as before.
+
 ### Export wallet
 
 Connects your wallet app with your card. Miftah21 gives the app the **public key (xpub)**, so it can show your balance and make
@@ -70,10 +73,23 @@ Do this before you give an address to somebody. A hacked wallet app could show a
 4. A vault that is not saved: Miftah21 asks you to scan it. **Compare every public key with your own backup.** You do not need to enter
    the address again.
 
-Green means that the address is yours. "Found in" without green is not finished: your card must still prove it. "Miftah21 did not find
+**What green means**
+
+- **Single wallet:** the address belongs to the seed on your card.
+- **Vault:** the address belongs to this vault, your card is one of its keys, and the vault is saved, or you ticked "I compared all
+  public keys with my backup". Miftah21 cannot know if the vault itself is the right one. Only your backup can tell. So tick it only
+  after you really compared every key.
+
+Without the tick you can go on, but the result is orange: the address matches the vault that you scanned, but nobody confirmed its
+keys. The tick counts only for this one scan. You do not have to save the vault.
+
+If Miftah21 says that a saved vault has the same master fingerprint with another path, stop and think. It can be a second vault of
+yours. If you have only one vault, do not use this one.
+
+"Found in" without green is not finished: your card must still prove it. "Miftah21 did not find
 this address" means: do not use it until you are sure. Scan your vault, search further, or use another account number.
 
-After a green result for a vault you can **save the vault** on this phone. See [Saved vaults](#saved-vaults).
+After the card proved that it is part of the vault, you can **save the vault** on this phone. Saving needs the tick too. A saved vault does not ask again. See [Saved vaults](#saved-vaults).
 
 ### Sign payment
 
@@ -93,8 +109,8 @@ You need the wallet app on **another** phone or computer.
 6. "Signed. Nothing changed." and the QR code come on one page. Scan it with your wallet app. Check it there once more, then send, or
    sign with the next card. If your wallet app cannot read the code, try **Easier to scan**, then **Other QR type**.
 
-If you see "Miftah21 cannot check the amounts of these inputs", the real fee could be higher. This is common with some wallet apps. **If
-your wallet app asks you to sign this payment again, stop.**
+If Miftah21 cannot check the amounts, it shows an orange box: the real fee could be **much higher**. This is common with some wallet
+apps. You must tick that you understand it before you can sign. **If your wallet app asks you to sign this payment again, stop.**
 
 Miftah21 refuses a payment if something in it is false or cannot be proven, and says why.
 
@@ -104,6 +120,8 @@ vault, open **Verify address**, scan an address and the vault, compare it with y
 ### Change PIN
 
 Type the old PIN, then the new one twice. The PUK stays the same. A wrong old PIN uses one try.
+
+If Miftah21 says that it is not sure, the card was moved too early. Check the PIN with a new tap before you rely on it.
 
 ### Unlock PIN
 
@@ -138,6 +156,19 @@ A card with 0.16 needs one tap. A card with 0.12-0.4 to 0.15 needs five taps: Mi
 Only if you want it. Miftah21 keeps the vault configuration, encrypted, on this phone. You need a screen lock. A saved vault shows the
 full balance and history, but it cannot spend. **It is not a backup:** keep your own backup of the vault. You can rename and delete
 it here. If you remove the screen lock of the phone, scan the vault again.
+
+## Screen readers
+
+**Android 14 and newer:** nothing to do.
+
+**Android 8 to 13:** every app with accessibility access could read your secrets there. So Miftah21 hides the PIN, PUK, passphrase, seed words
+and their keyboards from all of them. If you need a screen reader, choose **Use a screen reader** at the top of the page. It
+counts until you leave Miftah21. Other apps with accessibility access can then read your secrets too.
+
+## Before you give a card away
+
+Remove the seed or do a factory reset. Then read the card again **with another phone or another reader**, and see that it has no seed.
+Special hardware between the phone and the card could fake one answer, for example "Seed removed" or "Card reset".
 
 ## With BlueWallet
 
@@ -194,4 +225,6 @@ Miftah21 shows the applet version after the first tap. The software on a card ca
 - **PIN tries are almost gone.** Stop guessing. Find your PUK first.
 - **The card is lost or broken.** Import your seed words into a new card. If somebody could have both the card and the PIN, move your
   bitcoin to a new seed.
+- **"Something covers part of this screen"** (Android 8 to 11). Wait until the volume bar closes, or close chat bubbles, side panels, screen
+  filters and other floating apps. Then touch the page again. The Back button of the phone always works.
 - **A problem in the app?** See [For testers](TESTING.md#5-report). Never tell anybody your PIN, PUK or seed words.

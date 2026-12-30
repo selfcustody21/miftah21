@@ -15,21 +15,35 @@ Only the newest version gets fixes.
 
 - **A hacked wallet app.** Miftah21 calculates addresses, change and amounts itself. It shows every address that gets money, and
   signs only exactly what you saw.
-- **A false address or vault.** The public key on your card must fit.
-- **A fake card,** when the genuine one has a certificate. Miftah21 checks it without internet.
-- **Other apps.** No screenshots, no windows on top, no phone keyboard for secrets, no copying of secrets.
+- **A false address or vault.** The public key on your card must fit. For a vault this is not enough: a false vault can have a real key of
+  your card too. So the result is green only for a saved vault, or after you compared all its public keys with your backup.
+- **A fake card,** when the genuine one has a certificate. Miftah21 checks it without internet, and imports no seed if the certificate
+  does not match the card.
+- **Other apps.** No screenshots, no phone keyboard for secrets, no copying of secrets. How well Miftah21 can protect you from windows on
+  top and from accessibility apps depends on your Android version, see below.
 - **Lost connections.** A PIN, PUK, seed or erase command is never sent twice by itself.
+
+## Your Android version matters
+
+| | Protected | Not protected |
+|---|---|---|
+| **Windows of other apps on top** | **Android 12 and newer:** Android hides them while Miftah21 is open. **Android 8 to 11:** Miftah21 ignores your touches while something covers a part of the page, and says so | **Android 8 to 11:** the window itself can still be there and hide or change what you read. On the pages where you type a card name or a vault name, only touches on the covered place are ignored. **Every version:** windows of apps with accessibility access. Android does not hide or report them |
+| **Apps with accessibility access** | **Android 14 and newer:** Android gives secrets only to real screen readers. **Android 8 to 13:** Miftah21 hides PIN, PUK, passphrase and seed words from all of them | **Android 8 to 13:** if you choose "Use a screen reader", all of them can read your secrets until you leave Miftah21. An app that can press buttons for you could also choose it. Addresses, amounts and the public keys of a vault are not hidden on any version |
+
+Use the newest Android that you can. Allow accessibility access only for apps that you really need.
 
 ## What it cannot protect against
 
 - **A hacked phone.** The card has no screen, so the phone shows you what you sign. Who controls the phone can show something else.
 - **Your backup.** Who has your seed words has your bitcoin. If you lose both the card and the words, nobody can help.
+- **Special hardware between the phone and the card.** It could fake a status, for example "Seed removed" or "Card reset". Before you give
+  a card away, check it again with another phone or reader.
 - **A card that lies about its random numbers.** A manipulated card could leak its key through its signatures. No app can see that
   in one signature. Buy cards only from a source you trust.
 - **A fake card without a certificate.** Cards that you make yourself have none either, so Miftah21 cannot tell them apart.
 - **Memory.** Miftah21 wipes secrets after use, but Android can keep short-lived copies.
-- **Amounts of some SegWit payments.** If the wallet app leaves out the earlier payments, Miftah21 says that it cannot check the
-  amounts.
+- **Amounts of some SegWit payments.** If the wallet app leaves out the earlier payments, Miftah21 cannot check the amounts, and
+  the real fee could be much higher. It warns you, and you must confirm it before you sign.
 - **The person you pay.** Miftah21 cannot know whose address it is. Compare it over another channel.
 
 Details: [How Miftah21 works](docs/TECHNICAL.md).

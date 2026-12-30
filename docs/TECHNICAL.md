@@ -25,14 +25,40 @@ parts of the last QR code were used. The release does not have this.)
 |---|---|
 | NFC | to talk to the card |
 | Camera | to scan QR codes. Android asks you when you open the scanner |
-| Hide overlay windows | from Android 12, no other app can show its own window over Miftah21. It gives access to nothing, and Android asks no question |
+| Hide overlay windows | from Android 12, Android hides the windows of other apps over Miftah21, except those of apps with accessibility access. It gives access to nothing, and Android asks no question |
 
 No internet, Bluetooth, location or storage. The build stops if any other permission is added, also by a library.
-On Android 8 to 11, Miftah21 ignores touches while another app covers it.
+
+## Other apps on the same phone
+
+**Windows on top.** From Android 12, Android hides the windows of other apps while Miftah21 is open, except those of apps with accessibility access. Android 8 to 11 cannot do that. There
+Android tells Miftah21 with each touch if something covers the page, but not what it is.
+
+- **Every page, except where a name is typed:** the touch is ignored if anything covers any part of the page, also if the touched place is
+  free. An orange text says why. It goes away with the next touch that nothing covers. The volume bar of the phone counts too, for about three
+  seconds. The Back button and the Back gesture always work.
+- **The pages for the card name and the vault name have a weaker rule.** Only a touch on the covered place is ignored. The phone's own copy
+  and paste bar and the drop at the cursor give the same signal on some versions, and with the strict rule nobody could save a name.
+  So there another app can cover the rest of the page without a warning. These pages have nothing but the name: no keys, no box to tick, no
+  secret, no address and no payment. The public keys of a vault and their tick are on the page before. A test checks this.
+- **What stays open:** ignoring touches does not remove the window. It can still hide something or show you something false. Windows of
+  apps with accessibility access give no signal, and they are not hidden from Android 12 on either. No app can change that.
+- Tested on emulators with Android 9 and 11. Android 8 and 10 were not tested.
+
+**Accessibility access.** Such an app can read the page, for example a screen reader for blind people, but also a harmful app.
+
+- **Android 14 and newer:** Miftah21 marks secrets as sensitive. Android then gives them only to real screen readers.
+- **Android 8 to 13:** this mark does nothing. So Miftah21 hides from all of them: the PIN, the PUK, the passphrase, the seed words, the suggested
+  words, and the keys of the keyboards for them. While such an app is on, the button **Use a screen reader** is at the top of these pages.
+  After a warning, the user can allow reading. The answer is not saved, and is forgotten when the app is left.
+- **What stays open on Android 8 to 13:** after the user allowed it, every app with accessibility access can read these secrets. Some of
+  these apps can also press buttons, so a harmful one could press this button itself. On every version they can read what is not secret:
+  addresses, amounts, names and the public keys of a vault. Up to Android 13 also the public key that you export.
+- Tested on emulators with Android 9, 11 and 13, not with a real screen reader.
 
 ## Colors
 
-- Green with a check mark: the card itself confirmed it. Also one line of text, "Change checked", when Miftah21 proved every change address.
+- Green with a check mark: the card itself confirmed it. For an address of a vault, the vault must also be saved, or its keys confirmed by you. Also one line of text, "Change checked", when Miftah21 proved every change address.
 - Orange with an "i": something unusual that you should read. Buttons and icons are orange too.
 - Red with a warning sign: danger only. For example a fake card, something false or changed, a secret in a QR code, a PIN try
   that is gone, or money that would be lost.
@@ -51,7 +77,8 @@ On Android 8 to 11, Miftah21 ignores touches while another app covers it.
 
 An emulator has no NFC. `TapScreensOnEmulator` goes through the real app to every tap screen, with a made-up card and
 a made-up NFC chip that follows Android's rules. The emulator's camera must show a published SeedQR. With `-e names 1`
-it checks the two name fields with the real keyboard.
+it checks the two name fields with the real keyboard. With `-e covered 1` it touches pages while the volume bar covers a part of them, and
+with `-e secrets 1` it reads all pages with secrets like an app with accessibility access.
 
 ## Set up card
 
@@ -89,6 +116,7 @@ words, and shows them so you can check them.
   has other characters, do not import it here. A wrong passphrase opens a different wallet.
 - **Master fingerprint:** compare it with your backup before the import. If you have never written it down, write
   it down now.
+- A card whose certificate does not match it gets no seed. Miftah21 also checks this in the last tap, before the seed is sent.
 - The seed is sent once, encrypted, and only to the card from the first tap, after the right PIN.
 - It says "Seed imported" only when the card itself gives the same master fingerprint. If it gives another one:
   **do not use this card.** Miftah21 offers to remove that seed.
@@ -111,7 +139,7 @@ asking a genuine card for the answer.
 | **Not checked** | The card did not answer everything. **Check again** offers another tap |
 
 A card from an unknown maker or without a certificate is normal, for example when you made it yourself. So other screens
-say nothing about it. Only a card that may be fake gets a red warning, for example before you import a seed.
+say nothing about it. Only a card that may be fake gets a red warning, and Miftah21 does not import a seed into it.
 
 A certificate that cannot be read at all counts as "Maker not known to Miftah21".
 
@@ -234,8 +262,14 @@ An address of a vault is made from the keys of all signers, so Miftah21 needs th
 
 - The key from the card must be exactly one of the keys in the vault: fingerprint, path and xpub. If not, Miftah21
   says "Your card is not part of this vault". It says the same if another key only claims to be from your card.
-- **Green, "This address belongs to this vault, and your card is one of its keys":** a vault that is not saved also gets a
-  small line: compare its keys with your backup once, then save it. Only your backup can tell if it is your real vault.
+- **A false vault can have a real key of your card.** The card then proves its own key, but the other keys are of somebody else. Only your
+  backup can tell. So for a scanned vault that is not saved, Miftah21 shows the whole public keys and a box: "I compared all public
+  keys with my backup". It is never ticked in advance. It counts for this one scan, and is forgotten with the vault.
+- **Green, "This address belongs to this vault, and your card is one of its keys":** the vault is saved, or you ticked the box. Saving is not
+  needed for green.
+- **Orange:** the address matches the vault, but nobody confirmed its keys. You can go on without the tick.
+- **An orange note about the same master fingerprint with another path:** a saved vault has a key of the same seed at another path. It can be
+  a second vault of yours, so nothing is blocked. The note stays, with or without the tick.
 - The vault is only in memory. It is forgotten when you go back or leave the app, unless you save it.
 
 What Miftah21 can read:
@@ -323,18 +357,22 @@ BIP383, and addresses calculated by a separate program.
 
 Saving is your choice, and off until you ask for it.
 
-- After the card proved that it is part of the vault, **Save this vault** keeps the vault configuration and a name on this
+- After the card proved that it is part of the vault, and you ticked that you compared its public keys, **Save this vault** keeps the vault configuration and a name on this
   phone. Never a PIN, PUK, seed, passphrase or card name.
 - The name can be in any language, up to 30 characters. If the QR code has a name, it is filled in and you can change it.
 - A saved vault shows the full balance and history. It cannot spend. It is not a backup.
 - It is encrypted (AES-256-GCM) with a key that Android keeps in the security hardware of the phone, when the phone has
   it. Android gives this key only just after you unlock with your fingerprint or screen lock. Without a screen lock,
   nothing can be saved.
+- Before an old file is replaced, Miftah21 reads the new one back completely. If that does not work, the old file stays.
+- Two names that look the same count as the same name. Characters that nobody can see are left out. Letters of different alphabets that
+  look alike, such as a Latin and a Cyrillic "a", still count as different.
+- If the answer to Android's unlock question takes longer than two minutes, it does not count. The time also runs while the phone sleeps.
 - If anything in the file was changed, Miftah21 refuses all of it. It is not part of backups or moving to a new phone.
 - Miftah21 finds the right one by itself, from the address or the payment.
   The card must still prove its key each time.
 - A scanned vault that has the name or a key of a saved one, but is different, gets a red warning with the differences.
-  Then a matching address is not green. It is also not green while the saved vaults are locked, because then Miftah21 cannot
+  Then a matching address is never green, also with the tick. It is also not green while the saved vaults are locked, because then Miftah21 cannot
   compare.
   A saved vault is never replaced.
 - **Settings > Saved vaults:** view, rename and delete. Deleting removes it only from this phone.
@@ -355,7 +393,9 @@ Miftah21 signs a payment that a wallet app made (a PSBT, version 0).
    remembers this key until the app goes to the background, and skips this tap for the same card.
    Vault: Miftah21 asks for your screen lock and finds the right saved vault by itself, from the public keys and scripts in the
    payment. No question, and no choice between vaults that do not fit. Its name is on the next page.
-   No saved vault fits: scan the vault (recommended), or continue without it.
+   No saved vault fits: scan the vault (recommended), or continue without it. For a scanned vault you can tick that you compared its keys.
+   Without the tick, the change gets an orange note instead of "Change checked".
+   After a vault was refused as false for this payment, "Continue without it" is not offered again.
 3. Check the payment, all on one page: every address with its amount, the fee, one line about your change, and every warning.
    **More details** has the rest: the change addresses with their amounts, the fee rate, the vault rule, who signed, inputs, outputs
    with paths, totals, and the transaction ID.
@@ -408,8 +448,8 @@ A card with the red certificate warning or with 2FA is refused before the scan.
 | Check | Rule |
 |---|---|
 | Wallet | The keys come from the card, or from the vault that you scanned or saved. Never from the payment. Every input must be from that one wallet. If you continue without the vault, nothing counts as yours, see above. |
-| Amounts | When the full previous payment is there, its hash must fit. Legacy always needs it. With more than one SegWit input and no full previous payments, a small gray line says that Miftah21 cannot check the amounts, and that the real fee could be higher. |
-| Same input again | While the app is open it remembers the inputs it signed and their amounts. The same input with another amount is refused. |
+| Amounts | When the full previous payment is there, its hash must fit. Legacy always needs it. With more than one SegWit input and no full previous payments, an orange box says that Miftah21 cannot check the amounts, and that the real fee could be much higher. You must confirm this before you can sign. |
+| Same input again | Miftah21 remembers the inputs it signed and their amounts, only in memory, until Android ends the app. The same input with another amount is refused. |
 | Change | The address is calculated from the wallet's keys. When the payment says "this wallet" and the address is different, it is refused. |
 | Other accounts | An output that claims another account of the same card counts as money that leaves, with a note that Miftah21 cannot prove it. |
 | Outputs | Only normal addresses, including Taproot, and data without money. |
@@ -453,7 +493,7 @@ So BlueWallet, Nunchuk or Bitcoin Keeper needs a second phone. The signed paymen
 
 **With BlueWallet** (a single wallet worked with the real app, a vault is only checked in its code). For a single wallet, **Use with Hardware Wallet** must be on in the
 wallet's settings. Create the transaction, sign in Miftah21, then scan the signed one with **Scan Signed Transaction**. A single
-SegWit wallet leaves out the full previous payments, so with more than one input Miftah21 shows the small gray line about
+SegWit wallet leaves out the full previous payments, so with more than one input Miftah21 shows the orange box about
 amounts. A vault sends them. If BlueWallet does not know a fingerprint (`00000000`), Miftah21 refuses the payment: export the
 wallet again from Miftah21. BlueWallet's settings for the old UR version 1 and for BBQr can stay off. With them on it was not tried.
 
@@ -465,7 +505,7 @@ the amounts. This worked with BC-UR. Miftah21 also reads and shows BBQr, but tha
 **Finalize**, **Show QR**, sign in Miftah21, then **Scan QR**.
 
 **With Bitcoin Keeper.** The key must be added as **SeedSigner**. Keeper leaves out the full previous payments, so with more
-than one input Miftah21 shows the small gray line about amounts.
+than one input Miftah21 shows the orange box about amounts.
 
 ## Change PIN
 
@@ -474,7 +514,8 @@ than one input Miftah21 shows the small gray line about amounts.
 Type the PIN you have now, then the new PIN twice. The PUK stays the same.
 
 - Both PINs are sent once, encrypted, and only to the card from the first tap. A wrong old PIN uses one try.
-- It says "PIN changed" only when the card accepts the new PIN.
+- It says "PIN changed" only when the card accepts the new PIN and Miftah21 could read the card with it. If the card moved away before that,
+  it says that it is not sure, and you check the PIN with a new tap. It is the same after unlocking with a new PIN.
 - If the answer is lost, nothing is sent again. The next tap only reads the tries left. Miftah21 shows them first,
   because then either PIN may be the right one. With only one or two tries left, do not guess: have your PUK ready.
 
@@ -525,7 +566,8 @@ the bitcoin is lost forever.**
 - Miftah21 shows the fingerprint first and asks you to confirm that you have the backup.
 - In one tap it checks that it is the same card, checks the PIN, checks the fingerprint, and only then
   sends the remove command, once.
-- It says "Seed removed" only when the card itself reports that it has no seed.
+- It says "Seed removed" only when the card itself reports that it has no seed. Special hardware between the phone and the card could
+  fake this. Before you give the card away, check it again with another phone or reader.
 - If the card moves away too early, the command is never sent again. Tap the card again, and Miftah21 reads
   whether the seed is still there.
 - Cards with two-factor confirmation (2FA) turned on are not supported.
@@ -550,6 +592,7 @@ bitcoin is lost forever.** You confirm the backup, then type `RESET`.
   Miftah21 cannot check which card it is. If the card has a fixed NFC number, Miftah21 notices a different card.
 - The card counts the taps itself. If it answers with an unexpected number, Miftah21 stops.
 - If an answer is lost, Miftah21 reads the card before anything else. It never repeats the command blindly.
-- It says "Card reset" only when the card itself reports that it has no PIN and no seed.
+- It says "Card reset" only when the card itself reports that it has no PIN and no seed. As above, check it with another phone or reader
+  before you give it away.
 - **Locked PIN on 0.15 and older:** the card may refuse to be set up again after a reset. Unlock it with the
   PUK first.
