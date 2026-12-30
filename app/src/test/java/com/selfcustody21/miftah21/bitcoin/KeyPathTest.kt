@@ -4,8 +4,11 @@
 package com.selfcustody21.miftah21.bitcoin
 
 import com.selfcustody21.miftah21.card.AppletVersion
+import com.selfcustody21.miftah21.flow.ExportEntry
+import com.selfcustody21.miftah21.flow.ExportField
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,6 +45,33 @@ class KeyPathTest {
         assertEquals(PathProblem.TOO_LONG, problem("m" + "/0".repeat(11)))
         assertEquals(PathProblem.NUMBER_TOO_BIG, problem("m/2147483648"))
         assertEquals(PathProblem.NUMBER_TOO_BIG, problem("m/84'/0'/9999999999'"))
+    }
+
+    /** Every address needs two more steps, and the card allows 10. */
+    @Test
+    fun anExportHasRoomForAddresses() {
+        fun entry(path: String) = ExportEntry().also { entry ->
+            entry.start(ExportField.PATH, ExportChoice(customPath = KeyPath(listOf(PathStep(0, false)))))
+            entry.deleteAll()
+            path.forEach(entry::add)
+        }
+        for (steps in 1..10) {
+            val path = List(steps) { "$it'" }.joinToString("/")
+            val entry = entry(path)
+            assertEquals("m/$path", entry.text)
+            assertEquals("$steps", if (steps > 8) PathProblem.TOO_LONG else null, entry.problem)
+            assertEquals("$steps", if (steps > 8) null else "m/$path", entry.result(ExportChoice())?.path?.toString())
+        }
+        assertNull("The longest one that is allowed can be typed", entry(List(8) { "2147483647'" }.joinToString("/")).problem)
+    }
+
+    /** Miftah21 finds single wallets only at the standard paths. */
+    @Test
+    fun aCustomPathOfASingleWalletIsNotFoundAgain() {
+        fun isUnknown(path: String) = ExportChoice(customPath = (KeyPath.parse(path) as PathResult.Valid).path).isUnknownSingle
+        for (path in listOf("m/84'/0'/0'", "m/49'/0'/7'", "m/44'/0'/2147483647'")) assertFalse(path, isUnknown(path))
+        for (path in listOf("m/84'/0'/0", "m/84'/0'", "m/84'/0'/0'/0", "m/45'", "m/0", "m/48'/0'/0'/2'")) assertTrue(path, isUnknown(path))
+        for (type in WalletType.entries) assertFalse(ExportChoice(type, 5).isUnknownSingle)
     }
 
     @Test

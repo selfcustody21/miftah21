@@ -144,6 +144,25 @@ class SavedVaultsTest {
         assertEquals(R.string.address_in_vault, at<AddressStep.Done>().confirmedTexts()?.confirmed)
     }
 
+    /** Saved by an older version, with a key at a path that no card can sign for. It opens, but it is never green. */
+    @Test
+    fun aSavedVaultWithALongPathIsNeverGreen() {
+        for (steps in listOf(9, 10)) {
+            val own = TestSeed(PublishedKeys.ABANDON_SEED).account("m/48'/0'/0'/2'")
+            val other = TestSeed(ByteArray(16) { 7 }).account("m" + "/1'".repeat(steps))
+            val old = checkNotNull(Vault.ofDescriptor("wsh(sortedmulti(2,$own/<0;1>/*,$other/<0;1>/*))"))
+            VaultFile(file, cipher).write(listOf(SavedVault("Old", old)))
+            open()
+            flow.useSavedVault()
+            answer()
+            assertEquals("Old", wallet.name)
+            check(checkNotNull(VaultKeys(old).addressAt(AddressPlace(false, 0))).text)
+            val done = at<AddressStep.Done>()
+            assertEquals(Doubt.LONG_PATH, done.doubt)
+            assertNull(done.confirmedTexts())
+        }
+    }
+
     /** The card has another path in the saved vault. A note, and nothing is blocked. */
     @Test
     fun theSameCardInAnotherVaultGetsANote() {

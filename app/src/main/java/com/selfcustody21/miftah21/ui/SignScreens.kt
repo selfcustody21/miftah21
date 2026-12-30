@@ -83,6 +83,7 @@ fun PaymentProblem.message(isVault: Boolean): Int = when (this) {
     PaymentProblem.OTHER_PATH -> R.string.payment_other_path
     PaymentProblem.CHANGED_VAULT -> R.string.payment_changed_vault
     PaymentProblem.DIFFERENT_VAULT -> R.string.payment_different_vault
+    PaymentProblem.LONG_PATH -> R.string.payment_long_path
     PaymentProblem.OTHER_KEYS -> if (isVault) R.string.payment_other_keys else R.string.payment_other_key
     PaymentProblem.HASH_TYPE -> R.string.payment_hash_type
     PaymentProblem.NO_AMOUNT -> R.string.payment_no_amount
@@ -110,6 +111,7 @@ val PaymentProblem.isDanger: Boolean get() = when (this) {
     PaymentProblem.NOT_A_PAYMENT, PaymentProblem.DAMAGED, PaymentProblem.MIXED, PaymentProblem.TOO_LARGE,
     PaymentProblem.NEW_VERSION, PaymentProblem.TAPROOT, PaymentProblem.SPECIAL, PaymentProblem.NOT_VALID,
     PaymentProblem.TESTNET, PaymentProblem.COMPLETE, PaymentProblem.FINISHED, PaymentProblem.OTHER_WALLET, PaymentProblem.OTHER_PATH,
+    PaymentProblem.LONG_PATH,
     PaymentProblem.NO_AMOUNT, PaymentProblem.NO_PREVIOUS_PAYMENT, PaymentProblem.OTHER_CARD,
     PaymentProblem.ALREADY_SIGNED, PaymentProblem.NO_FINGERPRINT -> false
 }

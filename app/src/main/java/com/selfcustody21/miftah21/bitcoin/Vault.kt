@@ -65,6 +65,9 @@ enum class VaultProblem {
     /** A setup text where a key says that it is for another kind of address, such as a Ypub in a Native SegWit vault. */
     KEY_TYPE,
 
+    /** A card can never sign for a key at such a path: see [Vault.hasRoom]. */
+    LONG_PATH,
+
     /** Unknown, or something is missing. Miftah21 never guesses the rest. */
     NOT_SUPPORTED,
 }
@@ -95,6 +98,9 @@ class Vault private constructor(
             val body = "$start${if (isSorted) "sortedmulti" else "multi"}($threshold,$list)$end"
             return if (hasChecksum) "$body#${DescriptorChecksum.of(body)}" else body
         }
+
+    /** False when a path is too long for a card. A new vault like that is refused. An older version could still save one. */
+    val hasRoom get() = keys.all { it.path.hasRoom }
 
     fun hasFingerprint(fingerprint: String?) = keys.any { it.fingerprint.equals(fingerprint, ignoreCase = true) }
 
@@ -140,6 +146,11 @@ class Vault private constructor(
 
         /** [hadChecksum]: the QR code around the text had its own checksum, and it was right. */
         fun parse(text: String, hadChecksum: Boolean = false): VaultResult {
+            val result = scanned(text, hadChecksum)
+            return if (result is VaultResult.Valid && !result.vault.hasRoom) VaultResult.Invalid(VaultProblem.LONG_PATH) else result
+        }
+
+        private fun scanned(text: String, hadChecksum: Boolean): VaultResult {
             if (MultisigSetup.hasSeed(text)) return VaultResult.Invalid(VaultProblem.PRIVATE_KEY)
             if (text.length <= MultisigSetup.MAX_LENGTH && MultisigSetup.isOne(text)) return setup(text, hadChecksum)
             return when (val result = read(text.trim())) {
@@ -148,7 +159,10 @@ class Vault private constructor(
             }
         }
 
-        /** Reads what [Vault.descriptor] gave, with the same strict rules as a scanned one. Null when it is anything else. */
+        /**
+         * Reads what [Vault.descriptor] gave, with the same strict rules as a scanned one. Null when it is anything else. Only
+         * a long path is allowed, so that a file of an older version still opens.
+         */
         fun ofDescriptor(text: String): Vault? = read(text, MAX_DESCRIPTOR) as? Vault
 
         private fun setup(text: String, hadChecksum: Boolean): VaultResult {

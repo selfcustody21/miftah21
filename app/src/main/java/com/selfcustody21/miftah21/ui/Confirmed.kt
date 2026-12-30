@@ -98,6 +98,9 @@ enum class Doubt(@StringRes val text: Int) {
     /** A fake card can give any key. */
     FAKE_CARD(R.string.address_fake_card),
 
+    /** From a file of an older version. No card can sign for a key at such a path. */
+    LONG_PATH(R.string.address_long_path),
+
     /** The saved vaults are locked, so there could be such a difference. */
     NOT_COMPARED(R.string.address_not_compared),
 
@@ -112,6 +115,7 @@ val AddressStep.Done.doubt: Doubt?
             outcome != AddressOutcome.FOUND -> null
             vault != null && vault.differences.isNotEmpty() -> Doubt.DIFFERENT_VAULT
             card.authenticity == Authenticity.MISMATCH -> Doubt.FAKE_CARD
+            vault != null && !vault.vault.hasRoom -> Doubt.LONG_PATH
             vault != null && !vault.isCompared -> Doubt.NOT_COMPARED
             vault != null && !vault.isTrusted -> Doubt.NOT_CONFIRMED
             else -> null

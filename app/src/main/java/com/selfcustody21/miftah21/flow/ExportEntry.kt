@@ -53,7 +53,10 @@ class ExportEntry {
     val problem: PathProblem?
         get() = when (kind) {
             ExportField.ACCOUNT -> if (account == null) PathProblem.NUMBER_TOO_BIG else null
-            ExportField.PATH -> (KeyPath.parse(text) as? PathResult.Invalid)?.problem
+            ExportField.PATH -> when (val result = KeyPath.parse(text)) {
+                is PathResult.Valid -> PathProblem.TOO_LONG.takeIf { !result.path.hasRoom }
+                is PathResult.Invalid -> result.problem
+            }
         }
 
     private val account: Int?
@@ -62,11 +65,11 @@ class ExportEntry {
     /** The new choice, or null while there is a problem. */
     fun result(choice: ExportChoice): ExportChoice? = when (kind) {
         ExportField.ACCOUNT -> account?.let { choice.copy(account = it, customPath = null) }
-        ExportField.PATH -> (KeyPath.parse(text) as? PathResult.Valid)?.let { choice.copy(customPath = it.path) }
+        ExportField.PATH -> (KeyPath.parse(text) as? PathResult.Valid)?.takeIf { it.path.hasRoom }?.let { choice.copy(customPath = it.path) }
     }
 
     private companion object {
-        /** "m" and 10 steps of "/2147483647'". */
-        const val MAX_PATH_LENGTH = 1 + KeyPath.MAX_STEPS * 12
+        /** "m" and 8 steps of "/2147483647'". */
+        const val MAX_PATH_LENGTH = 1 + KeyPath.MAX_ACCOUNT_STEPS * 12
     }
 }

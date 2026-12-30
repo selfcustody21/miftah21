@@ -48,6 +48,9 @@ enum class PaymentProblem {
     /** The vault that was scanned for it looks like a saved one, but something is different. */
     DIFFERENT_VAULT,
 
+    /** Everything fits, but a key of the saved vault has a path that is too long for a card. */
+    LONG_PATH,
+
     /** The keys in the payment are not the keys of the vault. */
     OTHER_KEYS,
     HASH_TYPE,

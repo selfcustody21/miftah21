@@ -83,6 +83,7 @@ private fun taprootReason(card: CardOverview): Int = when (taprootStatus(card.ve
 /** Not every wallet app supports these. */
 @StringRes
 private fun ExportChoice.advice(): Int? = when {
+    isUnknownSingle -> R.string.export_path_single
     customPath != null -> R.string.export_check_path
     type.title() == R.string.export_native -> null
     else -> R.string.export_check_type
@@ -144,7 +145,7 @@ fun ChooseExportScreen(
                 ) { onEdit(ExportField.PATH) }
             }
         }
-        if (isCustom) Notice(stringResource(R.string.export_check_path))
+        if (isCustom) choice.advice()?.let { Notice(stringResource(it)) }
         Text(stringResource(R.string.export_next), style = MiftahText.Body)
         PillButton(stringResource(R.string.export_continue), onContinue, Modifier.fillMaxWidth())
     }

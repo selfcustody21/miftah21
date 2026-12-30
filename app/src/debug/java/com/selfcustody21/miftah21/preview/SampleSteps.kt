@@ -7,6 +7,7 @@ import com.selfcustody21.miftah21.bitcoin.AddressKeys
 import com.selfcustody21.miftah21.bitcoin.AddressPlace
 import com.selfcustody21.miftah21.bitcoin.AddressProblem
 import com.selfcustody21.miftah21.bitcoin.AddressResult
+import com.selfcustody21.miftah21.bitcoin.Base58
 import com.selfcustody21.miftah21.bitcoin.BitcoinAddress
 import com.selfcustody21.miftah21.bitcoin.ExportChoice
 import com.selfcustody21.miftah21.bitcoin.KeyPath
@@ -63,7 +64,7 @@ object SampleSteps {
     private val ready = SampleCards.all.getValue("ready")
     private val readyV12 = ready.copy(version = AppletVersion(0, 12, 0, 5))
     private val multisig = ExportChoice(WalletType.MULTISIG_NATIVE_SEGWIT)
-    private val longPath = KeyPath(List(KeyPath.MAX_STEPS) { PathStep(Int.MAX_VALUE, true) })
+    private val longPath = KeyPath(List(KeyPath.MAX_ACCOUNT_STEPS) { PathStep(Int.MAX_VALUE, true) })
     private val custom = ExportChoice(customPath = KeyPath(listOf(PathStep(45, true), PathStep(3, false))))
     private fun edit(field: ExportField) = Step.EditExport(ready, identity, ExportChoice(), field)
     private val emptied = SampleCards.all.getValue("noseed_nopin")
@@ -125,6 +126,14 @@ object SampleSteps {
     private val company = SavedVault("Company", threeOfFive.vault)
     val savedVaults = listOf(family, company)
     private val listed = twoOfThree.copy(name = "Family")
+
+    /** From a file of an older version: the last key is 9 steps deep. */
+    private val longVault = family.vault.keys.last().let { key ->
+        val deep = Base58.encode(Base58.decode(key.xpub)!!.also { it[4] = 9 })
+        val text = family.vault.descriptor.substringBefore("#").replace(key.xpub, deep)
+            .replace("${key.fingerprint}/${key.path.withoutRoot}", "${key.fingerprint}/" + "0'/".repeat(8) + key.path.steps.last())
+        AddressWallet.Shared(checkNotNull(Vault.ofDescriptor(text)), "Old vault")
+    }
 
     /** One key is swapped, like an attacker would do. */
     private val swapped = shared(
@@ -271,6 +280,7 @@ object SampleSteps {
         "export_v12" to Step.ChooseExport(readyV12, identity, ExportChoice(WalletType.SINGLE_LEGACY)),
         "export_multisig" to Step.ChooseExport(ready, identity, multisig),
         "export_custom" to Step.ChooseExport(ready, identity, ExportChoice(customPath = longPath)),
+        "export_custom_standard" to Step.ChooseExport(ready, identity, ExportChoice(customPath = WalletType.SINGLE_NATIVE_SEGWIT.path(3))),
         "account" to edit(ExportField.ACCOUNT),
         "account_big" to edit(ExportField.ACCOUNT),
         "path" to edit(ExportField.PATH),
@@ -333,12 +343,14 @@ object SampleSteps {
         "vault_confirmed" to AddressStep.Start(ready, identity, confirmed),
         "vault_second" to AddressStep.Start(vaultCard, identity, second),
         "vault_saved" to AddressStep.Start(vaultCard, identity, listed.copy(isAutomatic = true)),
+        "vault_saved_long_path" to AddressStep.Start(vaultCard, identity, longVault),
         "vault_different" to AddressStep.Start(vaultCard, identity, swapped),
         "vault_locked" to AddressStep.Start(vaultCard, identity, twoOfThree.copy(isCompared = false)),
         "vault_choose" to AddressStep.ChooseVault(vaultCard, identity),
         "vault_choose_none" to AddressStep.ChooseVault(ready.copy(masterFingerprint = "00000000"), identity),
         "vault_found_no_lock" to inVault,
         "vault_found_saved" to inVault.copy(check = inVault.check.copy(wallet = listed)),
+        "vault_found_long_path" to inVault.copy(check = inVault.check.copy(wallet = longVault)),
         "vault_found_different" to inVault.copy(check = inVault.check.copy(wallet = swapped)),
         "vault_found_different_change" to
             inVault.copy(check = inVault.check.copy(wallet = swapped), place = AddressPlace(true, 3)),
@@ -578,7 +590,7 @@ object SampleSteps {
     /** Typed after deleting what was there. */
     val entries = mapOf(
         "account_big" to "9999999999",
-        "path_long" to List(KeyPath.MAX_STEPS) { "2147483647'" }.joinToString("/"),
+        "path_long" to List(KeyPath.MAX_ACCOUNT_STEPS + 1) { "214748364'" }.joinToString("/"),
         "path_incomplete" to "84'/0'/",
         "path_taproot" to "86'/0'/0'",
         "path_taproot_v12" to "86'/0'/0'",

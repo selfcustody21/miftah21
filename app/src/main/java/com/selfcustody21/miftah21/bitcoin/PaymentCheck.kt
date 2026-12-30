@@ -36,6 +36,8 @@ object PaymentCheck {
         }
         val total = inputs.sumOf { it.amount }
         if (total > TransactionOutput.MAX_AMOUNT || outputs.sumOf { it.amount } > total) throw Refused(PaymentProblem.WRONG_AMOUNTS)
+        // The last one, so that it is only said about a payment that is really from this vault.
+        if (wallet.vault?.hasRoom == false) throw Refused(PaymentProblem.LONG_PATH)
         PaymentResult.Valid(Payment(psbt, wallet, inputs, outputs))
     } catch (refused: Refused) {
         PaymentResult.Invalid(refused.problem)

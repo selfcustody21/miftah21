@@ -51,7 +51,7 @@ val VaultProblem.isDanger: Boolean get() = when (this) {
     VaultProblem.WRONG_CHECKSUM, VaultProblem.PRIVATE_KEY, VaultProblem.KEY_COUNT, VaultProblem.REPEATED_KEY -> true
     VaultProblem.NOT_A_VAULT, VaultProblem.ANIMATED, VaultProblem.DAMAGED, VaultProblem.MIXED, VaultProblem.TOO_LARGE,
     VaultProblem.TESTNET, VaultProblem.TAPROOT, VaultProblem.NOT_SUPPORTED, VaultProblem.PAYMENT, VaultProblem.FIELDS,
-    VaultProblem.KEY_TYPE, VaultProblem.NOT_SORTED, VaultProblem.FORMAT -> false
+    VaultProblem.KEY_TYPE, VaultProblem.NOT_SORTED, VaultProblem.FORMAT, VaultProblem.LONG_PATH -> false
 }
 
 @StringRes
@@ -66,6 +66,7 @@ fun VaultProblem.message(): Int = when (this) {
     VaultProblem.TAPROOT -> R.string.vault_taproot
     VaultProblem.PRIVATE_KEY -> R.string.vault_private
     VaultProblem.KEY_TYPE -> R.string.vault_key_type
+    VaultProblem.LONG_PATH -> R.string.vault_long_path
     VaultProblem.NOT_SUPPORTED -> R.string.vault_not_supported
     VaultProblem.PAYMENT -> R.string.vault_payment
     VaultProblem.FIELDS -> R.string.vault_fields
@@ -273,6 +274,7 @@ internal fun ConfirmKeys(wallet: AddressWallet.Shared, onConfirm: () -> Unit, is
 internal fun VaultFacts(vault: Vault, isAlwaysWhole: Boolean = false) {
     // A hacked wallet app can keep the fingerprint and path of a key, and change only the key.
     var showsKeys by remember(vault) { mutableStateOf(isAlwaysWhole) }
+    if (!vault.hasRoom) Notice(stringResource(R.string.saved_long_path))
     WhiteCard {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Fact(stringResource(R.string.vault_signatures), stringResource(R.string.vault_of, vault.threshold, vault.keys.size))
@@ -376,9 +378,9 @@ fun AddressDoneScreen(
         val doubt = step.doubt
         when {
             confirmed != null -> Confirmed(confirmed)
-            // It matches, but that is not good news, so it has no color. Orange when the user can still do something.
+            // It matches, but that is not good news, so it has no color. Orange when the user should do something.
             doubt != null -> {
-                if (doubt == Doubt.NOT_CONFIRMED) Notice(stringResource(doubt.text), style = MiftahText.Item)
+                if (doubt == Doubt.NOT_CONFIRMED || doubt == Doubt.LONG_PATH) Notice(stringResource(doubt.text), style = MiftahText.Item)
                 else WhiteCard { Text(stringResource(doubt.text), style = MiftahText.Item, modifier = Modifier.padding(20.dp)) }
                 if (step.place?.isChange == true) Notice(stringResource(R.string.address_change_warning))
             }

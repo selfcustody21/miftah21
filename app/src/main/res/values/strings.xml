@@ -211,6 +211,7 @@
     <string name="export_taproot_later">Taproot is not available yet</string>
     <string name="export_check_type">Check that your wallet app supports this type</string>
     <string name="export_check_path">Check that your wallet app supports this path</string>
+    <string name="export_path_single">Miftah21 cannot verify addresses or sign payments of a single wallet with this path. It works only for a multisig vault. Check that your wallet app supports this path.</string>
     <string name="export_advanced">Advanced</string>
     <string name="export_account">Account number</string>
     <string name="export_account_info">Usually 0. Use another number only if your wallet has several accounts.</string>
@@ -221,7 +222,7 @@
     <string name="export_continue">Continue</string>
     <string name="export_save">Save</string>
     <string name="export_path_incomplete">Not complete yet. Example: m/84\'/0\'/0\'</string>
-    <string name="export_path_too_long">Too long. A path has at most 10 steps.</string>
+    <string name="export_path_too_long">Too long. A path can have at most 8 steps here, because every address needs 2 more, and the card allows 10.</string>
     <string name="export_number_too_big">This number is too big. The largest is 2147483647.</string>
     <string name="export_other_coin">Only Bitcoin paths work here. The second number must be 0\'.</string>
     <string name="export_tap_body">Hold it still until your public key is read. This can take a few seconds. If the card is already on the phone, lift it and put it back.</string>
@@ -277,6 +278,7 @@
     <string name="address_yours">This address belongs to your card</string>
     <string name="address_other_vault">The address matches the vault you scanned, but that vault is different from your saved one. Do not use it until you are sure.</string>
     <string name="address_fake_card">The address matches the key that this card gave. A fake card can give a wrong key.</string>
+    <string name="address_long_path">This address matches your saved vault, but do not use it. A public key in this vault has a path with more than 8 steps. A Satochip card cannot sign with such a path.</string>
     <string name="address_not_confirmed">This address matches the vault you scanned, but you did not confirm its public keys. Compare them with your own backup before you use this address.</string>
     <string name="address_not_compared">The address matches the vault you scanned. But Miftah21 did not compare that vault with your saved ones, because they are locked. Open them to be sure.</string>
     <string name="address_change_warning">This is a change address. Your wallet uses it for money that comes back to you. Do not give it to others. Use a receive address to get paid.</string>
@@ -333,6 +335,8 @@
     <string name="vault_taproot">This is a Taproot vault. Taproot is not available yet.</string>
     <string name="vault_private">This QR code contains a seed or a private key. Do not show it to anyone, and do not scan it with any app.</string>
     <string name="vault_key_type">A public key in this vault is for another kind of address (Ypub or Zpub). Check the vault in your wallet app, then export it again.</string>
+    <string name="vault_long_path">A public key in this vault has a path with more than 8 steps. Every address needs 2 more, and a Satochip card allows only 10. So a card could never sign with it. Use a shorter path in your wallet app.</string>
+    <string name="saved_long_path">A public key in this vault has a path with more than 8 steps. Every address needs 2 more, and a Satochip card allows only 10. So a card can never sign with it, and Miftah21 never confirms an address or a payment of this vault.</string>
     <string name="vault_not_supported">Miftah21 does not know this kind of vault, or a part is missing. Every public key needs its master fingerprint, path and xpub.</string>
     <string name="vault_payment">This is a payment, not a vault. To sign it, use Sign payment.</string>
     <string name="vault_fields">A field in this vault is missing or is there twice. Miftah21 needs one Name, Policy and Format, and a Derivation for the public keys.</string>
@@ -814,6 +818,7 @@
     <string name="payment_no_fingerprint">Your wallet app does not know the master fingerprint of this card, or of another signer. Export the wallet again from Miftah21, and add it to your wallet app again.</string>
     <string name="payment_changed_vault">This payment looks like it is from your saved vault, but something is different: a public key, a rule, the type or a path is different. Miftah21 does not sign it. If you did not change your vault, your wallet app may be hacked.</string>
     <string name="payment_different_vault">The vault that you scanned looks like your saved vault, but something in it is different. Miftah21 signs this payment only with the right vault.</string>
+    <string name="payment_long_path">This payment is from your saved vault, but a public key in this vault has a path with more than 8 steps. A Satochip card cannot sign with such a path, so Miftah21 does not sign with this vault.</string>
     <string name="payment_other_path">The public key for this payment is at an unusual place (path). Miftah21 signs only standard wallets.</string>
     <string name="payment_other_keys">The keys in this payment are not the keys of this vault. Someone may have changed them.</string>
     <string name="payment_other_key">The key in this payment is not the key of your card. Someone may have changed it.</string>

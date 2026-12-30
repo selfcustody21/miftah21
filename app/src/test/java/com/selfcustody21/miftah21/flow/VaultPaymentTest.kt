@@ -910,4 +910,43 @@ class VaultPaymentTest {
         assertNull(Multisig.read(OutputScript.ofKeyHash(ByteArray(20))))
         assertEquals(10, KeyPath.MAX_STEPS)
     }
+
+    private fun path(steps: Int) = "m" + "/0'".repeat(steps - 1) + "/2'"
+
+    private fun deep(ownSteps: Int, otherSteps: Int) =
+        "wsh(sortedmulti(2,${anna.account(path(ownSteps))}/<0;1>/*,${ben.account(path(otherSteps))}/<0;1>/*))"
+
+    @Test
+    fun aNewVaultMustHaveRoomForAddresses() {
+        for ((own, other) in listOf(8 to 8, 9 to 4, 4 to 9, 10 to 10)) {
+            val result = Vault.parse(deep(own, other))
+            if (own == 8) assertEquals(8, (result as VaultResult.Valid).vault.keys[0].path.steps.size)
+            else assertEquals("$own $other", VaultResult.Invalid(VaultProblem.LONG_PATH), result)
+        }
+        // At the limit everything works.
+        val vault = (Vault.parse(deep(8, 8)) as VaultResult.Valid).vault
+        save("Deep" to vault)
+        open()
+        scan(payment(vault))
+        answer()
+        assertEquals("Deep", review().vaultName)
+        assertEquals(1, sign().signed.payment.signatures)
+    }
+
+    /** A file of an older version still opens. It can be renamed and deleted, but it is never used for a payment. */
+    @Test
+    fun anOldSavedVaultWithALongPathIsNeverUsed() {
+        for ((own, other) in listOf(9 to 4, 10 to 10, 4 to 9)) {
+            val old = checkNotNull(Vault.ofDescriptor(deep(own, other)))
+            save("Old" to old, "Family" to family)
+            open()
+            scan(payment(old))
+            answer()
+            refused(PaymentProblem.LONG_PATH)
+            assertEquals(listOf("Old", "Family"), flow.savedVaults?.map { it.name })
+            // The other vault in the same file works.
+            scanAgain(payment())
+            assertEquals("Family", review().vaultName)
+        }
+    }
 }

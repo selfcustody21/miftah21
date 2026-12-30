@@ -2042,7 +2042,7 @@ class CardFlow(
 
     fun choose(choice: ExportChoice) = onButton {
         val current = step
-        if (current is Step.ChooseExport && !choice.path.isTaproot) step = current.copy(choice = choice)
+        if (current is Step.ChooseExport && !choice.path.isTaproot && choice.path.hasRoom) step = current.copy(choice = choice)
     }
 
     fun edit(field: ExportField) = onButton {

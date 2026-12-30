@@ -30,4 +30,10 @@ data class ExportChoice(
 ) {
     val path: KeyPath
         get() = customPath ?: type.path(account)
+
+    /** Miftah21 finds single wallets only at the standard paths, for addresses and for payments. */
+    val isUnknownSingle: Boolean
+        get() = customPath != null && WalletType.entries.none { type ->
+            !type.isTaproot && !type.isMultisig && customPath.steps.getOrNull(2)?.let { it.hardened && type.path(it.number) == customPath } == true
+        }
 }

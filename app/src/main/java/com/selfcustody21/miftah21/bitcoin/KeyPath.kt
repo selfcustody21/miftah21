@@ -29,6 +29,10 @@ data class KeyPath(val steps: List<PathStep>) {
     val isForAnotherCoin: Boolean
         get() = steps[0].number in PATHS_WITH_COIN && steps.size > 1 && steps[1] != PathStep(0, true)
 
+    /** The card can still make the keys of the addresses below it. */
+    val hasRoom: Boolean
+        get() = steps.size <= MAX_ACCOUNT_STEPS
+
     /** Without the "m/" at the start. */
     val withoutRoot: String
         get() = steps.joinToString("/")
@@ -38,6 +42,9 @@ data class KeyPath(val steps: List<PathStep>) {
     companion object {
         /** A Satochip card accepts at most 10 steps. */
         const val MAX_STEPS = 10
+
+        /** Every address needs two more steps, so a longer account can never be used for signing. */
+        const val MAX_ACCOUNT_STEPS = MAX_STEPS - 2
         private val PATHS_WITH_COIN = setOf(44, 48, 49, 84, 86)
         private val FORMAT = Regex("m(/(0|[1-9][0-9]{0,9})'?)+")
 
