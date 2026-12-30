@@ -957,6 +957,39 @@ class VaultPaymentTest {
         }
     }
 
+    /** Without the vault, only the payment says where the card's keys are. */
+    @Test
+    fun onlyBitcoinPathsWithoutTheVault() {
+        val keys = "${anna.account("m/48'/0'/0'/2'")}/<0;1>/*,${ben.account("m/48'/0'/0'/2'")}/<0;1>/*"
+        val good = all((Vault.parse("wsh(sortedmulti(2,$keys))") as VaultResult.Valid).vault)
+        fun at(vararg account: PathStep, owner: TestSeed = anna) = good.withInputs(good.inputs.map { input ->
+            PsbtFields(input.all.map { field ->
+                val isOwner = field.type == InputField.KEY && field.value.take(4) == PublishedKeys.hex(owner.fingerprint).toList()
+                val path = account.toList() + PathStep(0, false) + PathStep(0, false)
+                if (isOwner) PsbtField(field.key, PaymentMaker.origin(owner.fingerprint, path)) else field
+            })
+        })
+        fun hard(vararg numbers: Int) = numbers.map { PathStep(it, true) }.toTypedArray()
+        open()
+        scan(at(*hard(48, 0, 0, 2)))
+        review()
+        for ((account, problem) in listOf(
+            hard(48, 2, 0, 2) to PaymentProblem.OTHER_PATH, hard(44, 60, 0) to PaymentProblem.OTHER_PATH,
+            hard(84, 145, 0) to PaymentProblem.OTHER_PATH, arrayOf(PathStep(48, true), PathStep(0, false)) to PaymentProblem.OTHER_PATH,
+            hard(48, 1, 0, 2) to PaymentProblem.TESTNET,
+            hard(86, 0, 0) to PaymentProblem.TAPROOT, hard(48, 0, 0, 3) to PaymentProblem.TAPROOT,
+        )) {
+            again(at(*account))
+            assertEquals(account.joinToString("/"), problem, at<SignStep.Scan>().problem)
+        }
+        // Paths of the others say nothing about this card, and a path of no standard has no coin.
+        again(at(*hard(48, 2, 0, 2), owner = ben))
+        review()
+        again(at(*hard(45, 7)))
+        review()
+        assertEquals(0, card.hashesSigned.size)
+    }
+
     private fun scanAgain(psbt: Psbt) {
         flow.scanPayment()
         scan(psbt)

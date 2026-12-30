@@ -640,7 +640,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         lastTryConfirmed: Boolean,
         read: (CardSession) -> WalletKey,
     ): PinResult {
-        if (path.isTaproot || path.isForAnotherCoin) {
+        if (isNotAllowed(path)) {
             pin.fill(0)
             return PinResult.Failed(CardError.PATH_NOT_ALLOWED)
         }
@@ -715,12 +715,23 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         lastTryConfirmed: Boolean = false,
         onStart: () -> Unit = {},
         onSigned: (Int) -> Unit = {},
-    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed) { session ->
+    ): PinResult {
+        // The payment was checked before. This is the last place before the card, with the same rule as for an export.
+        if ((approval.ownOrigins.map { it.path } + approval.claimedKeys.keys).any(::isNotAllowed)) {
+            pin.fill(0)
+            return PinResult.Failed(CardError.PATH_NOT_ALLOWED)
+        }
+        return withPin(transport, expected, pin, lastTryConfirmed) { signWith(it, approval, onStart, onSigned) }
+    }
+
+    private fun isNotAllowed(path: KeyPath) = path.isTaproot || path.isForAnotherCoin
+
+    private fun signWith(session: CardSession, approval: Approval, onStart: () -> Unit, onSigned: (Int) -> Unit): PinResult {
         val now = session.readStatus()
         if (now.pinTriesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
         fun stop(reason: SignStop) = PinResult.NotSigned(reason, now.pinTriesLeft)
-        if (now.has2FA) return@withPin stop(SignStop.TWO_FACTOR)
-        if (!now.hasSeed) return@withPin stop(SignStop.OTHER_KEY)
+        if (now.has2FA) return stop(SignStop.TWO_FACTOR)
+        if (!now.hasSeed) return stop(SignStop.OTHER_KEY)
         fun has(path: KeyPath, isRight: (WalletKey) -> Boolean): Boolean {
             val own = session.readWalletKey(path, isForExport = false)
             return isRight(own).also { own.clear() }
@@ -729,15 +740,15 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             approval.claimedKeys.all { (account, keys) ->
                 has(account) { own -> own.node?.let { node -> keys.all { it.isBelow(node) } } == true }
             }
-        if (!areRight) return@withPin stop(SignStop.OTHER_KEY)
+        if (!areRight) return stop(SignStop.OTHER_KEY)
         onStart()
         // Inputs with the same key come together, so the card makes each key only once.
         val signatures = arrayOfNulls<ByteArray>(approval.toSign.size)
         approval.toSign.withIndex().groupBy { it.value.path }.values.flatten().forEachIndexed { done, (at, one) ->
-            signatures[at] = session.sign(one) ?: return@withPin stop(SignStop.FALSE_SIGNATURE)
+            signatures[at] = session.sign(one) ?: return stop(SignStop.FALSE_SIGNATURE)
             onSigned(done + 1)
         }
-        PinResult.Signed(signatures.map { it!! }, now.pinTriesLeft)
+        return PinResult.Signed(signatures.map { it!! }, now.pinTriesLeft)
     }
 
     /**

@@ -5,6 +5,8 @@ package com.selfcustody21.miftah21.card
 
 import com.selfcustody21.miftah21.bitcoin.Approval
 import com.selfcustody21.miftah21.bitcoin.ApprovalResult
+import com.selfcustody21.miftah21.bitcoin.KeyPath
+import com.selfcustody21.miftah21.bitcoin.PathStep
 import com.selfcustody21.miftah21.bitcoin.PaymentCheck
 import com.selfcustody21.miftah21.bitcoin.PaymentMaker
 import com.selfcustody21.miftah21.bitcoin.PaymentResult
@@ -100,6 +102,22 @@ class SignTest {
         val first = (reader.read(card().newTap()) as ReadResult.Card).identity
         assertEquals(PinResult.Failed(CardError.DIFFERENT_CARD), other.sign(identity = first))
         assertTrue(other.pinsSent.isEmpty())
+    }
+
+    /** The last check, also when the payment came past all others. The card is not even asked for the PIN. */
+    @Test
+    fun noKeyOfAnotherCoinIsRead() {
+        for (text in listOf("m/84'/2'/0'", "m/48'/60'/0'/2'", "m/86'/0'/0'", "m/48'/0'/0'/3'")) {
+            val path = KeyPath(text.split("/").drop(1).map { PathStep(it.dropLast(1).toInt(), true) })
+            val wallet = SigningWallet.of(
+                WalletType.SINGLE_NATIVE_SEGWIT, WalletKey.of(anna.fingerprint, path, anna.account(path).substringAfter("]"))!!,
+            )!!
+            for (version in VERSIONS) {
+                val card = card(version)
+                assertEquals(text, PinResult.Failed(CardError.PATH_NOT_ALLOWED), card.sign(approval(wallet)))
+                assertTrue(card.pinsSent.isEmpty() && card.pathsRead.isEmpty() && card.hashesSigned.isEmpty())
+            }
+        }
     }
 
     @Test

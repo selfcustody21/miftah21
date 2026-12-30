@@ -125,7 +125,10 @@ object PaymentCheck {
         val own = claims.filter { it.fingerprint == card }.map { claim ->
             val end = place(claim.path.takeLast(2)) ?: throw Refused(PaymentProblem.OTHER_PATH)
             if (claim.path.size !in 3..KeyPath.MAX_STEPS) throw Refused(PaymentProblem.OTHER_PATH)
-            OwnKey(KeyPath(claim.path.dropLast(2)), end, claim.key)
+            val account = KeyPath(claim.path.dropLast(2))
+            if (account.isTaproot) throw Refused(PaymentProblem.TAPROOT)
+            if (account.isForAnotherCoin) throw Refused(PaymentProblem.OTHER_PATH)
+            OwnKey(account, end, claim.key)
         }.sortedBy { it.account.toString() }
         if (own.isEmpty()) throw Refused(PaymentProblem.OTHER_CARD)
         return PaymentInput(

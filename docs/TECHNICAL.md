@@ -484,7 +484,7 @@ A card with the red certificate warning or with 2FA is refused before the scan.
 
 | Check | Rule |
 |---|---|
-| Wallet | The keys come from the card, or from the vault that you scanned or saved. Never from the payment. Every input must be from that one wallet. If you continue without the vault, nothing counts as yours, see above. |
+| Wallet | The keys come from the card, or from the vault that you scanned or saved. Never from the payment. Every input must be from that one wallet. If you continue without the vault, nothing counts as yours, see above. Paths of other coins and Taproot paths are refused, also without the vault, and once more before a key is read from the card. |
 | Amounts | When the full previous payment is there, its hash must fit. Legacy always needs it. With more than one SegWit input and no full previous payments, an orange box says that Miftah21 cannot check the amounts, and that the real fee could be much higher. You must confirm this before you can sign. |
 | Same input again | Miftah21 remembers the inputs it signed and their amounts, only in memory, until Android ends the app. The same input with another amount is refused. |
 | Change | The address is calculated from the wallet's keys. When the payment says "this wallet" and the address is different, it is refused. |

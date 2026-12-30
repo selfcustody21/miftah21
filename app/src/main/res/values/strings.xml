@@ -37,7 +37,7 @@
     <string name="error_bad_reply">The card did not answer clearly. Tap it again and hold it still.</string>
     <string name="error_different">This is a different card. Use the card from your first tap.</string>
     <string name="error_too_old">This card is too old. Miftah21 needs version 0.12 or newer. It can show this card, but it will not ask for its PIN.</string>
-    <string name="error_path">Miftah21 cannot export this path.</string>
+    <string name="error_path">Miftah21 cannot use this path.</string>
     <string name="error_busy">The last card is still being checked. Wait a moment, then tap again.</string>
     <string name="error_pin_stopped">Miftah21 was closed while your PIN was being checked. One try may have been used. Tap your card to see the tries left.</string>
 

@@ -41,15 +41,18 @@ class TestSeed(seed: ByteArray) {
     fun publicKey(key: BigInteger): ByteArray = FakeCard.CURVE.g.multiply(key).getEncoded(true)
 
     /** "[fingerprint/path]xpub", as a card shows it. */
-    fun account(path: String): String {
-        val steps = (KeyPath.parse(path) as PathResult.Valid).path.steps
+    fun account(path: String) = account((KeyPath.parse(path) as PathResult.Valid).path)
+
+    /** Also for a path that Miftah21 does not accept. */
+    fun account(path: KeyPath): String {
+        val steps = path.steps
         val (key, chain) = derive(steps)
         val parent = Hashes.hash160(publicKey(derive(steps.dropLast(1)).first)).copyOf(4)
         val last = steps.last().let { if (it.hardened) it.number or Int.MIN_VALUE else it.number }
         val number = ByteArray(4) { (last ushr (24 - 8 * it)).toByte() }
         val version = byteArrayOf(0x04, 0x88.toByte(), 0xB2.toByte(), 0x1E)
         val xpub = Base58.encode(version + steps.size.toByte() + parent + number + chain + publicKey(key))
-        return "[$fingerprint/${path.removePrefix("m/")}]$xpub"
+        return "[$fingerprint/${steps.joinToString("/") { "${it.number}${if (it.hardened) "'" else ""}" }}]$xpub"
     }
 
     fun sign(path: List<PathStep>, hash: ByteArray, isHigh: Boolean = false) = sign(derive(path).first, hash, isHigh)
