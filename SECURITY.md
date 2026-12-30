@@ -45,8 +45,9 @@ Use the newest Android that you can. Allow accessibility access only for apps th
 - **Your backup.** Who has your seed words has your bitcoin. If you lose both the card and the words, nobody can help.
 - **Special hardware between the phone and the card.** It could fake a status, for example "Seed removed" or "Card reset". Before you give
   a card away, check it again with another phone or reader.
-- **A card that lies about its random numbers.** A manipulated card could leak its key through its signatures. No app can see that
-  in one signature. Buy cards only from a source you trust.
+- **A card with bad software** could hide secret data in its signatures. Miftah21 cannot see this, because Satochip cards do not support
+  a check for it (anti-klepto, also called anti-exfil). Use a genuine card, or install the official applet yourself. We want to support
+  this check when the Satochip applet offers it.
 - **A fake card without a certificate.** Cards that you make yourself have none either, so Miftah21 cannot tell them apart.
 - **Memory.** Miftah21 wipes secrets after use, but Android can keep short-lived copies.
 - **Amounts of some SegWit payments.** If the wallet app leaves out the earlier payments, Miftah21 cannot check the amounts, and
