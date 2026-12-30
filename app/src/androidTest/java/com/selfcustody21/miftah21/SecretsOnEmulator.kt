@@ -155,7 +155,12 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
             node.contentDescription?.let { found += "$it" }
             for (i in 0 until node.childCount) look(node.getChild(i))
         }
-        look(ui.rootInActiveWindow?.takeIf { it.packageName == context.packageName })
+        // Right after the access of an app changed, Android has no page for a moment.
+        val end = System.nanoTime() + 5_000_000_000
+        do {
+            look(ui.rootInActiveWindow?.takeIf { it.packageName == context.packageName })
+            if (found.isEmpty()) Thread.sleep(100)
+        } while (found.isEmpty() && System.nanoTime() < end)
         check(found.isNotEmpty()) { "nothing can be read at all" }
         return found
     }
