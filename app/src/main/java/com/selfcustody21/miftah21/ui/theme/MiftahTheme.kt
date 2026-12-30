@@ -152,7 +152,6 @@ private val AppFont = FontFamily(
 )
 
 private val MonoFont = FontFamily(
-    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
     Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
 )
 
