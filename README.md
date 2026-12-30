@@ -40,8 +40,11 @@ For a DIY card, we recommend the NXP JCOP4 J3R180. The NXP JCOP3 J3H145 also wor
 The applet and its instructions are in the Satochip project. Miftah21 does not install it. **Installing the applet again erases the
 seed, keys and PIN on the card. Keep your seed backup.**
 
-Miftah21 treats a DIY card as a normal card. It only cannot show who made it: you see "No certificate" or "Maker not known to
-Miftah21". That is normal for a DIY card.
+Miftah21 treats a DIY card as a normal card. It only cannot show who made it. You see one of these two results:
+
+- **No certificate:** Normal for a DIY card. If you bought it as an original Satochip, ask the seller.
+- **Maker not known to Miftah21:** The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or
+  small-business card.
 
 ## What it does
 
@@ -81,8 +84,10 @@ person with these real cards:
 | J3R180 | 0.12-0.5 | early test versions | set up, seed import, export, one single wallet payment, factory reset |
 | J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 7 | set up, seed import, saving vaults, checking addresses, one single wallet payment and one vault payment, both signed and sent |
 | J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
+| J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 10 | installed from scratch, set up with PUK, seed import with passphrase, export, checking addresses, saving and renaming a vault, unlock PIN, change PIN, a card moved away too early, one single wallet payment and one vault payment, both signed and sent |
 
-These were test versions. The published version has version code 10. Parts of the app were changed after these tests.
+The published version has version code 11. Compared with version code 10, only two short texts about the card's maker changed.
+Parts of the app were changed after version codes 7 and 8.
 
 Remove seed, and signing a vault payment without the vault, also worked with a real card in a test version. The wallet apps in the
 tests with real cards were BlueWallet and Nunchuk.

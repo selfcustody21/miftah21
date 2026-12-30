@@ -20,8 +20,13 @@ The menu shows only what works for your card now. If you leave Miftah21, it forg
 
 **Colors:** green means that it was proven: by the card, or by Miftah21 from the keys of your card or vault. For a vault, green also needs that it is saved, or that you compared its public keys. Orange is something unusual. Red is danger: stop and read. Gray is normal.
 
-**Who made the card?** "Verified by Satochip" means that Satochip signed it. "No certificate" and "Maker not known to Miftah21" are
-normal for a card that you made yourself. **"Certificate does not match this card" may be a fake card. Do not use it.**
+**Who made the card?**
+
+- **Verified by Satochip:** Satochip signed it.
+- **No certificate:** Normal for a DIY card. If you bought it as an original Satochip, ask the seller.
+- **Maker not known to Miftah21:** The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or
+  small-business card.
+- **Certificate does not match this card:** It may be a fake card. **Do not use it.**
 
 ## Menu
 

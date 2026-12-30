@@ -48,7 +48,8 @@ Use the newest Android that you can. Allow accessibility access only for apps th
 - **A card with bad software** could hide secret data in its signatures. Miftah21 cannot see this, because Satochip cards do not support
   a check for it (anti-klepto, also called anti-exfil). Use a genuine card, or install the official applet yourself. We want to support
   this check when the Satochip applet offers it.
-- **A fake card without a certificate.** Cards that you make yourself have none either, so Miftah21 cannot tell them apart.
+- **A fake card without a certificate.** This is also normal for a DIY card, so Miftah21 cannot tell them apart. If you bought it as an
+  original Satochip, ask the seller.
 - **Memory.** Miftah21 wipes secrets after use, but Android can keep short-lived copies.
 - **Amounts of some SegWit payments.** If the wallet app leaves out the earlier payments, Miftah21 cannot check the amounts, and
   the real fee could be much higher. It warns you, and you must confirm it before you sign.

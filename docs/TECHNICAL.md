@@ -154,13 +154,13 @@ asking a genuine card for the answer.
 | Miftah21 shows | Meaning |
 |---|---|
 | **Verified by Satochip** (green) | Satochip signed this card's key |
-| **Maker not known to Miftah21** | The certificate belongs to this card, but Miftah21 does not know who signed it. The name in it is not shown, because anyone can write any name |
-| **No certificate** | Normal for a card that you made yourself. Applets up to 0.12-0.4 cannot have one |
+| **Maker not known to Miftah21** | The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or small-business card. The name in it is not shown, because anyone can write any name |
+| **No certificate** | Normal for a DIY card. If you bought it as an original Satochip, ask the seller. It is also normal for cards with an old applet version: up to 0.12-0.4 they cannot have one |
 | **Certificate does not match this card** (red) | It belongs to another card, or it claims a maker that Miftah21 knows and the signature is false. It may be a fake card |
 | **Not checked** | The card did not answer everything. **Check again** offers another tap |
 
-A card from an unknown maker or without a certificate is normal, for example when you made it yourself. So other screens
-say nothing about it. Only a card that may be fake gets a red warning, and Miftah21 does not import a seed into it.
+A card from an unknown maker or without a certificate is normal, for example a DIY card. So only the card page explains it, and
+other screens say nothing about it. Only a card that may be fake gets a red warning, and Miftah21 does not import a seed into it.
 
 A certificate that cannot be read at all counts as "Maker not known to Miftah21".
 
