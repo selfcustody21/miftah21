@@ -274,7 +274,7 @@ internal fun ConfirmKeys(wallet: AddressWallet.Shared, onConfirm: () -> Unit, is
 internal fun VaultFacts(vault: Vault, isAlwaysWhole: Boolean = false) {
     // A hacked wallet app can keep the fingerprint and path of a key, and change only the key.
     var showsKeys by remember(vault) { mutableStateOf(isAlwaysWhole) }
-    if (!vault.hasRoom) Notice(stringResource(R.string.saved_long_path))
+    if (!vault.fitsCard) Notice(stringResource(R.string.saved_long_path))
     WhiteCard {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Fact(stringResource(R.string.vault_signatures), stringResource(R.string.vault_of, vault.threshold, vault.keys.size))

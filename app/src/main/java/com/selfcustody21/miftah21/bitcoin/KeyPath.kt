@@ -30,7 +30,7 @@ data class KeyPath(val steps: List<PathStep>) {
         get() = steps[0].number in PATHS_WITH_COIN && steps.size > 1 && steps[1] != PathStep(0, true)
 
     /** The card can still make the keys of the addresses below it. */
-    val hasRoom: Boolean
+    val fitsCard: Boolean
         get() = steps.size <= MAX_ACCOUNT_STEPS
 
     /** Without the "m/" at the start. */

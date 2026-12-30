@@ -115,7 +115,7 @@ val AddressStep.Done.doubt: Doubt?
             outcome != AddressOutcome.FOUND -> null
             vault != null && vault.differences.isNotEmpty() -> Doubt.DIFFERENT_VAULT
             card.authenticity == Authenticity.MISMATCH -> Doubt.FAKE_CARD
-            vault != null && !vault.vault.hasRoom -> Doubt.LONG_PATH
+            vault != null && !vault.vault.fitsCard -> Doubt.LONG_PATH
             vault != null && !vault.isCompared -> Doubt.NOT_COMPARED
             vault != null && !vault.isTrusted -> Doubt.NOT_CONFIRMED
             else -> null

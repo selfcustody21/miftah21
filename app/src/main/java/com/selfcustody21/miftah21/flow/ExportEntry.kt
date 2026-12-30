@@ -54,7 +54,7 @@ class ExportEntry {
         get() = when (kind) {
             ExportField.ACCOUNT -> if (account == null) PathProblem.NUMBER_TOO_BIG else null
             ExportField.PATH -> when (val result = KeyPath.parse(text)) {
-                is PathResult.Valid -> PathProblem.TOO_LONG.takeIf { !result.path.hasRoom }
+                is PathResult.Valid -> PathProblem.TOO_LONG.takeIf { !result.path.fitsCard }
                 is PathResult.Invalid -> result.problem
             }
         }
@@ -65,7 +65,7 @@ class ExportEntry {
     /** The new choice, or null while there is a problem. */
     fun result(choice: ExportChoice): ExportChoice? = when (kind) {
         ExportField.ACCOUNT -> account?.let { choice.copy(account = it, customPath = null) }
-        ExportField.PATH -> (KeyPath.parse(text) as? PathResult.Valid)?.takeIf { it.path.hasRoom }?.let { choice.copy(customPath = it.path) }
+        ExportField.PATH -> (KeyPath.parse(text) as? PathResult.Valid)?.takeIf { it.path.fitsCard }?.let { choice.copy(customPath = it.path) }
     }
 
     private companion object {

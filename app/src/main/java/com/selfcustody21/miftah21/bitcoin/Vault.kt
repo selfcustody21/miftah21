@@ -65,7 +65,7 @@ enum class VaultProblem {
     /** A setup text where a key says that it is for another kind of address, such as a Ypub in a Native SegWit vault. */
     KEY_TYPE,
 
-    /** A card can never sign for a key at such a path: see [Vault.hasRoom]. */
+    /** A card can never sign for a key at such a path: see [Vault.fitsCard]. */
     LONG_PATH,
 
     /** Unknown, or something is missing. Miftah21 never guesses the rest. */
@@ -100,7 +100,7 @@ class Vault private constructor(
         }
 
     /** False when a path is too long for a card. A new vault like that is refused. An older version could still save one. */
-    val hasRoom get() = keys.all { it.path.hasRoom }
+    val fitsCard get() = keys.all { it.path.fitsCard }
 
     fun hasFingerprint(fingerprint: String?) = keys.any { it.fingerprint.equals(fingerprint, ignoreCase = true) }
 
@@ -147,7 +147,7 @@ class Vault private constructor(
         /** [hadChecksum]: the QR code around the text had its own checksum, and it was right. */
         fun parse(text: String, hadChecksum: Boolean = false): VaultResult {
             val result = scanned(text, hadChecksum)
-            return if (result is VaultResult.Valid && !result.vault.hasRoom) VaultResult.Invalid(VaultProblem.LONG_PATH) else result
+            return if (result is VaultResult.Valid && !result.vault.fitsCard) VaultResult.Invalid(VaultProblem.LONG_PATH) else result
         }
 
         private fun scanned(text: String, hadChecksum: Boolean): VaultResult {
