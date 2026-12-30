@@ -45,6 +45,9 @@ enum class PaymentProblem {
     /** It uses keys of a saved vault, but something about the vault is different. */
     CHANGED_VAULT,
 
+    /** The vault that was scanned for it looks like a saved one, but something is different. */
+    DIFFERENT_VAULT,
+
     /** The keys in the payment are not the keys of the vault. */
     OTHER_KEYS,
     HASH_TYPE,

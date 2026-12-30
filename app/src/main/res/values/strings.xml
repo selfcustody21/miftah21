@@ -811,6 +811,7 @@
     <string name="payment_other_vault">This payment is not from this vault.</string>
     <string name="payment_no_fingerprint">Your wallet app does not know the master fingerprint of this card, or of another signer. Export the wallet again from Miftah21, and add it to your wallet app again.</string>
     <string name="payment_changed_vault">This payment looks like it is from your saved vault, but something is different: a public key, a rule, the type or a path is different. Miftah21 does not sign it. If you did not change your vault, your wallet app may be hacked.</string>
+    <string name="payment_different_vault">The vault that you scanned looks like your saved vault, but something in it is different. Miftah21 signs this payment only with the right vault.</string>
     <string name="payment_other_path">The public key for this payment is at an unusual place (path). Miftah21 signs only standard wallets.</string>
     <string name="payment_other_keys">The keys in this payment are not the keys of this vault. Someone may have changed them.</string>
     <string name="payment_other_key">The key in this payment is not the key of your card. Someone may have changed it.</string>

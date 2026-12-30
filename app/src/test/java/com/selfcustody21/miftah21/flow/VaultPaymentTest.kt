@@ -20,6 +20,7 @@ import com.selfcustody21.miftah21.bitcoin.PublishedKeys
 import com.selfcustody21.miftah21.bitcoin.SavedVault
 import com.selfcustody21.miftah21.bitcoin.SigningWallet
 import com.selfcustody21.miftah21.bitcoin.Vault
+import com.selfcustody21.miftah21.bitcoin.VaultProblem
 import com.selfcustody21.miftah21.bitcoin.VaultResult
 import com.selfcustody21.miftah21.camera.QrFound
 import com.selfcustody21.miftah21.card.CardAction
@@ -523,6 +524,72 @@ class VaultPaymentTest {
         open()
         scan(payment)
         assertTrue(at<SignStep.AskVault>().canGoWithout)
+    }
+
+    /** A scanned vault that only looks like a saved one is a refusal too, and every way back says why. */
+    @Test
+    fun aVaultThatLooksLikeASavedOneStaysRefused() {
+        // The card's key at another place, so the right vault does not look like the saved one.
+        val right = vault(anna, dora, path = "m/48'/0'/1'/2'")
+        val payment = payment(right)
+        val changed = vault(anna, ben, TestSeed(ByteArray(16) { 5 }))
+        fun assertStopped() {
+            val ask = at<SignStep.AskVault>()
+            assertEquals(PaymentProblem.DIFFERENT_VAULT, ask.problem)
+            assertFalse(ask.canGoWithout)
+            flow.continueWithoutVault()
+            at<SignStep.AskVault>()
+        }
+        fun start() {
+            open()
+            scan(payment)
+            answer()
+            assertTrue(at<SignStep.AskVault>().canGoWithout)
+            assertNull(at<SignStep.AskVault>().problem)
+            scanVault(changed)
+            assertTrue(at<SignStep.ShowVault>().wallet.differences.isNotEmpty())
+        }
+        save("Family" to family)
+        start()
+        flow.back()
+        assertStopped()
+        // "Scan another vault", then Back.
+        scanVault(changed)
+        flow.scanVault()
+        at<SignStep.ScanVault>()
+        flow.back()
+        assertStopped()
+        // The first time already with "Scan another vault".
+        start()
+        flow.scanVault()
+        flow.back()
+        assertStopped()
+        // A QR code that is no vault, then Back.
+        flow.scanVault()
+        flow.onScanned(QrFound.OfVault(VaultResult.Invalid(VaultProblem.NOT_A_VAULT)))
+        flow.back()
+        assertStopped()
+        // A new scan of the same payment, from the same page and from the menu.
+        flow.back()
+        scan(payment)
+        assertStopped()
+        again(payment)
+        assertStopped()
+        // The search in the saved vaults.
+        flow.useSavedVault()
+        assertStopped()
+        // The right vault ends it.
+        scanVault(right)
+        flow.continueSigning()
+        review()
+        // Leaving the app forgets it, like everything else.
+        start()
+        flow.leave()
+        open()
+        scan(payment)
+        answer()
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+        assertEquals(0, card.hashesSigned.size)
     }
 
     /** The saved vaults are opened after the refusal, and none of them fits. */

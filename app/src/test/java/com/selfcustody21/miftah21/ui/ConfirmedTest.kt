@@ -147,8 +147,8 @@ class ConfirmedTest {
     fun onlyDangerIsRed() {
         assertEquals(
             setOf(
-                PaymentProblem.SECRET, PaymentProblem.CHANGED_VAULT, PaymentProblem.OTHER_KEYS, PaymentProblem.HASH_TYPE,
-                PaymentProblem.WRONG_PREVIOUS_PAYMENT, PaymentProblem.WRONG_AMOUNTS, PaymentProblem.CHANGED_AMOUNT,
+                PaymentProblem.SECRET, PaymentProblem.CHANGED_VAULT, PaymentProblem.DIFFERENT_VAULT, PaymentProblem.OTHER_KEYS,
+                PaymentProblem.HASH_TYPE, PaymentProblem.WRONG_PREVIOUS_PAYMENT, PaymentProblem.WRONG_AMOUNTS, PaymentProblem.CHANGED_AMOUNT,
                 PaymentProblem.UNKNOWN_OUTPUT, PaymentProblem.MONEY_IN_DATA, PaymentProblem.FALSE_CHANGE,
                 PaymentProblem.FALSE_SIGNATURE,
             ),

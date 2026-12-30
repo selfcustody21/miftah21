@@ -157,6 +157,8 @@ object SampleSteps {
         "sign_vault_wrong" to SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt, PaymentProblem.OTHER_WALLET),
         "sign_vault_other_keys" to
             SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt, PaymentProblem.OTHER_KEYS, canGoWithout = false),
+        "sign_vault_looks_like" to
+            SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt, PaymentProblem.DIFFERENT_VAULT, canGoWithout = false),
         "sign_vault_scan" to SignStep.ScanVault(vaultCard, identity, inVaultPayment.psbt),
         "sign_vault_scan_bad" to SignStep.ScanVault(vaultCard, identity, inVaultPayment.psbt, VaultProblem.NOT_A_VAULT),
         "sign_vault_show" to SignStep.ShowVault(vaultCard, identity, inVaultPayment.psbt, twoOfThree),

@@ -82,6 +82,7 @@ fun PaymentProblem.message(isVault: Boolean): Int = when (this) {
     PaymentProblem.NO_FINGERPRINT -> R.string.payment_no_fingerprint
     PaymentProblem.OTHER_PATH -> R.string.payment_other_path
     PaymentProblem.CHANGED_VAULT -> R.string.payment_changed_vault
+    PaymentProblem.DIFFERENT_VAULT -> R.string.payment_different_vault
     PaymentProblem.OTHER_KEYS -> if (isVault) R.string.payment_other_keys else R.string.payment_other_key
     PaymentProblem.HASH_TYPE -> R.string.payment_hash_type
     PaymentProblem.NO_AMOUNT -> R.string.payment_no_amount
@@ -102,7 +103,8 @@ fun PaymentProblem.message(isVault: Boolean): Int = when (this) {
  * All others are normal situations. A new problem must say here what it is.
  */
 val PaymentProblem.isDanger: Boolean get() = when (this) {
-    PaymentProblem.SECRET, PaymentProblem.CHANGED_VAULT, PaymentProblem.OTHER_KEYS, PaymentProblem.HASH_TYPE, PaymentProblem.WRONG_PREVIOUS_PAYMENT,
+    PaymentProblem.SECRET, PaymentProblem.CHANGED_VAULT, PaymentProblem.DIFFERENT_VAULT, PaymentProblem.OTHER_KEYS,
+    PaymentProblem.HASH_TYPE, PaymentProblem.WRONG_PREVIOUS_PAYMENT,
     PaymentProblem.WRONG_AMOUNTS, PaymentProblem.CHANGED_AMOUNT, PaymentProblem.UNKNOWN_OUTPUT,
     PaymentProblem.MONEY_IN_DATA, PaymentProblem.FALSE_CHANGE, PaymentProblem.FALSE_SIGNATURE -> true
     PaymentProblem.NOT_A_PAYMENT, PaymentProblem.DAMAGED, PaymentProblem.MIXED, PaymentProblem.TOO_LARGE,

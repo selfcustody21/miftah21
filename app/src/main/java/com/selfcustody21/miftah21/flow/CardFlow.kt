@@ -731,6 +731,9 @@ class CardFlow(
         if (value is SignStep.Summary && value.review.payment.wallet.vault != null) {
             refusals.remove(value.review.approval.payment.psbt.id)
         }
+        if (value is SignStep.ShowVault && value.wallet.differences.isNotEmpty()) {
+            refusals.putIfAbsent(value.psbt.id, PaymentProblem.DIFFERENT_VAULT)
+        }
         if (value is SignStep.AskVault) {
             if (!value.canGoWithout) refusals.putIfAbsent(value.psbt.id, value.problem)
             if (value.psbt.id in refusals) return value.copy(problem = value.problem ?: refusals[value.psbt.id], canGoWithout = false)
