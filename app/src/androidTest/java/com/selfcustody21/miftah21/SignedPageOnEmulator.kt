@@ -129,6 +129,11 @@ class SignedPageOnEmulator(private val test: Instrumentation, private val say: (
         order("sign_summary_unknown", listOf(R.string.sign_not_proven, R.string.sign_fee, R.string.details_more), listOf(wallet, R.string.change_vault, R.string.change_none))
         order("sign_summary_own", listOf(R.string.sign_nothing_leaves, R.string.sign_fee, R.string.sign_own, wallet, R.string.details_more))
         order("sign_vault_locked_all", listOf(R.string.sign_vault_locked, R.string.saved_open, R.string.vault_scan), listOf(R.string.sign_vault_without))
+        order(
+            "sign_vault_compare",
+            listOf(R.string.sign_vault_compare_first, R.string.saved_compare, R.string.vault_scan),
+            listOf(R.string.sign_vault_info, R.string.sign_vault_without),
+        )
         order("sign_vault", listOf(R.string.sign_vault_info, R.string.sign_vault_scan, R.string.sign_vault_without), listOf(R.string.saved_open))
         order("sign_other_rule", listOf(R.string.payment_changed_vault, R.string.sign_other_vault, R.string.scan_again))
         order("sign_problem_CHANGED_VAULT", listOf(R.string.payment_changed_vault, R.string.scan_again), listOf(R.string.sign_other_vault))

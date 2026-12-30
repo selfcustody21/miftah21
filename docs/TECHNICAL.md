@@ -424,6 +424,8 @@ Miftah21 signs a payment that a wallet app made (a PSBT, version 0).
    payment. No question, and no choice between vaults that do not fit. Its name is on the next page.
    No saved vault fits: scan the vault (recommended), or continue without it. For a scanned vault you can tick that you compared its keys.
    Without the tick, the change gets an orange note instead of "Change checked".
+   Signing without the vault is possible only after Miftah21 compared exactly this payment with all saved vaults, and none fits. If you
+   stop this search, go back or leave the app, it starts again. Until then the page says **Compare with saved vaults**.
    While saved vaults are locked, there is no signing without the vault. If the phone cannot open them any more, you can delete them there.
    After a vault was refused for this payment, also because it only looks like a saved one, "Continue without it" is not offered again, and
    the reason stays on the page.

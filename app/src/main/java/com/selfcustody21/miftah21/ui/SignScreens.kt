@@ -140,6 +140,7 @@ fun SignRefusedScreen(reason: SignStop, onBack: () -> Unit) {
 fun AskVaultScreen(
     step: SignStep.AskVault,
     isLocked: Boolean,
+    mustCompare: Boolean,
     onSaved: () -> Unit,
     onScan: () -> Unit,
     onWithout: () -> Unit,
@@ -148,15 +149,20 @@ fun AskVaultScreen(
     Page {
         TopBar(stringResource(R.string.sign_vault), onBack)
         step.problem?.let { Refusal(stringResource(it.message(isVault = true)), it.isDanger) }
-        Text(stringResource(if (isLocked) R.string.sign_vault_locked else R.string.sign_vault_info), style = MiftahText.Body)
+        val info = when {
+            isLocked -> R.string.sign_vault_locked
+            mustCompare -> R.string.sign_vault_compare_first
+            else -> R.string.sign_vault_info
+        }
+        Text(stringResource(info), style = MiftahText.Body)
         // The saved vault is the best proof, so it comes first when there is one.
-        if (isLocked) {
-            MainButton(stringResource(R.string.saved_open), onSaved)
+        if (isLocked || mustCompare) {
+            MainButton(stringResource(if (isLocked) R.string.saved_open else R.string.saved_compare), onSaved)
             PillButton(stringResource(R.string.vault_scan), onScan, Modifier.fillMaxWidth())
         } else {
             MainButton(stringResource(R.string.sign_vault_scan), onScan)
         }
-        if (step.canGoWithout && !isLocked) {
+        if (step.canGoWithout && !isLocked && !mustCompare) {
             PillButton(stringResource(R.string.sign_vault_without), onWithout, Modifier.fillMaxWidth())
             Text(stringResource(R.string.sign_vault_without_info), style = MiftahText.Small)
         }

@@ -676,6 +676,7 @@
     <string name="sign_vault">Payment from a vault</string>
     <string name="sign_vault_info">No saved vault fits this payment. Scan your vault, so Miftah21 can prove what comes back to you.</string>
     <string name="sign_vault_locked">Your saved vaults are still locked. Open them first, so Miftah21 can compare this payment with them. Until then it cannot be signed.</string>
+    <string name="sign_vault_compare_first">Miftah21 must first compare this payment with your saved vaults. You can also scan the vault.</string>
     <string name="sign_vault_scan">Scan vault (recommended)</string>
     <string name="sign_vault_without">Continue without it</string>
     <string name="sign_vault_without_info">Then Miftah21 shows all money as money that leaves you, also your change.</string>

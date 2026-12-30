@@ -176,7 +176,7 @@ private fun CurrentScreen(
         is SignStep.Refused -> SignRefusedScreen(step.reason, flow::back)
         is SignStep.AskVault ->
             AskVaultScreen(
-                step, flow.areVaultsLocked,
+                step, flow.areVaultsLocked, flow.mustCompareFirst,
                 flow::useSavedVault, flow::scanVault, flow::continueWithoutVault, flow::back,
             )
         is SignStep.ScanVault -> ScanScreen(

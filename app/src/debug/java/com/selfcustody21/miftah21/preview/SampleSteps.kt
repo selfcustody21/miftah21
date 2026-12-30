@@ -162,6 +162,7 @@ object SampleSteps {
         "sign_pin_gone" to Step.EnterPin(vaultCard, identity, PinProblem.CARD_GONE, readKey),
         "sign_checking" to SignStep.FindVault(vaultCard, identity, payment.psbt),
         "sign_vault" to SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt),
+        "sign_vault_compare" to SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt),
         "sign_vault_locked_all" to SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt),
         "sign_vault_wrong" to SignStep.AskVault(vaultCard, identity, inVaultPayment.psbt, PaymentProblem.OTHER_WALLET),
         "sign_vault_other_keys" to
@@ -586,6 +587,9 @@ object SampleSteps {
         "sign_scan_not_allowed" to CameraState.NOT_ALLOWED,
         "sign_scan_missing" to CameraState.MISSING,
     )
+
+    /** These pages are shown as on a phone without saved vaults. */
+    val withoutSaved = setOf("sign_vault", "sign_vault_wrong", "sign_vault_other_keys", "sign_vault_looks_like")
 
     /** Typed after deleting what was there. */
     val entries = mapOf(

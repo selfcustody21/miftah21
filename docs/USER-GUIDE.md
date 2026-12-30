@@ -103,6 +103,7 @@ You need the wallet app on **another** phone or computer.
 3. Single wallet: enter the PIN and hold the card once, so that Miftah21 can read your public key. This tap signs nothing.
    Vault: if you have saved vaults, unlock them. Miftah21 finds the right one, and shows its name on the next page.
    If you cancel the screen lock, choose **Open saved vaults** to try again. You cannot sign while they are locked.
+   If the page says **Compare with saved vaults**, choose it. Miftah21 must do this before you can continue without the vault.
    If the phone cannot open them any more, delete them there and scan your vaults again.
    Vault that is not saved: scan it. You can continue without it, but then your change also looks like money that leaves you, and
    Miftah21 cannot prove that all inputs are from the same vault.

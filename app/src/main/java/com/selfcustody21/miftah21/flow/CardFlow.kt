@@ -655,8 +655,24 @@ class CardFlow(
     val vaultName = NameEntry(SavedVault.MAX_NAME, mayBeEmpty = false, SavedVault::lengthOf)
 
     /** The saved vaults. Once opened, they stay open until the app is left. Null: still locked. */
-    var savedVaults: List<SavedVault>? by mutableStateOf(startVaults)
-        private set
+    var savedVaults: List<SavedVault>?
+        get() = openVaults
+        private set(value) {
+            fitsNoSaved = null
+            openVaults = value
+        }
+    private var openVaults by mutableStateOf(startVaults)
+
+    /**
+     * The payment that was compared with all saved vaults that are open now, and that fits none of them. Forgotten when they
+     * change or are locked. The same payment after another scan is a new one.
+     */
+    private var fitsNoSaved: Psbt? by mutableStateOf(null)
+
+    private fun mustSearch(psbt: Psbt) = !savedVaults.isNullOrEmpty() && fitsNoSaved !== psbt
+
+    /** On [SignStep.AskVault]: the saved vaults are open, but nobody knows yet if one of them fits this payment. */
+    val mustCompareFirst get() = (step as? SignStep.AskVault)?.let { mustSearch(it.psbt) } == true
 
     /** What waits for the fingerprint or screen lock. */
     private var vaultTask: VaultTask? = null
@@ -742,6 +758,10 @@ class CardFlow(
         if (value is SignStep.Check && value.wallet.isUnknown && (areVaultsLocked || value.psbt.id in refusals)) {
             val canGoWithout = value.psbt.id !in refusals
             return SignStep.AskVault(value.card, value.identity, value.psbt, refusals[value.psbt.id], canGoWithout)
+        }
+        // The only place that decides this, for every way to a payment without its vault.
+        if (value is SignStep.Check && value.wallet.isUnknown && mustSearch(value.psbt)) {
+            return SignStep.FindVault(value.card, value.identity, value.psbt)
         }
         return value
     }
@@ -1452,10 +1472,15 @@ class CardFlow(
 
     /** Runs until it is finished, or until the user leaves [current]. */
     private fun run(current: SignStep.Working) = inBackground {
-        val saved = savedVaults.orEmpty()
+        val saved = savedVaults
+        var fitsNone = false
         val next = try {
             when (current) {
-                is SignStep.FindVault -> findVault(current, saved)
+                is SignStep.FindVault -> {
+                    val found = VaultSearch.find(current.psbt, saved.orEmpty(), current.card.masterFingerprint.orEmpty())
+                    fitsNone = found == VaultSearch.None
+                    afterSearch(current, found)
+                }
                 is SignStep.Check -> check(current)
                 is SignStep.CheckSigned -> checkSigned(current)
             }
@@ -1466,6 +1491,7 @@ class CardFlow(
         }
         val shown = synchronized(lock) {
             if (step !== current) return@inBackground
+            if (current is SignStep.FindVault && fitsNone && saved === savedVaults) fitsNoSaved = current.psbt
             step = next
             step
         }
@@ -1473,9 +1499,9 @@ class CardFlow(
     }
 
     /** The user is asked only when more than one saved vault proves everything. */
-    private fun findVault(current: SignStep.FindVault, saved: List<SavedVault>): Step {
+    private fun afterSearch(current: SignStep.FindVault, found: VaultSearch): Step {
         val (card, identity, psbt) = current
-        return when (val found = VaultSearch.find(psbt, saved, card.masterFingerprint.orEmpty())) {
+        return when (found) {
             is VaultSearch.Fits -> SignStep.Check(card, identity, psbt, SigningWallet.of(found.saved.vault), found.saved.name)
             is VaultSearch.Several -> SignStep.ChooseVault(card, identity, psbt, found.all)
             is VaultSearch.Changed ->
@@ -2318,8 +2344,9 @@ class CardFlow(
             val (next, vaults) = doTask(store, task)
             synchronized(lock) {
                 if (visit == currentVisit) {
-                    step = next
+                    // First the vaults, because the next step can depend on them.
                     if (vaults != null) savedVaults = vaults
+                    step = next
                     work = null
                     startWork(step)
                 }
@@ -2601,11 +2628,10 @@ class CardFlow(
             is SignStep.Scan, is SignStep.Refused, is SignStep.Different -> Step.Overview(current.card, current.identity)
             is SignStep.ScanVault -> SignStep.AskVault(current.card, current.identity, current.psbt)
             is SignStep.ShowVault -> SignStep.AskVault(current.card, current.identity, current.psbt)
-            is SignStep.ChooseVault -> SignStep.AskVault(current.card, current.identity, current.psbt)
-            is SignStep.FindVault -> SignStep.AskVault(current.card, current.identity, current.psbt)
             is SignStep.CheckSigned -> SignStep.Summary(current.card, current.identity, current.review)
             is SignStep.Done -> if (current.isChoosing) current.copy(isChoosing = false) else SignStep.Leave(current)
             is SignStep.Leave -> current.done
+            // Also from the search in the saved vaults, and from the choice between them: a new scan starts it again.
             is SignStep -> SignStep.Scan(current.card, current.identity)
             is AddressStep.Done -> Step.Overview(current.card, current.identity)
             is AddressStep.AskSave -> current.done as Step

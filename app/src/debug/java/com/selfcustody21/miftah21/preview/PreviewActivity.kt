@@ -76,7 +76,7 @@ class PreviewActivity : ComponentActivity() {
         val direction = if (intent.getBooleanExtra("rtl", false)) LayoutDirection.Rtl else LayoutDirection.Ltr
         val step = PreviewActivity.step ?: SampleSteps.all[screen] ?: SampleSteps.all.getValue("opening")
         val isLocked = screen.endsWith("_locked_all")
-        val vaults = if (screen.startsWith("saved_empty")) emptyList() else SampleSteps.savedVaults
+        val vaults = if (screen.startsWith("saved_empty") || screen in SampleSteps.withoutSaved) emptyList() else SampleSteps.savedVaults
         val flow = CardFlow(
             start = step, startKey = SampleSteps.keyFor(step), startVaults = vaults.takeUnless { isLocked },
             store = SampleStore(hasScreenLock = !screen.endsWith("no_lock"), hasSaved = vaults.isNotEmpty()),

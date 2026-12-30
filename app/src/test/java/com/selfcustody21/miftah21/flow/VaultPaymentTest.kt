@@ -720,6 +720,78 @@ class VaultPaymentTest {
         at<SignStep.AskVault>()
     }
 
+    /** The vaults were opened only for a scanned vault, so nobody looked for this payment in them. */
+    @Test
+    fun aVaultThatWasComparedDoesNotReplaceTheSearch() {
+        save("Family" to family)
+        for (payment in listOf(payment(vault(anna, ben, dora)), all(vault(anna, ben, dora)))) {
+            for (scanned in listOf(family, vault(anna, emil, path = "m/48'/0'/1'/2'"))) {
+                open()
+                scan(payment)
+                answer(isUnlocked = false)
+                scanVault(scanned)
+                answer()
+                // Back from the vault, and also after it was tried.
+                flow.back()
+                at<SignStep.AskVault>()
+                assertTrue("Not said that no vault fits", flow.mustCompareFirst)
+                scanVault(scanned)
+                flow.continueSigning()
+                assertNotNull(at<SignStep.AskVault>().problem)
+                assertTrue(flow.mustCompareFirst)
+                flow.continueWithoutVault()
+                if (flow.step is SignStep.AskVault) flow.useSavedVault()
+                refused(PaymentProblem.CHANGED_VAULT)
+            }
+        }
+        assertEquals(0, card.hashesSigned.size)
+    }
+
+    /** What was found out counts only for this payment, and only while these vaults are open. */
+    @Test
+    fun theSearchIsForgotten() {
+        val other = vault(anna, dora, emil)
+        save("Family" to vault(ben, carl))
+        open()
+        scan(payment(other))
+        answer()
+        assertFalse("Searched", flow.mustCompareFirst)
+        assertTrue(at<SignStep.AskVault>().canGoWithout)
+        flow.scanVault()
+        flow.back()
+        assertFalse("Still the same payment", flow.mustCompareFirst)
+        // The vault is saved now, and the app was left.
+        flow.leave()
+        assertFalse(flow.mustCompareFirst)
+        save("Family" to vault(ben, carl), "Company" to other)
+        open()
+        scan(payment(other))
+        answer(isUnlocked = false)
+        flow.continueWithoutVault()
+        at<SignStep.AskVault>()
+        flow.useSavedVault()
+        answer()
+        assertEquals("Company", review().vaultName)
+    }
+
+    /** Several fit, so "no saved vault fits" would be false. */
+    @Test
+    fun backFromTheChoiceBetweenVaults() {
+        save("One" to family, "Two" to family)
+        open()
+        scan(payment())
+        answer()
+        at<SignStep.ChooseVault>()
+        flow.scanVault()
+        flow.back()
+        at<SignStep.AskVault>()
+        assertTrue(flow.mustCompareFirst)
+        flow.continueWithoutVault()
+        at<SignStep.ChooseVault>()
+        flow.back()
+        assertNull(at<SignStep.Scan>().problem)
+    }
+
     /** The payment lies about the card's key. The card proves it before it gets a single hash. */
     @Test
     fun theCardMustProveItsKey() {

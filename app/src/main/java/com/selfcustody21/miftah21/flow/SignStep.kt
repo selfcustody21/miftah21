@@ -65,7 +65,8 @@ sealed interface SignStep : Step {
     data class Refused(override val card: CardOverview, override val identity: CardIdentity, val reason: SignStop) : SignStep
 
     /**
-     * The payment is from a vault, no saved one fits (or they are still locked), and something says that it comes back.
+     * The payment is from a vault, and no saved one fits. Or nobody knows it yet, because the saved vaults are still locked or
+     * were not all compared with it: then the page says so. Something in the payment says that it comes back.
      * Without the vault, Miftah21 can sign, but it cannot say what is change.
      */
     data class AskVault(
