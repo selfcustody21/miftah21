@@ -73,6 +73,8 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
         val activity: Activity = test.startActivitySync(intent)
         Thread.sleep(700)
         test.waitForIdleSync()
+        // The text of the exported key is under its QR code. What is not on the screen is not told to anybody.
+        if (name.startsWith(SHOWN_KEY)) scrollDown()
         val found = secrets()
         lastPage = page()
         test.runOnMainSync(activity::finish)
@@ -158,6 +160,18 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
         return found
     }
 
+    private fun scrollDown() {
+        fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
+            node == null || node.isScrollable -> node
+            else -> (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
+        }
+        repeat(MAX_SCROLLS) {
+            if (look(ui.rootInActiveWindow)?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) != true) return
+            Thread.sleep(500)
+            test.waitForIdleSync()
+        }
+    }
+
     private fun click(text: Int) {
         fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
             node == null -> null
@@ -193,5 +207,6 @@ class SecretsOnEmulator(private val test: Instrumentation, private val onlyReal:
 
     private companion object {
         const val SHOWN_KEY = "key_visible"
+        const val MAX_SCROLLS = 6
     }
 }
