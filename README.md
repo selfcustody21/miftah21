@@ -15,9 +15,13 @@ Independent app, not made by Satochip.
 
 ## How to use it
 
-| <img src="docs/images/start.png" width="220" alt="The start page of Miftah21, with the logo and the words Tap your card."> | <img src="docs/images/check-payment.png" width="220" alt="The page Check the payment, with the amount, the address of the receiver, the fee and the button Sign with card."> | <img src="docs/images/signed.png" width="220" alt="The page after signing. A green line says: Signed. Nothing changed. Below it is a QR code, which is blurred in this picture."> |
-|:---:|:---:|:---:|
-| **1. Tap your card** | **2. Check the payment** | **3. Signed** |
+<p align="center">
+<img src="docs/images/readme-steps.png" width="700" alt="Three pages of Miftah21 next to each other. 1: the start page with the words Tap your card. 2: the page Check the payment, with the amount, the address of the receiver, the fee and the button Sign with card. 3: the page Signed, with the green line Signed. Nothing changed. and a QR code, which is blurred in this picture.">
+</p>
+
+1. Tap your card
+2. Check the payment
+3. Sign, and scan the QR code with your wallet app
 
 The pictures show a demo wallet. This is a beta version, **not independently audited**.
 

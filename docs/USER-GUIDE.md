@@ -32,9 +32,10 @@ The pictures show a demo wallet. The version is 0.1.0-beta.1. QR codes and one a
 3. Is the card new? Then go to chapter 1.
 4. Choose **Enter PIN**, type the PIN, and hold the same card again. Now you see the name, the fingerprint and the whole menu.
 
-| <img src="images/start.png" width="260" alt="The start page of Miftah21, with the logo and the words Tap your card."> |
-|:---:|
-| **Step 2: tap your card** |
+<p align="center">
+<img src="images/guide-start.png" width="460" alt="The start page of Miftah21, with the logo and the words Tap your card."><br>
+Step 2: tap your card.
+</p>
 
 The menu shows only what works for your card now. If you leave Miftah21, it forgets everything and you start again with a tap.
 
@@ -51,9 +52,10 @@ More: [Colors](#colors), [Who made the card?](#who-made-the-card), [If something
 5. Give the card a name, or choose **Skip**. Write no secrets in the name.
 6. Hold the card until you see **Card set up**.
 
-| <img src="images/choose-pin.png" width="260" alt="The page Choose a PIN. The PIN is shown only as dots. Below it is the keyboard of Miftah21."> | <img src="images/type-puk.png" width="260" alt="The page Type the PUK, with an empty field for 12 characters and the keyboard of Miftah21."> |
-|:---:|:---:|
-| **Step 2: choose a PIN** | **Step 4: type the PUK** |
+<p align="center">
+<img src="images/guide-set-up.png" width="460" alt="Two pages next to each other. Left: Choose a PIN, with the PIN shown only as dots. Right: Type the PUK, with an empty field for 12 characters. Both have the keyboard of Miftah21."><br>
+Step 2: choose a PIN. Step 4: type the PUK.
+</p>
 
 Keep the PIN and the PUK away from the card.
 
@@ -71,9 +73,10 @@ For a card without a seed. **Miftah21 cannot create a seed.** You need 12 or 24 
 5. **Compare the master fingerprint with your backup.** If you never wrote it down, do it now. Then choose **It is right**.
 6. Enter the PIN, and hold the card until you see **Seed imported**.
 
-| <img src="images/import-word.png" width="260" alt="The page Word 3 of 12, with one typed word, the button to choose it, and the keyboard of Miftah21."> |
-|:---:|
-| **Step 2: type each word** |
+<p align="center">
+<img src="images/guide-import.png" width="460" alt="The page Word 3 of 12, with one typed word, the button to choose it, and the keyboard of Miftah21."><br>
+Step 2: type each word.
+</p>
 
 > **Does Miftah21 say "Do not use this card"?** Then the wrong seed is on the card. Remove that seed again.
 
@@ -94,9 +97,10 @@ private key. It cannot spend your bitcoin.** The private key never leaves the ca
 5. Scan the QR code with your wallet app. Choose the same address type there as in Miftah21.
 6. Compare the master fingerprint in your wallet app with the one in Miftah21.
 
-| <img src="images/export-wallet.png" width="260" alt="The page Public key (xpub), with the wallet, the type, the master fingerprint, the path and a large QR code. The QR code is blurred in this picture."> |
-|:---:|
-| **Step 5: scan this QR code** |
+<p align="center">
+<img src="images/guide-export.png" width="460" alt="The page Public key (xpub), with the wallet, the type, the master fingerprint, the path and a large QR code. The QR code is blurred in this picture."><br>
+Step 5: scan this QR code.
+</p>
 
 Do not choose Taproot in your wallet app. Miftah21 cannot sign for it yet.
 
@@ -116,9 +120,10 @@ You need your wallet app on **another** phone or computer.
 6. You see "Signed. Nothing changed." Scan the new QR code with your wallet app. Check the payment there once more, then send, or
    sign with the next card.
 
-| <img src="images/check-payment.png" width="260" alt="The page Check the payment. It shows the amount, the address of the receiver, the fee, a green line that the change was checked, and the button Sign with card."> | <img src="images/signed-qr.png" width="260" alt="The page after signing, with a large QR code for the wallet app. The QR code is blurred in this picture."> |
-|:---:|:---:|
-| **Step 4: check the payment** | **Step 6: scan this QR code** |
+<p align="center">
+<img src="images/guide-payment.png" width="460" alt="Two pages next to each other. Left: Check the payment, with the amount, the address of the receiver, the fee, a green line that the change was checked, and the button Sign with card. Right: the page after signing, with a large QR code for the wallet app, which is blurred in this picture."><br>
+Step 4: check the payment. Step 6: scan this QR code.
+</p>
 
 > **Orange box about the fee?** Then Miftah21 cannot check the amounts, and the real fee could be **much higher**. This is common with
 > some wallet apps. You must tick that you understand it before you can sign.
@@ -138,9 +143,10 @@ Do this before you give an address to somebody. A hacked wallet app could show a
 4. Enter the PIN and hold the card.
 5. Is the result green? Then the address belongs to the seed on your card, or to your saved vault.
 
-| <img src="images/verify-address.png" width="260" alt="The page Verify address. A green line says: This address belongs to your card. The middle of the address is blurred in this picture."> |
-|:---:|
-| **Step 5: the result is green** |
+<p align="center">
+<img src="images/guide-verify.png" width="460" alt="The page Verify address. A green line says: This address belongs to your card. The middle of the address is blurred in this picture."><br>
+Step 5: the result is green.
+</p>
 
 > **"Miftah21 did not find this address"** means: do not use it until you are sure. Scan your vault, search further, or use another
 > account number.
@@ -163,9 +169,10 @@ Save a vault only if you want it. A saved vault does not ask again for its publi
 5. Is the result green? Choose **Save this vault**, then **Save on this phone**.
 6. Give the vault a name, choose **Save**, and unlock with your fingerprint or screen lock.
 
-| <img src="images/vault-name.png" width="260" alt="The page Vault name, with the name Savings vault and the button Save."> | <img src="images/saved-vaults.png" width="260" alt="The page Saved vaults, with one vault that needs 2 of 3 signatures."> |
-|:---:|:---:|
-| **Step 6: give it a name** | **Later: Settings, Saved vaults** |
+<p align="center">
+<img src="images/guide-vault.png" width="460" alt="Two pages next to each other. Left: Vault name, with the name Savings vault and the button Save. Right: Saved vaults, with one vault that needs 2 of 3 signatures."><br>
+Step 6: give it a name. Later: Settings, Saved vaults.
+</p>
 
 > **A saved vault is not a backup.** Keep your own backup of the vault. A saved vault shows the full balance and history, but it cannot
 > spend.
@@ -191,9 +198,10 @@ With applet 0.16:
 4. Choose a new PIN, and type it twice. Write it on paper.
 5. Hold the card until you see **Card unlocked**.
 
-| <img src="images/unlock-pin.png" width="260" alt="The page Your PUK, with the number of PUK tries left, an empty field for 12 characters and the keyboard of Miftah21."> |
-|:---:|
-| **Step 3: type the PUK** |
+<p align="center">
+<img src="images/guide-unlock.png" width="460" alt="The page Your PUK, with the number of PUK tries left, an empty field for 12 characters and the keyboard of Miftah21."><br>
+Step 3: type the PUK.
+</p>
 
 You can see the PUK while you type. The hyphens appear by themselves. If another app made your PUK, choose **My PUK is from another app**
 and type it exactly as you wrote it down.
