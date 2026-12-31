@@ -27,7 +27,8 @@ import org.junit.Test
 
 /** Signing, from the encrypted card commands to the checked payment. */
 class SignTest {
-    private val reader = testReader()
+    /** Each tap gets a new one, so no test depends on what an earlier card showed. See CheckedCardsTest. */
+    private val reader get() = testReader()
     private val anna = TestSeed(PublishedKeys.ABANDON_SEED)
     private val ben = TestSeed(ByteArray(16) { it.toByte() })
     private val friend = PublishedKeys.hex("0014751e76e8199196d454941c45d1b3a323f1433bd6")

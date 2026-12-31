@@ -38,7 +38,6 @@ import com.selfcustody21.miftah21.bitcoin.WalletKey
 import com.selfcustody21.miftah21.camera.QrFound
 import com.selfcustody21.miftah21.camera.QrKind
 import com.selfcustody21.miftah21.card.AppletVersion
-import com.selfcustody21.miftah21.card.Authenticity
 import com.selfcustody21.miftah21.card.CardAction
 import com.selfcustody21.miftah21.card.CardError
 import com.selfcustody21.miftah21.card.CertificateCheck
@@ -98,6 +97,9 @@ sealed interface Step {
     data class LicenseText(val about: About, val work: OtherWork?) : Step
 
     data class Overview(val card: CardOverview, val identity: CardIdentity) : Step
+
+    /** What it means that the certificate belongs to another card. */
+    data class ExplainRed(val overview: Overview) : Step
 
     data class EnterPin(
         val card: CardOverview,
@@ -251,8 +253,15 @@ sealed interface Step {
     /** The card still says that it is new. Only the user can start another try. */
     data class SetUpStillNew(override val card: CardOverview, override val identity: CardIdentity) : SetUpStep
 
-    /** The certificate belongs to another card, so it gets no seed. */
-    data class ImportRefused(val card: CardOverview, val identity: CardIdentity) : Step
+    /**
+     * Nobody can say who made this card, so the user must know it. Before the words, or before the PIN of [task] when it was
+     * only found out later. Then the seed is still in memory, and nothing was sent.
+     */
+    data class AskMaker(
+        override val card: CardOverview,
+        override val identity: CardIdentity,
+        val task: PinTask.ImportSeed? = null,
+    ) : ImportStep
 
     data class ChooseWordCount(override val card: CardOverview, override val identity: CardIdentity) : ImportStep
 
@@ -362,7 +371,7 @@ sealed interface Step {
 
     data class ConfirmLastChange(override val card: CardOverview, override val identity: CardIdentity) : ChangeStep
 
-    /** After a [problem] here, the PINs were not sent. */
+    /** After a [problem] here, the PIN was not changed. */
     data class ChangeTap(
         override val card: CardOverview,
         override val identity: CardIdentity,
@@ -720,7 +729,8 @@ class CardFlow(
 
     var step: Step
         get() = currentStep
-        private set(value) {
+        private set(wanted) {
+            val value = withMakerQuestion(withoutRed(wanted))
             if (value !is SetUpStep) puk.clear()
             if (value !is Step.RepeatPuk && value !is Step.TypePuk) typedPuk.clear()
             if (value !is SetUpStep && value !is ChangeStep) newPin.clear()
@@ -734,6 +744,59 @@ class CardFlow(
             if (!value.needsSeed) forgetSeed()
             currentStep = withRefusal(value)
         }
+
+    /**
+     * The only place that decides this, for every way: a card with a false certificate can only be unlocked and emptied.
+     * What may have happened to it in the last tap is never hidden.
+     */
+    private fun withoutRed(wanted: Step): Step {
+        val (card, identity) = when (wanted) {
+            is Step.CheckSetUp, is Step.CheckImport, is Step.ImportNotSure -> return wanted
+            is SetUpStep -> wanted.card to wanted.identity
+            is ImportStep -> wanted.card to wanted.identity
+            is SignStep -> wanted.card to wanted.identity
+            is AddressStep -> wanted.card to wanted.identity
+            is Step.ChoosePin -> wanted.card to wanted.identity
+            is Step.SetUpDone -> wanted.card to wanted.identity
+            is Step.ImportResult -> wanted.card to (wanted.identity ?: return wanted)
+            is Step.ChooseExport -> wanted.card to wanted.identity
+            is Step.EditExport -> wanted.card to wanted.identity
+            is Step.ShowExport -> wanted.card to wanted.identity
+            is Step.TypeName -> wanted.card to wanted.identity
+            is Step.TypeOldPin -> wanted.card to wanted.identity
+            is Step.ConfirmLastChange -> wanted.card to wanted.identity
+            is Step.ChangeTap -> wanted.card to wanted.identity
+            is Step.EnterPin -> if (wanted.task.isForRed) return wanted else wanted.card to wanted.identity
+            is Step.ConfirmLastTry -> if (wanted.task.isForRed) return wanted else wanted.card to wanted.identity
+            is Step.PinTap -> if (wanted.task.isForRed) return wanted else wanted.card to wanted.identity
+            else -> return wanted
+        }
+        if (!card.isRed) return wanted
+        pin.clear()
+        forgetKey()
+        return Step.Overview(card, identity)
+    }
+
+    /** Which PIN is right, and which seed is on the card, may be found out for every card. */
+    private val PinTask.isForRed
+        get() = this == PinTask.ShowCard || this == PinTask.FindPin || this is PinTask.RemoveSeed || this is PinTask.CompareSeed
+
+    /** What the user said yes to: this card, with this result. Only for one import. */
+    private var agreedMaker: Pair<CardIdentity, CertificateCheck>? = null
+
+    private fun agreedFor(card: CardIdentity) = agreedMaker?.takeIf { it.first.isSameCardAs(card) }?.second
+
+    /** Before the words, and again before the PIN: a later tap may have found it out. */
+    private fun withMakerQuestion(wanted: Step): Step {
+        val (card, identity) = when (wanted) {
+            is Step.ChooseWordCount -> wanted.card to wanted.identity
+            is Step.EnterPin -> if (wanted.task is PinTask.ImportSeed) wanted.card to wanted.identity else return wanted
+            else -> return wanted
+        }
+        val isOpen = card.certificate == CertificateCheck.None || card.certificate == CertificateCheck.UnknownMaker
+        if (!isOpen || agreedFor(identity) == card.certificate) return wanted
+        return Step.AskMaker(card, identity, (wanted as? Step.EnterPin)?.task as? PinTask.ImportSeed)
+    }
 
     /**
      * Payments that came with a vault that only looks right, and what was wrong with it. Until the right vault is scanned,
@@ -798,6 +861,7 @@ class CardFlow(
         firstPassphrase.clear()
         seed.fill(0)
         seed = ByteArray(0)
+        agreedMaker = null
     }
 
     private val lock = Any()
@@ -994,8 +1058,13 @@ class CardFlow(
             ChangeResult.ConfirmLastTry -> Step.ConfirmLastChange(card.copy(pinTriesLeft = 1), identity)
             ChangeResult.Unknown -> Step.CheckChange(card, identity)
             is ChangeResult.NotSent -> tap.copy(problem = result.error)
+            is ChangeResult.FalseCertificate -> red(card, identity, result.pinTriesLeft)
+            ChangeResult.MayHaveUsedATry -> Step.CheckAgain(identity, Reason.TRY_MAY_BE_USED)
         }
     }
+
+    private fun red(card: CardOverview, identity: CardIdentity, pinTriesLeft: Int) =
+        Step.Overview(card.copy(certificate = CertificateCheck.Mismatch, pinTriesLeft = pinTriesLeft), identity)
 
     private fun unblockTap(tap: Step.UnblockTap, transport: CardTransport?, puk: ByteArray, new: ByteArray?): Step {
         if (transport == null) {
@@ -1043,9 +1112,6 @@ class CardFlow(
     /** An import, or the check of one, goes on with the PIN. The user need not type all words again. */
     private fun afterCheckAgain(task: PinTask?, result: ReadResult.Card): Step {
         if (task == PinTask.FindPin) return changeNotSure(result.overview, result.identity)
-        if (task is PinTask.ImportSeed && result.overview.authenticity == Authenticity.MISMATCH) {
-            return Step.ImportRefused(result.overview, result.identity)
-        }
         val canGoOn = when (task) {
             is PinTask.ImportSeed -> !result.overview.hasSeed
             is PinTask.CompareSeed -> result.overview.hasSeed
@@ -1104,6 +1170,7 @@ class CardFlow(
             is SetUpResult.AlreadySetUp -> Step.Overview(result.overview, identity)
             SetUpResult.Unknown -> Step.CheckSetUp(tap.card, identity)
             is SetUpResult.NotSent -> tap.copy(problem = result.error)
+            is SetUpResult.FalseCertificate -> Step.Overview(result.overview, identity)
         }
     }
 
@@ -1208,7 +1275,9 @@ class CardFlow(
             is PinTask.RemoveSeed ->
                 reader.removeSeed(transport, identity, pinCopy, task.fingerprint, tap.lastTryConfirmed)
             is PinTask.ImportSeed ->
-                reader.importSeed(transport, identity, pinCopy, seedCopy!!, task.fingerprint, tap.lastTryConfirmed)
+                reader.importSeed(
+                    transport, identity, pinCopy, seedCopy!!, task.fingerprint, tap.lastTryConfirmed, agreedTo = agreedFor(identity),
+                )
         }
         return when (result) {
             is PinResult.Accepted -> when (task) {
@@ -1228,7 +1297,10 @@ class CardFlow(
             is PinResult.Imported -> Step.ImportResult(ImportOutcome.DONE, result.overview, result.identity)
             is PinResult.WrongSeed -> Step.ImportResult(ImportOutcome.WRONG_SEED, result.overview, result.identity)
             is PinResult.AlreadySeeded -> Step.ImportResult(ImportOutcome.ALREADY_SEEDED, result.overview, identity)
-            PinResult.FalseCertificate -> Step.ImportRefused(card.copy(certificate = CertificateCheck.Mismatch), identity)
+            is PinResult.FalseCertificate -> red(card, identity, result.pinTriesLeft)
+            is PinResult.AskMaker -> Step.AskMaker(
+                card.copy(certificate = result.certificate, pinTriesLeft = result.pinTriesLeft), identity, task as PinTask.ImportSeed,
+            )
             is PinResult.NotImported -> Step.NotImported(result.overview, identity, task as PinTask.ImportSeed)
             PinResult.MayBeImported -> Step.CheckImport(card, identity, task as PinTask.ImportSeed)
             is PinResult.Exported -> {
@@ -1591,17 +1663,10 @@ class CardFlow(
             when (action) {
                 CardAction.SET_UP -> startSetUp(current.card, current.identity)
                 CardAction.SIGN -> {
-                    val stop = when {
-                        current.card.authenticity == Authenticity.MISMATCH -> SignStop.FAKE_CARD
-                        current.card.has2FA -> SignStop.TWO_FACTOR
-                        else -> null
-                    }
-                    step = if (stop == null) SignStep.Scan(current.card, current.identity)
-                    else SignStep.Refused(current.card, current.identity, stop)
+                    step = if (!current.card.has2FA) SignStep.Scan(current.card, current.identity)
+                    else SignStep.Refused(current.card, current.identity, SignStop.TWO_FACTOR)
                 }
-                CardAction.IMPORT_SEED -> step = importStep(current.card, current.identity) {
-                    Step.ChooseWordCount(current.card, current.identity)
-                }
+                CardAction.IMPORT_SEED -> step = Step.ChooseWordCount(current.card, current.identity)
                 CardAction.EXPORT_WALLET ->
                     step = Step.ChooseExport(current.card, current.identity, ExportChoice())
                 CardAction.VERIFY_ADDRESS -> step = AddressStep.Start(current.card, current.identity)
@@ -1620,9 +1685,29 @@ class CardFlow(
         }
     }
 
-    /** Asked at the start, and again each time before the PIN: a later tap may show that the certificate is false. */
-    private fun importStep(card: CardOverview, identity: CardIdentity, next: () -> Step): Step =
-        if (card.authenticity == Authenticity.MISMATCH) Step.ImportRefused(card, identity) else next()
+    /** "Yes, continue": the user knows who made this card. */
+    fun knowMaker() = onButton {
+        val current = step
+        if (current is Step.AskMaker) {
+            agreedMaker = current.card.certificate?.let { current.identity to it }
+            pin.clear()
+            step = if (current.task == null) Step.ChooseWordCount(current.card, current.identity)
+            else Step.EnterPin(current.card, current.identity, task = current.task)
+        }
+    }
+
+    /** "What does this mean?" in the red box. */
+    fun explainRed() = onButton {
+        val current = step
+        if (current is Step.Overview && current.card.isRed) step = Step.ExplainRed(current)
+    }
+
+    /** "What does this mean?" in an orange box of a payment, before and after signing. */
+    fun explainPayment(what: Unusual) = onButton {
+        val current = step
+        val payment = (current as? SignStep.Summary)?.review?.payment ?: (current as? SignStep.Done)?.signed?.payment
+        if (current is SignStep && payment != null && payment.has(what)) step = SignStep.Explain(current, what)
+    }
 
     /** With a locked PUK there is nothing left to try first, so the risk is shown at once. */
     private fun confirmReset(card: CardOverview, identity: CardIdentity) =
@@ -2051,11 +2136,11 @@ class CardFlow(
             is Step.ConfirmFingerprint -> {
                 pin.clear()
                 val task = PinTask.ImportSeed(current.fingerprint, current.count, current.hasPassphrase)
-                step = importStep(current.card, current.identity) { Step.EnterPin(current.card, current.identity, task = task) }
+                step = Step.EnterPin(current.card, current.identity, task = task)
             }
             is Step.NotImported -> {
                 pin.clear()
-                step = importStep(current.card, current.identity) { Step.EnterPin(current.card, current.identity, task = current.task) }
+                step = Step.EnterPin(current.card, current.identity, task = current.task)
             }
             is Step.ImportResult -> step = when {
                 current.identity == null -> Step.FirstTap()
@@ -2631,6 +2716,8 @@ class CardFlow(
             is SignStep.CheckSigned -> SignStep.Summary(current.card, current.identity, current.review)
             is SignStep.Done -> if (current.isChoosing) current.copy(isChoosing = false) else SignStep.Leave(current)
             is SignStep.Leave -> current.done
+            // The same step again, with its ticks and its QR code.
+            is SignStep.Explain -> current.from
             // Also from the search in the saved vaults, and from the choice between them: a new scan starts it again.
             is SignStep -> SignStep.Scan(current.card, current.identity)
             is AddressStep.Done -> Step.Overview(current.card, current.identity)
@@ -2706,7 +2793,9 @@ class CardFlow(
                 Step.TypeOldPin(current.card, current.identity, hasNewPin = true)
             }
             is Step.ChangeDone -> Step.Overview(current.card, current.identity)
-            is Step.ImportRefused -> Step.Overview(current.card, current.identity)
+            is Step.ExplainRed -> current.overview
+            // "No": the words and the seed are wiped.
+            is Step.AskMaker -> Step.Overview(current.card, current.identity)
             is Step.ChooseWordCount -> Step.Overview(current.card, current.identity)
             is Step.ScanSeed -> Step.ChooseWordCount(current.card, current.identity)
             is Step.TypeWord -> when {

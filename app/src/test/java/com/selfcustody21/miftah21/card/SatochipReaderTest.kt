@@ -22,7 +22,8 @@ import org.satochip.io.APDUResponse
 import org.satochip.io.CardChannel
 
 class SatochipReaderTest {
-    private val reader = testReader()
+    /** Each tap gets a new one, so no test depends on what an earlier card showed. See CheckedCardsTest. */
+    private val reader get() = testReader()
 
     private fun FakeCard.firstTap() = reader.read(newTap()) as ReadResult.Card
     private fun FakeCard.identity() = firstTap().identity
@@ -85,7 +86,7 @@ class SatochipReaderTest {
     fun cardWithoutSeed() {
         for (version in VERSIONS) {
             val card = FakeCard(version, hasSeed = false)
-            assertEquals(CardState.NO_SEED, card.firstTap().overview.state)
+            assertEquals(CardState.PIN_NEEDED, card.firstTap().overview.state)
             val overview = (card.enterPin() as PinResult.Accepted).overview
             assertEquals(CardTitle.Named("Sample card"), overview.title)
             assertNull(overview.visibleFingerprint)
@@ -570,6 +571,7 @@ class SatochipReaderTest {
 
     @Test
     fun secondOperationIsRefusedWhileOneRuns() {
+        val reader = testReader()
         val card = FakeCard(V16)
         val identity = card.identity()
         val started = CountDownLatch(1)

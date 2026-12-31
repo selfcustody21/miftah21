@@ -289,16 +289,14 @@ class SignFlowTest {
     @Test
     fun cardsThatMayNotSign() {
         val card = SampleOverview.of(this.card, flow)
-        for ((changed, stop) in listOf(
-            card.copy(card = card.card.copy(certificate = CertificateCheck.Mismatch)) to SignStop.FAKE_CARD,
-            card.copy(card = card.card.copy(has2FA = true)) to SignStop.TWO_FACTOR,
-        )) {
-            val flow = CardFlow(testReader(), start = changed)
-            flow.open(CardAction.SIGN)
-            assertEquals(stop, (flow.step as SignStep.Refused).reason)
-            flow.back()
-            assertTrue(flow.step is Step.Overview)
-        }
+        val twoFactor = CardFlow(testReader(), start = card.copy(card = card.card.copy(has2FA = true)))
+        twoFactor.open(CardAction.SIGN)
+        assertEquals(SignStop.TWO_FACTOR, (twoFactor.step as SignStep.Refused).reason)
+        twoFactor.back()
+        assertTrue(twoFactor.step is Step.Overview)
+        val red = CardFlow(testReader(), start = card.copy(card = card.card.copy(certificate = CertificateCheck.Mismatch)))
+        red.open(CardAction.SIGN)
+        assertTrue(red.step is Step.Overview)
     }
 
     private object SampleOverview {
@@ -550,6 +548,74 @@ class SignFlowTest {
         assertTrue(at<SignStep.Summary>().canSign)
         flow.toggleUnproven()
         assertFalse(at<SignStep.Summary>().canSign)
+    }
+
+    /** "What does this mean?" and back: the same payment, with the same ticks. */
+    @Test
+    fun theExplanationOfTheAmountsChangesNothing() {
+        open()
+        scan(PaymentMaker(single()).input(0, 60_000).input(1, 50_000).pay(friend, 40_000).change(2, 69_000).psbt())
+        readKey()
+        for (isConfirmed in listOf(false, true)) {
+            if (isConfirmed) flow.toggleUnproven()
+            val before = at<SignStep.Summary>()
+            assertEquals(isConfirmed, before.isUnprovenConfirmed)
+            flow.explainPayment(Unusual.AMOUNTS)
+            assertEquals(Unusual.AMOUNTS, at<SignStep.Explain>().what)
+            // Nothing is signed or ticked from here.
+            flow.toggleUnproven()
+            flow.continueSigning()
+            at<SignStep.Explain>()
+            flow.back()
+            assertTrue(flow.step === before)
+        }
+        // This payment has no far address, so there is no such page.
+        flow.explainPayment(Unusual.ADDRESS)
+        at<SignStep.Summary>()
+        flow.continueSigning()
+        sendPin()
+        tap()
+        at<SignStep.Done>()
+    }
+
+    /** Before and after signing, with the real number, and back to the same payment or QR code. */
+    @Test
+    fun anOwnAddressFarAwayIsExplained() {
+        open()
+        scan(PaymentMaker(single()).input(0, 100_000).pay(friend, 40_000).change(5_000_000, 59_000).psbt())
+        readKey()
+        val before = at<SignStep.Summary>()
+        assertEquals(listOf(AddressPlace(true, 5_000_000)), before.review.payment.farAway.map { it.place })
+        flow.explainPayment(Unusual.ADDRESS)
+        assertTrue(at<SignStep.Explain>().from === before)
+        flow.back()
+        assertTrue(flow.step === before)
+        flow.explainPayment(Unusual.AMOUNTS)
+        assertTrue("One coin has a proven amount", flow.step === before)
+        flow.continueSigning()
+        sendPin()
+        tap()
+        val done = at<SignStep.Done>()
+        flow.explainPayment(Unusual.ADDRESS)
+        assertTrue(at<SignStep.Explain>().from === done)
+        flow.back()
+        assertTrue(flow.step === done)
+        // In the background, everything is forgotten, also from the explanation.
+        flow.explainPayment(Unusual.ADDRESS)
+        flow.onHidden()
+        at<Step.FirstTap>()
+    }
+
+    /** The limit is the same as before, and an address of somebody else never counts. */
+    @Test
+    fun onlyOwnAddressesFromTheLimitOnAreFarAway() {
+        open()
+        val maker = PaymentMaker(single()).input(0, 100_000).pay(friend, 1_000).change(99_999, 10_000).change(100_000, 20_000)
+            .own(AddressPlace(false, 7_250_000), 30_000).own(AddressPlace(false, 3), 38_000)
+        scan(maker.psbt())
+        readKey()
+        val far = at<SignStep.Summary>().review.payment.farAway
+        assertEquals(listOf("1/100000", "0/7250000"), far.map { "${it.place}" })
     }
 
     /** Android can make the screen of the app again while the app itself goes on. */

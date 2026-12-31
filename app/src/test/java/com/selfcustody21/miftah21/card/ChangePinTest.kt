@@ -15,7 +15,7 @@ import org.junit.Test
 
 /** Change PIN, from the card commands to the final answer. */
 class ChangePinTest {
-    private val reader = testReader()
+    private var reader = testReader()
     private val versions = listOf(AppletVersion(0, 12, 0, 3), V12, V12_5, V15, V16)
 
     private fun FakeCard.identity() = (reader.read(newTap()) as ReadResult.Card).identity
@@ -132,24 +132,29 @@ class ChangePinTest {
     @Test
     fun everyFaultAtEveryStage() {
         for (version in versions) for (old in listOf("1234", "9999")) {
+            reader = testReader()
             val healthy = FakeCard(version)
             healthy.change(healthy.identity(), old)
             for (fault in Fault.entries) for ((stage, command) in healthy.sent.toList().withIndex()) {
+                // A new one, so that nothing is known about the card.
+                reader = testReader()
                 val card = FakeCard(version)
                 val identity = card.identity()
                 card.faultAt = { index, _ -> fault.takeIf { index == stage } }
                 val result = card.change(identity, old)
                 val where = "$version $old $fault at $stage $command -> $result"
                 assertTrue(where, card.changesSent.size <= 1)
-                assertTrue(where, card.pinsSent.size <= 1)
+                // Before v0.16 the certificate needs the old PIN first.
+                assertTrue(where, card.pinsSent.count { it == old } <= 1 && card.pinsSent.count { it != old } <= 1)
                 assertTrue(where, card.pinTries >= 4)
                 when (result) {
-                    is ChangeResult.Done -> assertTrue(where, card.hasPin("my new PIN") && card.pinChecks == 1)
+                    is ChangeResult.Done -> assertTrue(where, card.hasPin("my new PIN") && card.pinsSent.last() == "my new PIN")
                     is ChangeResult.NotSent -> assertTrue(where, card.changesSent.isEmpty() && card.hasPin("1234"))
                     is ChangeResult.WrongOld -> assertTrue(where, card.hasPin("1234") && old == "9999")
                     is ChangeResult.NewNotAccepted -> assertTrue(where, fault == Fault.BARE_OK && card.hasPin("1234"))
                     ChangeResult.Unknown -> assertEquals(where, 1, card.changesSent.size)
-                    ChangeResult.Refused, ChangeResult.Locked, ChangeResult.ConfirmLastTry -> throw AssertionError(where)
+                    ChangeResult.MayHaveUsedATry -> assertTrue(where, card.changesSent.isEmpty() && card.hasPin("1234"))
+                    is ChangeResult.FalseCertificate, ChangeResult.Refused, ChangeResult.Locked, ChangeResult.ConfirmLastTry -> throw AssertionError(where)
                 }
             }
         }

@@ -100,6 +100,7 @@ fun PinScreen(
     onBack: () -> Unit,
     onContinue: () -> Unit,
     @StringRes title: Int = R.string.enter_pin,
+    note: String? = null,
 ) =
     CodeScreen(
         stringResource(title),
@@ -109,6 +110,7 @@ fun PinScreen(
         onBack,
         onContinue,
         isDanger = problem.isDanger,
+        note = note,
     )
 
 /** Types one secret, such as a PIN. A PUK has its own [PukScreen]. A [warning] replaces the [info]. It is red if it [isDanger]. */
@@ -123,6 +125,8 @@ fun CodeScreen(
     texts: CodeTexts = pinTexts(),
     capitals: Boolean = false,
     isDanger: Boolean = true,
+    /** One quiet line under the [info]. A [warning] is more important, so then it is not shown. */
+    note: String? = null,
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -150,6 +154,13 @@ fun CodeScreen(
                         color = MiftahColors.OrangeText,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                    note != null && warning == null -> Column(
+                        if (scrollAll) Modifier else Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(info, style = MiftahText.Body)
+                        Text(note, style = MiftahText.Small)
+                    }
                     scrollAll && warning == null -> Text(info, style = MiftahText.Body)
                     scrollAll -> Refusal(warning!!, isDanger)
                     else -> FittingMessage(warning ?: info, isWarning = warning != null, isDanger)

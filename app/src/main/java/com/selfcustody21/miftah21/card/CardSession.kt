@@ -443,7 +443,24 @@ internal class CardSession(private val transport: CardTransport, private val wat
      * The library has a check of its own, but it knows only one maker, and says "FAIL" for a lost card, a card
      * without a certificate and a fake one alike. It also does not look whose certificate it is.
      */
-    fun checkCertificate(makers: List<CardMaker>): CertificateCheck? = timed(TapStep.CERTIFICATE) { askCertificate(makers) }
+    fun checkCertificate(makers: List<CardMaker>): CertificateCheck? {
+        if (!isCertificateAsked) {
+            isCertificateAsked = true
+            certificate = timed(TapStep.CERTIFICATE) { askCertificate(makers) }
+        }
+        return certificate
+    }
+
+    /** At most once in a tap, also when there was no clear answer. */
+    private var isCertificateAsked = false
+    private var certificate: CertificateCheck? = null
+
+    /** The key in the certificate, after the card proved that it has it. */
+    var certificateKey: String? = null
+        private set
+
+    /** After this, nothing more can be sent in this session. */
+    val error get() = channel.error
 
     private fun askCertificate(makers: List<CardMaker>): CertificateCheck? = try {
         val text = readCertificateText()
@@ -459,7 +476,9 @@ internal class CardSession(private val transport: CardTransport, private val wat
                 // Not readable, so it proves nothing, and claims nothing.
                 certificate == null -> CertificateCheck.UnknownMaker
                 !answersFor(certificate) -> CertificateCheck.Mismatch
-                else -> judge(certificate, makers) { identity?.has(keyText(it)) == true }
+                else -> judge(certificate, makers) { identity?.has(keyText(it)) == true }.also {
+                    if (it != CertificateCheck.Mismatch) certificateKey = keyText(certificate.cardKey())
+                }
             }
         }
     } catch (failure: CardFailure) {

@@ -42,6 +42,14 @@ class Review(
     override fun toString() = "Review"
 }
 
+/** What has a page of its own in a payment. */
+enum class Unusual { AMOUNTS, ADDRESS }
+
+fun Payment.has(what: Unusual) = when (what) {
+    Unusual.AMOUNTS -> hasUnprovenAmounts
+    Unusual.ADDRESS -> farAway.isNotEmpty()
+}
+
 /** Sign transaction. The payment is only in memory, and only while these screens are open. */
 sealed interface SignStep : Step {
     val card: CardOverview
@@ -177,6 +185,12 @@ sealed interface SignStep : Step {
             val vault = newVault?.toggled() ?: return this
             return copy(newVault = vault, review = Review(review.approval, review.fingerprint, review.vaultName, vault))
         }
+    }
+
+    /** A page about something unusual in the payment. [from]: exactly this step comes back. */
+    data class Explain(val from: SignStep, val what: Unusual) : SignStep {
+        override val card get() = from.card
+        override val identity get() = from.identity
     }
 
     /** The signed payment is only in memory, so the user must not leave it by mistake. */

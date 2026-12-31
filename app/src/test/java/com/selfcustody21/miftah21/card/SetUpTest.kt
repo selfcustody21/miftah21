@@ -10,12 +10,13 @@ import com.selfcustody21.miftah21.card.FakeCard.Companion.V16
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Set up, from the card commands to the final answer. */
 class SetUpTest {
-    private val reader = testReader()
+    private var reader = testReader()
     private val versions = listOf(AppletVersion(0, 12, 0, 3), V12, V12_5, V15, V16)
 
     private var made = 0
@@ -109,9 +110,11 @@ class SetUpTest {
     @Test
     fun everyFaultAtEveryStage() {
         for (version in versions) {
+            reader = testReader()
             val healthy = new(version)
             healthy.setUp(healthy.identity())
             for (fault in Fault.entries) for ((stage, command) in healthy.sent.toList().withIndex()) {
+                reader = testReader()
                 val card = new(version)
                 val identity = card.identity()
                 card.faultAt = { index, _ -> fault.takeIf { index == stage } }
@@ -124,7 +127,7 @@ class SetUpTest {
                     is SetUpResult.NotSent -> assertTrue(where, card.setUpsSent.isEmpty() && !card.isSetUp)
                     is SetUpResult.Refused -> assertFalse(where, card.isSetUp)
                     SetUpResult.Unknown -> assertEquals(where, 1, card.setUpsSent.size)
-                    is SetUpResult.PinNotAccepted, is SetUpResult.AlreadySetUp -> throw AssertionError(where)
+                    is SetUpResult.PinNotAccepted, is SetUpResult.AlreadySetUp, is SetUpResult.FalseCertificate -> throw AssertionError(where)
                 }
             }
         }
@@ -189,12 +192,17 @@ class SetUpTest {
     @Test
     fun theNameIsSavedAfterTheRest() {
         for (version in versions) for (name in listOf("Card 1", ARABIC, "x".repeat(64), "\u0628".repeat(32))) {
+            reader = testReader()
             val card = new(version)
             val done = card.setUp(card.identity(), name = name) as SetUpResult.Done
             assertEquals("$version", SetUpName.SAVED, done.name)
             assertEquals(CardTitle.Named(name), done.overview.title)
             assertEquals(name, String(card.label))
-            assertEquals(listOf("SETUP", "STATUS", "PIN", "SET LABEL", "LABEL"), card.sent.dropWhile { it != "SETUP" }.take(5))
+            val sent = card.sent.dropWhile { it != "SETUP" }
+            val checks = setOf("CERTIFICATE", "CHALLENGE")
+            assertEquals(listOf("SETUP", "STATUS", "PIN", "SET LABEL", "LABEL"), sent.filter { it !in checks }.take(5))
+            // A card with a false certificate gets no name.
+            assertTrue("$version $sent", sent.indexOf("CERTIFICATE") in sent.indexOf("PIN")..sent.indexOf("SET LABEL"))
             assertEquals(1, card.sent.count { it == "PIN" })
         }
     }
@@ -234,6 +242,7 @@ class SetUpTest {
     fun theCardMovesAway() {
         for (version in versions) {
             fun lost(fault: Fault, at: String): Pair<SetUpResult, FakeCard> {
+                reader = testReader()
                 val card = new(version)
                 val identity = card.identity()
                 card.faultAt = { _, command -> fault.takeIf { command == at } }
@@ -255,11 +264,13 @@ class SetUpTest {
                 assertEquals(CardTitle.Hidden, done.overview.title)
                 assertTrue(done.overview.canEnterPin && card.isSetUp)
             }
-            // After the name, only the authenticity check is missing.
+            // Before the name, in the authenticity check. The card is set up, and the page says that the name is missing.
             if (version == V12_5 || version == V15 || version == V16) {
-                val done = lost(Fault.LOST_BEFORE, "CERTIFICATE").first as SetUpResult.Done
-                assertEquals(SetUpName.SAVED, done.name)
-                assertEquals(CardTitle.Named("Card 1"), done.overview.title)
+                val (result, card) = lost(Fault.LOST_BEFORE, "CERTIFICATE")
+                val done = result as SetUpResult.Done
+                assertEquals(SetUpName.NOT_SAVED, done.name)
+                assertNull(done.overview.certificate)
+                assertTrue(card.isSetUp && card.labelsSent.isEmpty())
             }
         }
     }

@@ -21,7 +21,7 @@ class TextsTest {
     @Test
     fun aKeyIsCalledPublicOrPrivate() {
         val others = setOf(
-            "address_fake_card", "different_key", "different_only_now", "different_only_saved", "different_order", "export_warning",
+            "different_key", "different_only_now", "different_only_saved", "different_order", "export_warning",
             "payment_other_key", "payment_other_keys", "sign_other_key", "vault_key_count", "vault_repeated_key",
         )
         val bare = names(Regex("(?<!public |private )\\bkeys?\\b", RegexOption.IGNORE_CASE)) - others

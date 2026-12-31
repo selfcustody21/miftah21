@@ -52,6 +52,7 @@ import com.selfcustody21.miftah21.flow.SavedStep
 import com.selfcustody21.miftah21.flow.SetUpOutcome
 import com.selfcustody21.miftah21.flow.SignStep
 import com.selfcustody21.miftah21.flow.Step
+import com.selfcustody21.miftah21.flow.Unusual
 import com.selfcustody21.miftah21.flow.UnblockOutcome
 import com.selfcustody21.miftah21.flow.VaultsFailed
 import com.selfcustody21.miftah21.saved.StoreProblem
@@ -145,6 +146,8 @@ object SampleSteps {
         .let { it.copy(differences = VaultDifference.find(it.vault, null, listOf(family))) }
     private val payment = SamplePayment.one
     private val many = SamplePayment.many.review
+    private val far = SamplePayment.far
+    private val farVault = SamplePayment.farInVault(twoOfThree.vault)
     private val inVaultPayment = SamplePayment.ofVault(twoOfThree.vault)
     private val readKey = PinTask.ReadKey(payment.psbt, WalletClaim.Single(WalletType.SINGLE_NATIVE_SEGWIT, 0))
     private fun Review.of(vault: AddressWallet.Shared) = Review(approval, fingerprint, null, vault)
@@ -236,6 +239,19 @@ object SampleSteps {
         "signed_qr_types" to signed(payment).copy(type = QrType.UR, isChoosing = true),
         "signed_qr_small" to signed(SamplePayment.many).copy(type = QrType.UR, size = QrSize.SMALL),
         "signed_qr_large" to signed(SamplePayment.many).copy(type = QrType.UR, size = QrSize.LARGE),
+        "amounts_explain" to SignStep.Explain(SignStep.Summary(vaultCard, identity, many), Unusual.AMOUNTS),
+        "sign_summary_far" to SignStep.Summary(vaultCard, identity, far.review),
+        "far_explain" to SignStep.Explain(SignStep.Summary(vaultCard, identity, far.review), Unusual.ADDRESS),
+        "sign_summary_far_two" to SignStep.Summary(vaultCard, identity, SamplePayment.farTwo.review),
+        "far_explain_two" to SignStep.Explain(SignStep.Summary(vaultCard, identity, SamplePayment.farTwo.review), Unusual.ADDRESS),
+        "signed_far" to signed(far),
+        "far_explain_signed" to SignStep.Explain(signed(far), Unusual.ADDRESS),
+        "sign_summary_far_vault" to SignStep.Summary(vaultCard, identity, farVault.review),
+        "far_explain_vault" to SignStep.Explain(SignStep.Summary(vaultCard, identity, farVault.review), Unusual.ADDRESS),
+        "sign_summary_far_scanned" to SignStep.Summary(vaultCard, identity, farVault.review.of(twoOfThree)),
+        "far_explain_scanned" to
+            SignStep.Explain(SignStep.Summary(vaultCard, identity, farVault.review.of(twoOfThree)), Unusual.ADDRESS),
+        "signed_far_scanned" to signed(farVault).copy(newVault = twoOfThree, review = farVault.review.of(twoOfThree)),
         "signed_leave" to SignStep.Leave(signed(payment)),
     ) + PaymentProblem.entries.associate { "sign_problem_$it" to SignStep.Scan(vaultCard, identity, it) } +
         SignStop.entries.associate { "sign_refused_$it" to SignStep.Refused(vaultCard, identity, it) }
@@ -267,6 +283,8 @@ object SampleSteps {
         "licenses" to Step.Licenses(about),
         "license" to Step.LicenseText(about, null),
         "pin" to Step.EnterPin(card, identity),
+        "pin_maker_after" to Step.EnterPin(SampleCards.all.getValue("pinneeded_v15"), identity),
+        "pin_two" to Step.EnterPin(SampleCards.all.getValue("pin_two_left"), identity),
         "pin_typed" to Step.EnterPin(card, identity),
         "pin_shown" to Step.EnterPin(card, identity),
         "pin_toolong_shown" to Step.EnterPin(card, identity),
@@ -330,7 +348,6 @@ object SampleSteps {
         "address_search" to AddressStep.Search(ready, identity, check, nothing, singlePath),
         "address_found" to found,
         "address_found_change" to found.copy(place = AddressPlace(true, 99)),
-        "address_found_mismatch" to found.copy(card = ready.copy(certificate = CertificateCheck.Mismatch)),
         "address_found_unverified" to found.copy(card = ready.copy(certificate = CertificateCheck.UnknownMaker)),
         "address_found_link" to found.copy(check = check.copy(address(SEGWIT).copy(hasOtherWays = true))),
         "address_found_legacy" to
@@ -360,7 +377,6 @@ object SampleSteps {
         "vault_found_not_confirmed_change" to
             inVault.copy(check = inVault.check.copy(wallet = twoOfThree), place = AddressPlace(true, 3)),
         "vault_found_second" to inVault.copy(check = inVault.check.copy(wallet = second.copy(isConfirmed = true))),
-        "vault_found_mismatch" to inVault.copy(card = ready.copy(certificate = CertificateCheck.Mismatch)),
         "save_ask" to askSave,
         "save_ask_not_confirmed" to AddressStep.AskSave(inVault.copy(check = inVault.check.copy(wallet = second))),
         "save_name" to AddressStep.NameVault(askSave),
@@ -388,7 +404,9 @@ object SampleSteps {
         "opening_remove" to Step.FirstTap(notKnown = NotKnown.REMOVED),
         "opening_reset" to Step.FirstTap(notKnown = NotKnown.RESET),
         "opening_import" to Step.FirstTap(notKnown = NotKnown.IMPORTED),
-        "import_refused" to Step.ImportRefused(unverified.copy(certificate = CertificateCheck.Mismatch), identity),
+        "ask_maker_none" to Step.AskMaker(unverified.copy(certificate = CertificateCheck.None), identity),
+        "ask_maker_unknown" to Step.AskMaker(unverified, identity),
+        "red_explain" to Step.ExplainRed(Step.Overview(SampleCards.all.getValue("maker_mismatch"), identity)),
         "import_count_not_checked" to Step.ChooseWordCount(unverified.copy(certificate = null), identity),
         "import_count_unverified" to Step.ChooseWordCount(unverified, identity),
         "import_fingerprint_unverified" to Step.ConfirmFingerprint(unverified, identity, 12, "73C5DA0A", false),

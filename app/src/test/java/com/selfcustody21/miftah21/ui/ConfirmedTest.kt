@@ -129,8 +129,7 @@ class ConfirmedTest {
     fun aMatchingAddressWithADoubtIsNotGreen() {
         val doubts = mapOf(
             "vault_found_different" to Doubt.DIFFERENT_VAULT, "vault_found_different_change" to Doubt.DIFFERENT_VAULT,
-            "vault_found_long_path" to Doubt.LONG_PATH, "vault_found_not_compared" to Doubt.NOT_COMPARED, "vault_found_mismatch" to Doubt.FAKE_CARD,
-            "address_found_mismatch" to Doubt.FAKE_CARD,
+            "vault_found_long_path" to Doubt.LONG_PATH, "vault_found_not_compared" to Doubt.NOT_COMPARED,
             "vault_found_not_confirmed" to Doubt.NOT_CONFIRMED, "vault_found_not_confirmed_change" to Doubt.NOT_CONFIRMED,
         )
         for ((name, step) in steps) {
@@ -185,7 +184,7 @@ class ConfirmedTest {
             ),
             PaymentProblem.entries.filter { it.isDanger }.toSet(),
         )
-        assertEquals(setOf(SignStop.FAKE_CARD, SignStop.FALSE_SIGNATURE), SignStop.entries.filter { it.isDanger }.toSet())
+        assertEquals(setOf(SignStop.FALSE_SIGNATURE), SignStop.entries.filter { it.isDanger }.toSet())
         assertEquals(
             setOf(VaultProblem.WRONG_CHECKSUM, VaultProblem.PRIVATE_KEY, VaultProblem.KEY_COUNT, VaultProblem.REPEATED_KEY),
             VaultProblem.entries.filter { it.isDanger }.toSet(),

@@ -95,8 +95,11 @@ sealed interface PinResult {
      */
     data object MayBeImported : PinResult
 
-    /** The PIN was right, but the certificate belongs to another card. Nothing was sent. */
-    data object FalseCertificate : PinResult
+    /** The certificate belongs to another card. Nothing was done, and from v0.16 not even the PIN was sent. */
+    data class FalseCertificate(val pinTriesLeft: Int) : PinResult
+
+    /** Nobody asked the user about this [certificate] before the import. The seed was not sent. */
+    data class AskMaker(val certificate: CertificateCheck, val pinTriesLeft: Int) : PinResult
 
     /** The PIN was right, but the card already has a seed. Nothing was sent. */
     data class AlreadySeeded(val overview: CardOverview) : PinResult
@@ -167,6 +170,9 @@ sealed interface SetUpResult {
     /** The card still says that it is new. Set up is never sent to it again, see [CardOverview.refusedSetUp]. */
     data class Refused(val overview: CardOverview) : SetUpResult
 
+    /** This card was seen before, with a certificate of another card. Nothing was sent. */
+    data class FalseCertificate(val overview: CardOverview) : SetUpResult
+
     /** It was set up between the first tap and this one. Nothing was sent. */
     data class AlreadySetUp(val overview: CardOverview) : SetUpResult
 
@@ -197,10 +203,16 @@ sealed interface ChangeResult {
     /** Only one try is left and the user did not confirm it. Not sent. */
     data object ConfirmLastTry : ChangeResult
 
+    /** The certificate belongs to another card. Nothing changed. */
+    data class FalseCertificate(val pinTriesLeft: Int) : ChangeResult
+
+    /** The old PIN was sent alone, but no clear answer came back. Nothing changed. */
+    data object MayHaveUsedATry : ChangeResult
+
     /** The PINs were sent, but it is not known which one is right now. Read the tries before anything else. */
     data object Unknown : ChangeResult
 
-    /** Stopped before the PINs were sent. */
+    /** Stopped before the change was sent. */
     data class NotSent(val error: CardError) : ChangeResult
 }
 
@@ -301,9 +313,6 @@ sealed interface EraseCheck {
 
 /** Why a card did not sign. */
 enum class SignStop {
-    /** Its certificate belongs to another card. It is never asked. */
-    FAKE_CARD,
-
     /** The card asks for a second code from another app before it signs. */
     TWO_FACTOR,
 
@@ -321,7 +330,10 @@ private const val SW_RESET_COUNT = 0xFF00
  * Reads a card and checks its PIN. Call it off the main thread: a card can take seconds.
  * [makers] are the makers whose certificates count as known.
  */
-class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
+class SatochipReader(
+    private val makers: List<CardMaker> = KnownMakers.all,
+    private val checked: CheckedCards = CheckedCards(),
+) {
     private val busy = AtomicBoolean(false)
 
     /** Hears about every step of every tap. */
@@ -333,6 +345,16 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
 
     private fun hasRefused(card: CardIdentity) = refusedSetUp.any { it.isSameCardAs(card) }
 
+    /** What an earlier tap found out about this card. Null when no check was finished yet. */
+    fun knownCertificate(card: CardIdentity) = checked.find(card)
+
+    /** Not checked again when this same card was checked before, except with [isAgain]. */
+    private fun CardSession.certificate(card: CardIdentity, isAgain: Boolean = false): CertificateCheck? {
+        val known = checked.find(card)
+        if (known == CertificateCheck.Mismatch || (known != null && !isAgain)) return known
+        return checkCertificate(makers)?.also { checked.remember(card, certificateKey, it) }
+    }
+
     /** Everything that needs no PIN. With [expected], any other card is refused. */
     fun read(transport: CardTransport, expected: CardIdentity? = null): ReadResult =
         oneAtATime(ReadResult.Failed(CardError.BUSY)) {
@@ -341,9 +363,9 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
                 val (overview, identity) = session.open(expected)
                 // From v0.16 the certificate check works without the PIN.
                 val certificate = if (overview.isSetUp && overview.version.isAtLeast(0, 16)) {
-                    session.checkCertificate(makers)
+                    session.certificate(identity)
                 } else {
-                    null
+                    checked.find(identity).takeIf { it == CertificateCheck.Mismatch }
                 }
                 ReadResult.Card(
                     overview.copy(
@@ -359,8 +381,8 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
 
     /**
      * Gives a new card its [pin] and [puk], sent once and only to the card from the first tap, while it still
-     * says that it is new. Then checks the new PIN. Both are always wiped here.
-     * Only after that it sends the [name], also once. An empty one is not sent.
+     * says that it is new. Then checks the new PIN and the certificate: no version allows that before. Both are always wiped here.
+     * Only after that it sends the [name], also once, and never to a card with a false certificate. An empty one is not sent.
      */
     fun setUp(
         transport: CardTransport,
@@ -397,13 +419,15 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             before.isTooOld -> return SetUpResult.NotSent(CardError.TOO_OLD)
             before.isSetUp -> return SetUpResult.AlreadySetUp(before)
             !before.isNew -> return SetUpResult.NotSent(CardError.BAD_REPLY)
+            checked.find(identity) == CertificateCheck.Mismatch ->
+                return SetUpResult.FalseCertificate(before.copy(certificate = CertificateCheck.Mismatch))
             hasRefused(identity) -> return SetUpResult.Refused(before.copy(refusedSetUp = true))
         }
         session.sendSetUp(pin, puk) ?: return SetUpResult.Unknown
         return try {
             val now = session.readStatus()
             when {
-                now.isSetUp -> checkNewPin(session, now, pin, name)
+                now.isSetUp -> checkNewPin(session, identity, now, pin, name)
                 else -> {
                     refusedSetUp += identity
                     SetUpResult.Refused(now.copy(refusedSetUp = true))
@@ -414,23 +438,27 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         }
     }
 
-    private fun checkNewPin(session: CardSession, now: CardOverview, pin: ByteArray, name: String): SetUpResult =
+    private fun checkNewPin(
+        session: CardSession, identity: CardIdentity, now: CardOverview, pin: ByteArray, name: String,
+    ): SetUpResult =
         when (session.sendPin(pin)) {
-            PinReply.Ok -> finishSetUp(session, now, name)
+            PinReply.Ok -> finishSetUp(session, identity, now, name)
             PinReply.Unknown -> SetUpResult.Unknown
             else -> SetUpResult.PinNotAccepted(now)
         }
 
     /** The card is set up and accepted the PIN. Whatever goes wrong from here is not a failed set up. */
-    private fun finishSetUp(session: CardSession, now: CardOverview, name: String): SetUpResult.Done {
-        var result = SetUpName.NOT_ASKED
+    private fun finishSetUp(session: CardSession, identity: CardIdentity, now: CardOverview, name: String): SetUpResult.Done {
+        var result = if (name.isEmpty()) SetUpName.NOT_ASKED else SetUpName.NOT_SAVED
         // What is certain if the card is lost at this point.
         var known = now.copy(pinEntered = true)
         return try {
+            if (session.certificate(identity) == CertificateCheck.Mismatch) {
+                return SetUpResult.Done(known.copy(certificate = CertificateCheck.Mismatch), result)
+            }
             val overview = if (name.isEmpty()) {
-                readAfterPin(session)
+                readAfterPin(session, identity)
             } else {
-                result = SetUpName.NOT_SAVED
                 if (LabelRules.isValid(name)) {
                     val label = LabelRules.bytes(name)
                     // Until the card gives a name back, nobody knows which one it has.
@@ -444,7 +472,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
                         if (back.contentEquals(label)) result = SetUpName.SAVED
                     }
                 }
-                readAfterPin(session, known.label)
+                readAfterPin(session, identity, known.label)
             }
             SetUpResult.Done(overview, result)
         } catch (failure: CardFailure) {
@@ -469,7 +497,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             ChangeResult.Refused
         } else {
             oneAtATime(ChangeResult.NotSent(CardError.BUSY)) {
-                changeOnce(CardSession(transport, watch), expected, old, new, lastTryConfirmed)
+                changeOnce(CardSession(transport, watch), transport, expected, old, new, lastTryConfirmed)
             }
         }
     } finally {
@@ -479,13 +507,14 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
 
     private fun changeOnce(
         session: CardSession,
+        transport: CardTransport,
         expected: CardIdentity,
         old: ByteArray,
         new: ByteArray,
         lastTryConfirmed: Boolean,
     ): ChangeResult {
-        val before = try {
-            session.open(expected).first
+        val (before, identity) = try {
+            session.open(expected)
         } catch (failure: CardFailure) {
             return ChangeResult.NotSent(failure.error)
         }
@@ -495,10 +524,33 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             before.pinTriesLeft == 0 -> return ChangeResult.Locked
             before.pinTriesLeft == 1 && !lastTryConfirmed -> return ChangeResult.ConfirmLastTry
         }
+        // Before v0.16 the certificate needs the PIN. So the old one goes alone first, but only if no tap checked the card yet.
+        if (before.version.hasCertificates && !before.version.isAtLeast(0, 16) && checked.find(identity) == null) {
+            val reply = try {
+                session.sendPin(old)
+            } catch (_: CardFailure) {
+                PinReply.Unknown
+            }
+            when (reply) {
+                PinReply.Ok -> Unit
+                is PinReply.Wrong -> return ChangeResult.WrongOld(session.triesLeft() ?: reply.triesLeft)
+                PinReply.Locked -> return ChangeResult.Locked
+                PinReply.Refused -> return ChangeResult.Refused
+                PinReply.Unknown -> return ChangeResult.MayHaveUsedATry
+            }
+        }
+        val usable = try {
+            if (session.certificate(identity) == CertificateCheck.Mismatch) {
+                return ChangeResult.FalseCertificate(session.triesLeft() ?: before.pinTriesLeft)
+            }
+            session.orNew(before, transport, expected)
+        } catch (failure: CardFailure) {
+            return ChangeResult.NotSent(failure.error)
+        }
         return try {
-            when (val reply = session.sendChangePin(old, new)) {
-                PinReply.Ok -> checkChangedPin(session, new)
-                is PinReply.Wrong -> ChangeResult.WrongOld(session.triesLeft() ?: reply.triesLeft)
+            when (val reply = usable.sendChangePin(old, new)) {
+                PinReply.Ok -> checkChangedPin(usable, identity, new)
+                is PinReply.Wrong -> ChangeResult.WrongOld(usable.triesLeft() ?: reply.triesLeft)
                 PinReply.Locked -> ChangeResult.Locked
                 PinReply.Refused -> ChangeResult.Refused
                 PinReply.Unknown -> ChangeResult.Unknown
@@ -539,8 +591,8 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         newPin: ByteArray?,
         lastTryConfirmed: Boolean,
     ): UnblockResult {
-        val before = try {
-            session.open(expected).first
+        val (before, identity) = try {
+            session.open(expected)
         } catch (failure: CardFailure) {
             return UnblockResult.NotSent(failure.error)
         }
@@ -556,7 +608,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         return try {
             when (val reply = session.sendUnblock(puk, newPin)) {
                 PinReply.Ok -> when {
-                    newPin != null -> UnblockResult.NewPin(checkChangedPin(session, newPin))
+                    newPin != null -> UnblockResult.NewPin(checkChangedPin(session, identity, newPin))
                     else -> session.readStatus().let {
                         if (it.isSetUp && it.pinTriesLeft > 0) UnblockResult.OldPinWorks(it) else UnblockResult.Unknown
                     }
@@ -577,12 +629,12 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
     }
 
     /** The card said "changed". That counts only when it accepts the [new] PIN. */
-    private fun checkChangedPin(session: CardSession, new: ByteArray): ChangeResult {
+    private fun checkChangedPin(session: CardSession, identity: CardIdentity, new: ByteArray): ChangeResult {
         // A changed PIN has all its tries again. If not, something is wrong, and the check could lock the card.
         if (session.readStatus().pinTriesLeft < 2) return ChangeResult.Unknown
         return when (session.sendPin(new)) {
             PinReply.Ok -> try {
-                ChangeResult.Done(readAfterPin(session))
+                ChangeResult.Done(readAfterPin(session, identity))
             } catch (failure: CardFailure) {
                 // Asking for the PIN now means that the card never accepted it.
                 if (failure.error == CardError.PIN_NEEDED) throw failure
@@ -597,13 +649,16 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
     /**
      * Sends [pin] at most once, to the card from the first tap only, then reads what needs the PIN.
      * [pin] is always wiped, whatever happens, so the same entry can never be sent again.
+     * Also for a card with a false certificate: it can still be unlocked and emptied.
      */
     fun enterPin(
         transport: CardTransport,
         expected: CardIdentity,
         pin: ByteArray,
         lastTryConfirmed: Boolean = false,
-    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed) { PinResult.Accepted(readAfterPin(it)) }
+    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed, check = null) { session, card ->
+        PinResult.Accepted(readAfterPin(session, card))
+    }
 
     /**
      * Sends [pin] with the same rules as [enterPin], then reads the wallet key at [path].
@@ -644,7 +699,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             pin.fill(0)
             return PinResult.Failed(CardError.PATH_NOT_ALLOWED)
         }
-        return withPin(transport, expected, pin, lastTryConfirmed) { session ->
+        return withPin(transport, expected, pin, lastTryConfirmed) { session, _ ->
             val triesLeft = session.readStatus().pinTriesLeft
             if (triesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
             PinResult.Exported(read(session), triesLeft)
@@ -663,7 +718,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             pin.fill(0)
             return PinResult.Failed(CardError.BAD_REPLY)
         }
-        return withPin(transport, expected, pin, lastTryConfirmed) { session ->
+        return withPin(transport, expected, pin, lastTryConfirmed) { session, _ ->
             val label = LabelRules.bytes(name)
             session.sendLabel(label)
             try {
@@ -688,7 +743,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         pin: ByteArray,
         vault: Vault,
         lastTryConfirmed: Boolean = false,
-    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed) { session ->
+    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed) { session, _ ->
         val triesLeft = session.readStatus().pinTriesLeft
         if (triesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
         val fingerprint = session.readFingerprint().lowercase()
@@ -721,7 +776,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             pin.fill(0)
             return PinResult.Failed(CardError.PATH_NOT_ALLOWED)
         }
-        return withPin(transport, expected, pin, lastTryConfirmed) { signWith(it, approval, onStart, onSigned) }
+        return withPin(transport, expected, pin, lastTryConfirmed) { session, _ -> signWith(session, approval, onStart, onSigned) }
     }
 
     private fun isNotAllowed(path: KeyPath) = path.isTaproot || path.isForAnotherCoin
@@ -754,6 +809,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
     /**
      * Sends [pin] with the same rules as [enterPin], then removes the seed with this [fingerprint].
      * The remove command is sent at most once, and only after all checks in this same tap.
+     * Also for a card with a false certificate.
      */
     fun removeSeed(
         transport: CardTransport,
@@ -761,7 +817,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         pin: ByteArray,
         fingerprint: String,
         lastTryConfirmed: Boolean = false,
-    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed) { session ->
+    ): PinResult = withPin(transport, expected, pin, lastTryConfirmed, check = null) { session, _ ->
         val before = session.readStatus()
         if (!before.isSetUp || !before.hasSeed || before.pinTriesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
         when {
@@ -790,7 +846,9 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         if (now.hasSeed) return PinResult.NotRemoved(now)
         // The card never left the phone, so it is the same card, even with a new identity.
         val changed = before.version.mayChangeIdentity && try {
-            !CardSession(transport, watch).open(null).second.isSameCardAs(expected)
+            val identity = CardSession(transport, watch).open(null).second
+            rememberFalse(expected, identity)
+            !identity.isSameCardAs(expected)
         } catch (_: CardFailure) {
             false
         }
@@ -799,7 +857,9 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
 
     /**
      * Sends [pin] with the same rules as [enterPin], then the [seed]: at most once, and only while the card
-     * has none, and never to a card with a false certificate. Then reads the [fingerprint] back from the card. The seed is always wiped here.
+     * has none, and never to a card with a false certificate. The certificate is always checked in this tap. Without a
+     * certificate, or with one of an unknown maker, the seed is sent only when the user said yes to exactly that: [agreedTo].
+     * Then reads the [fingerprint] back from the card. The seed is always wiped here.
      */
     fun importSeed(
         transport: CardTransport,
@@ -808,15 +868,12 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         seed: ByteArray,
         fingerprint: String,
         lastTryConfirmed: Boolean = false,
+        agreedTo: CertificateCheck? = null,
     ): PinResult = try {
-        withPin(transport, expected, pin, lastTryConfirmed) { session ->
-            // The first check may have been stopped. Without an answer it goes on, as the user was told before.
-            val certificate = session.checkCertificate(makers)
+        withPin(transport, expected, pin, lastTryConfirmed, { session, card, now -> checkBeforeImport(session, card, now, agreedTo) }) { session, _ ->
             val before = session.readStatus()
             if (!before.isSetUp || before.pinTriesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
-            if (certificate == CertificateCheck.Mismatch) {
-                PinResult.FalseCertificate
-            } else if (before.hasSeed) {
+            if (before.hasSeed) {
                 PinResult.AlreadySeeded(before)
             } else {
                 session.sendImportSeed(seed)
@@ -825,6 +882,20 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         }
     } finally {
         seed.fill(0)
+    }
+
+    private fun checkBeforeImport(
+        session: CardSession, card: CardIdentity, now: CardOverview, agreedTo: CertificateCheck?,
+    ): PinResult? {
+        // The first check may have been stopped. Without an answer it goes on, as the user was told before.
+        val certificate = session.certificate(card, isAgain = true) ?: checked.find(card)
+        session.error?.let { throw CardFailure(it) }
+        return when (certificate) {
+            CertificateCheck.Mismatch -> PinResult.FalseCertificate(now.pinTriesLeft)
+            CertificateCheck.None, CertificateCheck.UnknownMaker ->
+                PinResult.AskMaker(certificate, now.pinTriesLeft).takeIf { certificate != agreedTo && !now.hasSeed }
+            is CertificateCheck.Verified, null -> null
+        }
     }
 
     /** From here on, any problem means that the seed may be on the card. */
@@ -909,6 +980,8 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         }
         // The card said "done", so it may be set up again.
         if (now.isNew) refusedSetUp.removeAll { it.isSameCardAs(expected) }
+        // Its fixed NFC number proves that it is the same card.
+        if (expected.hasSameNfcNumberAs(transport)) rememberFalse(expected, identity)
         return when {
             !now.isNew -> ResetTapResult.NotReset(now)
             identity.isSameCardAs(expected) -> ResetTapResult.Done(now, ResetCard.SAME)
@@ -918,6 +991,11 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             )
             else -> ResetTapResult.Done(now, ResetCard.ANOTHER)
         }
+    }
+
+    /** The same card with a new identity. An erase does not change the certificate. */
+    private fun rememberFalse(before: CardIdentity, now: CardIdentity) {
+        if (checked.find(before) == CertificateCheck.Mismatch) checked.remember(now, null, CertificateCheck.Mismatch)
     }
 
     /** The factory reset of v0.16: one tap, only on the card from the first tap, one command. */
@@ -966,19 +1044,28 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             }
         }
 
+    /** A card with a false certificate gets nothing and is asked for nothing. */
+    private fun stopFalse(session: CardSession, card: CardIdentity, now: CardOverview): PinResult? =
+        PinResult.FalseCertificate(now.pinTriesLeft).takeIf { session.certificate(card) == CertificateCheck.Mismatch }
+
+    /**
+     * [check] looks at the certificate, and can stop everything. From v0.16 this is before the PIN. Older cards show the
+     * certificate only after the PIN, so there it is right after it. Null: this is also for a card with a false certificate.
+     */
     private fun withPin(
         transport: CardTransport,
         expected: CardIdentity,
         pin: ByteArray,
         lastTryConfirmed: Boolean,
-        afterPin: (CardSession) -> PinResult,
+        check: ((CardSession, CardIdentity, CardOverview) -> PinResult?)? = ::stopFalse,
+        afterPin: (CardSession, CardIdentity) -> PinResult,
     ): PinResult = try {
         if (!PinRules.isValid(pin)) {
             PinResult.Invalid
         } else {
             oneAtATime(PinResult.Failed(CardError.BUSY)) {
                 try {
-                    checkPin(CardSession(transport, watch), expected, pin, lastTryConfirmed, afterPin)
+                    checkPin(transport, expected, pin, lastTryConfirmed, check, afterPin)
                 } catch (failure: CardFailure) {
                     PinResult.Failed(failure.error)
                 }
@@ -996,26 +1083,49 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         return overview to identity
     }
 
+    /**
+     * A check that got no clear answer can end the session. Then a new one is opened, because an unfinished check does not
+     * block a card. Before v0.16 that would need the PIN again, so there the user must tap once more.
+     */
+    private fun CardSession.orNew(now: CardOverview, transport: CardTransport, expected: CardIdentity): CardSession {
+        val reason = error ?: return this
+        if (!now.version.isAtLeast(0, 16)) throw CardFailure(reason)
+        return CardSession(transport, watch).also { it.open(expected) }
+    }
+
     private fun checkPin(
-        session: CardSession,
+        transport: CardTransport,
         expected: CardIdentity,
         pin: ByteArray,
         lastTryConfirmed: Boolean,
-        afterPin: (CardSession) -> PinResult,
+        check: ((CardSession, CardIdentity, CardOverview) -> PinResult?)?,
+        afterPin: (CardSession, CardIdentity) -> PinResult,
     ): PinResult {
-        val (before, _) = session.open(expected)
+        var session = CardSession(transport, watch)
+        val (before, identity) = session.open(expected)
+        val isCheckedFirst = before.version.isAtLeast(0, 16)
         return when {
             before.isTooOld -> PinResult.Failed(CardError.TOO_OLD)
             // The card was reset after the first tap: there is no PIN to check.
             !before.isSetUp -> PinResult.Failed(CardError.BAD_REPLY)
             before.pinTriesLeft == 0 -> PinResult.Locked
             before.pinTriesLeft == 1 && !lastTryConfirmed -> PinResult.ConfirmLastTry
-            else -> when (val reply = session.sendPin(pin)) {
-                PinReply.Ok -> afterRightPin { afterPin(session) }
-                is PinReply.Wrong -> PinResult.Wrong(session.triesLeft() ?: reply.triesLeft)
-                PinReply.Locked -> PinResult.Locked
-                PinReply.Refused -> PinResult.Invalid
-                PinReply.Unknown -> PinResult.MayHaveUsedATry
+            else -> {
+                if (isCheckedFirst && check != null) {
+                    check(session, identity, before)?.let { return it }
+                    session = session.orNew(before, transport, expected)
+                }
+                when (val reply = session.sendPin(pin)) {
+                    // A right PIN gives all tries back.
+                    PinReply.Ok -> afterRightPin {
+                        check?.takeIf { !isCheckedFirst }?.invoke(session, identity, before.copy(pinTriesLeft = MAX_TRIES))
+                            ?: afterPin(session, identity)
+                    }
+                    is PinReply.Wrong -> PinResult.Wrong(session.triesLeft() ?: reply.triesLeft)
+                    PinReply.Locked -> PinResult.Locked
+                    PinReply.Refused -> PinResult.Invalid
+                    PinReply.Unknown -> PinResult.MayHaveUsedATry
+                }
             }
         }
     }
@@ -1026,7 +1136,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
         null
     }
 
-    private fun readAfterPin(session: CardSession, label: String? = session.readLabel()): CardOverview {
+    private fun readAfterPin(session: CardSession, identity: CardIdentity, label: String? = session.readLabel()): CardOverview {
         val overview = session.readStatus()
         if (!overview.isSetUp || overview.pinTriesLeft == 0) throw CardFailure(CardError.BAD_REPLY)
         val fingerprint = if (overview.hasSeed) session.readFingerprint() else null
@@ -1034,7 +1144,7 @@ class SatochipReader(private val makers: List<CardMaker> = KnownMakers.all) {
             pinEntered = true,
             label = label,
             masterFingerprint = fingerprint,
-            certificate = session.checkCertificate(makers),
+            certificate = session.certificate(identity),
         )
     }
 

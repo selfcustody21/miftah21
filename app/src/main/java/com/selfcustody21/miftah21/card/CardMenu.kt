@@ -20,6 +20,7 @@ enum class CardAction(val section: MenuSection) {
 
 /** The actions that make sense for this card, in menu order. */
 fun menuFor(card: CardOverview): List<CardAction> {
+    if (card.isRed) return redMenuFor(card)
     // Everything except the reset needs the PIN first.
     if (card.isWaitingForPin && !card.isTooOld) return listOf(CardAction.FACTORY_RESET)
     return when (card.state) {
@@ -49,4 +50,12 @@ fun menuFor(card: CardOverview): List<CardAction> {
             if (card.canUnblock) listOf(CardAction.UNBLOCK_PIN, CardAction.FACTORY_RESET)
             else listOf(CardAction.FACTORY_RESET)
     }
+}
+
+/** A card whose certificate does not match can only be unlocked and emptied. "Enter PIN" is not a menu row. */
+private fun redMenuFor(card: CardOverview): List<CardAction> = when {
+    !card.isSetUp -> emptyList()
+    card.canUnblock -> listOf(CardAction.UNBLOCK_PIN, CardAction.FACTORY_RESET)
+    card.isUnlocked && card.hasSeed -> listOf(CardAction.REMOVE_SEED, CardAction.FACTORY_RESET)
+    else -> listOf(CardAction.FACTORY_RESET)
 }

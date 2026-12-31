@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -47,10 +48,17 @@ fun OverviewScreen(
     onEnterPin: () -> Unit,
     onCheckAgain: () -> Unit,
     onAction: (CardAction) -> Unit,
+    onExplain: () -> Unit = {},
 ) {
     Page {
         TopBar(stringResource(R.string.overview_title), onBack)
-        if (card.authenticity == Authenticity.MISMATCH) Notice(stringResource(R.string.notice_mismatch), isError = true)
+        if (card.isRed) {
+            LinkNotice(
+                stringResource(R.string.red_title), stringResource(R.string.red_text), stringResource(R.string.what_is_this),
+                isError = true, onExplain,
+            )
+        }
+        if (card.isRed && !card.isSetUp) return@Page
         CardSummary(card)
         if (card.canCheckAgain) {
             Notice(stringResource(if (card.version.isAtLeast(0, 16)) R.string.notice_not_checked else R.string.notice_not_checked_pin))
@@ -61,11 +69,11 @@ fun OverviewScreen(
             CardState.NEW ->
                 if (card.refusedSetUp) Notice(stringResource(R.string.notice_refused), isError = true)
                 else Info(stringResource(R.string.notice_new))
-            CardState.NO_SEED -> if (card.isUnlocked) Info(stringResource(R.string.next_import))
+            CardState.NO_SEED -> if (!card.isRed) Info(stringResource(R.string.next_import))
             CardState.PIN_LOCKED -> Notice(stringResource(card.lockedNotice()), isError = true)
             CardState.PIN_NEEDED, CardState.READY -> Unit
         }
-        if (card.canEnterPin) EnterPin(card.hasSeed, onEnterPin)
+        if (card.canEnterPin) EnterPin(card.pinTriesLeft, onEnterPin)
         menuFor(card).groupBy { it.section }.forEach { (section, actions) ->
             Section(section, actions, onAction)
         }
@@ -100,7 +108,8 @@ private fun CardSummary(card: CardOverview) {
                 CardState.NO_SEED -> StatusBadge(stringResource(R.string.state_no_seed), R.drawable.ic_info)
                 CardState.PIN_NEEDED -> StatusBadge(stringResource(R.string.state_pin_needed), R.drawable.ic_pin)
                 CardState.READY ->
-                    if (card.isReadyGreen) ConfirmedBadge(stringResource(R.string.state_ready))
+                    if (card.isRed) StatusBadge(stringResource(R.string.state_red), R.drawable.ic_warning)
+                    else if (card.isReadyGreen) ConfirmedBadge(stringResource(R.string.state_ready))
                     else StatusBadge(stringResource(R.string.state_ready), R.drawable.ic_info)
                 CardState.PIN_LOCKED ->
                     DangerBadge(stringResource(R.string.state_locked), R.drawable.ic_pin)
@@ -117,17 +126,22 @@ private fun CardSummary(card: CardOverview) {
             card.visibleFingerprint?.let {
                 Fact(stringResource(R.string.overview_fingerprint), it, style = MiftahText.Code)
             }
-            Fact(
-                stringResource(R.string.overview_pin_tries),
-                if (card.isSetUp) card.pinTriesLeft.toString() else stringResource(R.string.overview_pin_not_set),
-            )
+            val isAllShown = card.isUnlocked || card.isTooOld
+            if (isAllShown) {
+                Fact(
+                    stringResource(R.string.overview_pin_tries),
+                    if (card.isSetUp) card.pinTriesLeft.toString() else stringResource(R.string.overview_pin_not_set),
+                )
+            }
             if (card.isSetUp && card.pinTriesLeft == 0) {
                 Fact(stringResource(R.string.overview_puk_tries), card.pukTriesLeft.toString())
             }
-            Fact(
-                stringResource(R.string.overview_seed),
-                stringResource(if (card.hasSeed) R.string.overview_seed_present else R.string.overview_seed_missing),
-            )
+            if (isAllShown) {
+                Fact(
+                    stringResource(R.string.overview_seed),
+                    stringResource(if (card.hasSeed) R.string.overview_seed_present else R.string.overview_seed_missing),
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Fact(
                     stringResource(R.string.overview_authenticity),
@@ -143,13 +157,13 @@ private fun CardSummary(card: CardOverview) {
                 )
                 card.authenticity.explanation()?.let { Note(stringResource(it), Modifier.padding(bottom = 4.dp)) }
             }
-            Fact(stringResource(R.string.overview_applet), card.version.toString())
+            if (isAllShown) Fact(stringResource(R.string.overview_applet), card.version.toString())
         }
     }
 }
 
 @Composable
-private fun EnterPin(hasSeed: Boolean, onClick: () -> Unit) {
+private fun EnterPin(triesLeft: Int, onClick: () -> Unit) {
     WhiteCard {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -157,10 +171,19 @@ private fun EnterPin(hasSeed: Boolean, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                stringResource(if (hasSeed) R.string.enter_pin_info else R.string.enter_pin_info_no_seed),
+                stringResource(R.string.enter_pin_info),
                 style = MiftahText.Body,
                 textAlign = TextAlign.Center,
             )
+            if (triesLeft <= 2) {
+                Text(
+                    if (triesLeft == 1) stringResource(R.string.pin_last_try)
+                    else pluralStringResource(R.plurals.pin_tries, triesLeft, triesLeft),
+                    textAlign = TextAlign.Center,
+                    style = MiftahText.Item,
+                    color = MiftahColors.OrangeText,
+                )
+            }
             PillButton(stringResource(R.string.enter_pin), onClick)
         }
     }

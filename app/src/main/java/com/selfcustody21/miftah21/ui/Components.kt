@@ -7,6 +7,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -261,6 +262,47 @@ private fun NoticeBox(
     ) {
         Icon(painterResource(icon), null, tint = iconColor)
         Text(text, style = style, modifier = Modifier.weight(1f))
+    }
+}
+
+/** A box with a title, a short text and a link to a page that explains more. */
+@Composable
+fun LinkNotice(title: String, text: String, link: String, isError: Boolean, onLink: () -> Unit) {
+    val color = if (isError) MiftahColors.Danger else MiftahColors.Orange
+    val background = if (isError) MiftahColors.DangerSoft else MiftahColors.OrangeSoft
+    Row(
+        modifier = Modifier.fillMaxWidth().background(background, MiftahShapes.Notice).padding(start = 14.dp, end = 14.dp, top = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(painterResource(if (isError) R.drawable.ic_warning else R.drawable.ic_info), null, tint = color)
+        Column(Modifier.weight(1f)) {
+            Column(
+                Modifier.semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Polite
+                    if (isError) tone = Tone.RED
+                },
+            ) {
+                Text(title, style = MiftahText.Item)
+                Text(text, style = MiftahText.Body, modifier = Modifier.padding(top = 2.dp))
+            }
+            Box(
+                Modifier.padding(bottom = 4.dp).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onLink).padding(vertical = 8.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(link, style = MiftahText.Item.copy(textDecoration = TextDecoration.Underline))
+            }
+        }
+    }
+}
+
+/** One question and its answers on a page that explains something. */
+@Composable
+fun Explained(title: String, vararg texts: String) {
+    WhiteCard {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MiftahText.Item, modifier = Modifier.semantics { heading() })
+            texts.forEach { Text(it, style = MiftahText.Body) }
+        }
     }
 }
 

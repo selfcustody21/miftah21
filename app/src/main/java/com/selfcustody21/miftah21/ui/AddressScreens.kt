@@ -25,7 +25,6 @@ import com.selfcustody21.miftah21.bitcoin.SingleKeys
 import com.selfcustody21.miftah21.bitcoin.Vault
 import com.selfcustody21.miftah21.bitcoin.VaultProblem
 import com.selfcustody21.miftah21.bitcoin.VaultScript
-import com.selfcustody21.miftah21.card.Authenticity
 import com.selfcustody21.miftah21.flow.AddressOutcome
 import com.selfcustody21.miftah21.flow.AddressStep
 import com.selfcustody21.miftah21.flow.AddressWallet
@@ -374,7 +373,6 @@ fun AddressDoneScreen(
         TopBar(stringResource(R.string.menu_verify), onBack)
         val vault = step.wallet as? AddressWallet.Shared
         if (vault != null) Differences(vault.differences)
-        if (step.card.authenticity == Authenticity.MISMATCH) Notice(stringResource(R.string.address_mismatch), isError = true)
         val doubt = step.doubt
         when {
             confirmed != null -> Confirmed(confirmed)

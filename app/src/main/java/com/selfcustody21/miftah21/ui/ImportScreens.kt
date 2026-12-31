@@ -54,21 +54,11 @@ import com.selfcustody21.miftah21.ui.theme.MiftahSizes
 import com.selfcustody21.miftah21.ui.theme.MiftahText
 
 
-/** A card from an unknown maker or without a certificate is normal, so it gets no note. A false certificate is refused before. */
+/** The user was asked about an unknown maker or a missing certificate before. A false certificate is refused before. */
 @Composable
 private fun MakerNote(card: CardOverview) = when (card.authenticity) {
-    Authenticity.VERIFIED, Authenticity.UNKNOWN_MAKER, Authenticity.NO_CERTIFICATE -> Unit
-    Authenticity.MISMATCH -> Notice(stringResource(R.string.import_mismatch), isError = true)
+    Authenticity.VERIFIED, Authenticity.UNKNOWN_MAKER, Authenticity.NO_CERTIFICATE, Authenticity.MISMATCH -> Unit
     Authenticity.NOT_CHECKED, Authenticity.NEEDS_PIN -> Notice(stringResource(R.string.import_not_checked))
-}
-
-@Composable
-fun ImportRefusedScreen(onBack: () -> Unit) {
-    Page {
-        TopBar(stringResource(R.string.menu_import), onBack)
-        Refusal(stringResource(R.string.import_mismatch), isDanger = true)
-        PillButton(stringResource(R.string.action_done), onBack, Modifier.fillMaxWidth())
-    }
 }
 
 @Composable

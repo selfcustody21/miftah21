@@ -594,7 +594,7 @@ class CardFlowTest {
             assertEquals(Step.FirstTap(), at<Step.FirstTap>())
             // A fresh first tap works, whatever its identity is.
             tap(card)
-            assertEquals(CardState.NO_SEED, at<Step.Overview>().card.state)
+            assertFalse(at<Step.Overview>().card.hasSeed)
             flow.back()
         }
     }
@@ -1284,7 +1284,7 @@ class CardFlowTest {
         assertEquals(NotKnown.SET_UP, at<Step.FirstTap>().notKnown)
         assertSetUpGone()
         tap(card)
-        assertEquals(CardState.NO_SEED, at<Step.Overview>().card.state)
+        assertTrue(at<Step.Overview>().card.run { isSetUp && !hasSeed })
     }
 
     @Test
@@ -1440,8 +1440,14 @@ class CardFlowTest {
     private val emptyCards: List<() -> FakeCard> =
         (VERSIONS + V12_5).map { { empty(it) } } + listOf(V12, V12_5).map { { empty(it, changes = true) } }
 
+    /** The question is there exactly for a card without a known maker. */
+    private fun knowMaker() {
+        if ((flow.step as? Step.AskMaker) != null) flow.knowMaker()
+    }
+
     private fun chooseWords(list: List<String>) {
         flow.open(CardAction.IMPORT_SEED)
+        knowMaker()
         flow.chooseWordCount(list.size)
         list.forEachIndexed { place, word ->
             assertEquals(place, at<Step.TypeWord>().place)
@@ -1493,44 +1499,6 @@ class CardFlowTest {
             assertEquals("$version", expected, at<Step.ConfirmFingerprint>().card.authenticity)
             repeat(15) { flow.back() }
             assertEquals("$version", expected, at<Step.ChooseWordCount>().card.authenticity)
-            flow.leave()
-        }
-    }
-
-    /** It may be a fake card, so it does not even see the words. */
-    @Test
-    fun noSeedForACardWithAFalseCertificate() {
-        for (version in WITH_CERTIFICATE) {
-            val card = FakeCard(version, hasSeed = false, certificate = TestCertificates::ofAnotherCard, name = "fake ${made++}")
-            upToPinTap(card)
-            tap(card)
-            assertEquals(Authenticity.MISMATCH, at<Step.Overview>().card.authenticity)
-            flow.open(CardAction.IMPORT_SEED)
-            at<Step.ImportRefused>()
-            flow.chooseWordCount(12)
-            flow.scanSeed()
-            flow.continueImport()
-            at<Step.ImportRefused>()
-            flow.back()
-            at<Step.Overview>()
-            flow.leave()
-        }
-    }
-
-    /** The first check was stopped, so it is only known in the tap that would send the seed. */
-    @Test
-    fun aFalseCertificateThatIsSeenLate() {
-        for (version in WITH_CERTIFICATE) {
-            val card = FakeCard(version, hasSeed = false, certificate = TestCertificates::ofAnotherCard, name = "late ${made++}")
-            card.answerWith = { if (it == "CHALLENGE") 0x6F00 else null }
-            upToImport(card)
-            card.answerWith = { null }
-            tap(card)
-            assertEquals(Authenticity.MISMATCH, at<Step.ImportRefused>().card.authenticity)
-            assertEquals(0, card.importsSent.size)
-            assertWordsGone()
-            flow.back()
-            assertEquals(Authenticity.MISMATCH, at<Step.Overview>().card.authenticity)
             flow.leave()
         }
     }
@@ -1693,6 +1661,7 @@ class CardFlowTest {
                             flow.submitPin()
                         }
                         is Step.ConfirmLastTry -> flow.confirmLastTry()
+                        is Step.AskMaker -> flow.knowMaker()
                         is Step.NotImported -> {
                             assertFalse(where, card.hasSeed)
                             tap(card)

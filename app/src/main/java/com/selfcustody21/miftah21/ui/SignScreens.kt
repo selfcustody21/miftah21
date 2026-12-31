@@ -50,6 +50,7 @@ import com.selfcustody21.miftah21.bitcoin.WalletType
 import com.selfcustody21.miftah21.card.SignStop
 import com.selfcustody21.miftah21.flow.Review
 import com.selfcustody21.miftah21.flow.SignStep
+import com.selfcustody21.miftah21.flow.Unusual
 import com.selfcustody21.miftah21.ui.theme.MiftahColors
 import com.selfcustody21.miftah21.ui.theme.MiftahText
 import java.math.BigDecimal
@@ -117,14 +118,13 @@ val PaymentProblem.isDanger: Boolean get() = when (this) {
 }
 
 val SignStop.isDanger: Boolean get() = when (this) {
-    SignStop.FAKE_CARD, SignStop.FALSE_SIGNATURE -> true
+    SignStop.FALSE_SIGNATURE -> true
     SignStop.TWO_FACTOR, SignStop.OTHER_KEY -> false
 }
 
 @Composable
 fun SignRefusedScreen(reason: SignStop, onBack: () -> Unit) {
     val text = when (reason) {
-        SignStop.FAKE_CARD -> R.string.sign_fake_card
         SignStop.TWO_FACTOR -> R.string.sign_two_factor
         SignStop.OTHER_KEY -> R.string.sign_other_key
         SignStop.FALSE_SIGNATURE -> R.string.sign_false_signature
@@ -259,6 +259,7 @@ fun SignSummaryScreen(
     onUnproven: () -> Unit,
     onSign: () -> Unit,
     onStop: () -> Unit,
+    onExplain: (Unusual) -> Unit,
     onBack: () -> Unit,
 ) {
     val payment = step.review.payment
@@ -274,8 +275,8 @@ fun SignSummaryScreen(
             if (it.isDoubtful) Notice(it.text) else WhiteCard { ChangeLine(it, Modifier.padding(20.dp)) }
         }
         step.review.newVault?.let { SecondVaults(it) }
-        if (payment.own.any { it.isFarAway }) Notice(stringResource(R.string.sign_far_away))
-        Cautions(payment)
+        FarAway(step.review, payment, isSigned = false, onExplain)
+        Cautions(payment, onExplain)
         MoreDetails {
             ChangeAndFee(payment)
             WalletFacts(step.review)
@@ -310,7 +311,7 @@ fun SignSummaryScreen(
 }
 
 /** For a single wallet nothing is said about signatures: there is only one. */
-private val Payment.isVault get() = wallet.vault != null || wallet.isUnknown
+internal val Payment.isVault get() = wallet.vault != null || wallet.isUnknown
 
 @Composable
 private fun signaturesBefore(payment: Payment): String {
@@ -344,7 +345,7 @@ private fun VaultLine(review: Review, signatures: String) {
 }
 
 @Composable
-private fun vaultName(review: Review) = review.vaultName ?: stringResource(
+internal fun vaultName(review: Review) = review.vaultName ?: stringResource(
     if (review.payment.wallet.isUnknown) R.string.details_vault_unknown else R.string.address_place_scanned,
 )
 
@@ -421,7 +422,7 @@ private fun SignedFacts(review: Review, signed: SignedPayment) = WhiteCard {
 
 /** Directly under [SignedFacts], and never under "More details". */
 @Composable
-private fun SignedNotes(payment: Payment) {
+private fun SignedNotes(review: Review, payment: Payment, onExplain: (Unusual) -> Unit) {
     // The user agreed to it before, and red is never next to green.
     if (payment.isFeeHigh) Notice(stringResource(R.string.sign_fee_high))
     val receivers = payment.receivers
@@ -430,8 +431,8 @@ private fun SignedNotes(payment: Payment) {
         val address = stringResource(R.string.sign_address, at + 1, receivers.size)
         Notice(if (receivers.size > 1) stringResource(R.string.signed_note_about, address, note) else note)
     }
-    if (payment.own.any { it.isFarAway }) Notice(stringResource(R.string.sign_far_away))
-    Cautions(payment)
+    FarAway(review, payment, isSigned = true, onExplain)
+    Cautions(payment, onExplain)
 }
 
 /** Nothing for a change that is not proven: its address has its own note. */
@@ -500,9 +501,28 @@ private fun PaymentOutput.title() = when (use) {
     OutputUse.DATA -> R.string.sign_data
 }
 
+/** Money that comes back, but to an address that a wallet app may not find again. */
+@Composable
+private fun FarAway(review: Review, payment: Payment, isSigned: Boolean, onExplain: (Unusual) -> Unit) {
+    val far = payment.farAway
+    if (far.isEmpty()) return
+    val isScanned = payment.isVault && !review.isVaultTrusted
+    val text = when {
+        far.size == 1 && isScanned -> if (isSigned) R.string.far_after_scanned else R.string.far_before_scanned
+        far.size == 1 -> if (isSigned) R.string.far_after else R.string.far_before
+        isScanned -> if (isSigned) R.string.far_after_scanned_many else R.string.far_before_scanned_many
+        else -> if (isSigned) R.string.far_after_many else R.string.far_before_many
+    }
+    val number = if (far.size == 1) far[0].place!!.number else far.size
+    LinkNotice(
+        stringResource(R.string.far_title), stringResource(text, sats(number.toLong())), stringResource(R.string.what_is_this),
+        isError = false, onLink = { onExplain(Unusual.ADDRESS) },
+    )
+}
+
 /** Everything unusual that is not about one address. Before and after signing. */
 @Composable
-private fun Cautions(payment: Payment) {
+private fun Cautions(payment: Payment, onExplain: (Unusual) -> Unit) {
     payment.lockTime?.let {
         val time = when (it) {
             is LockTime.Block -> stringResource(R.string.sign_after_block, sats(it.number))
@@ -516,7 +536,12 @@ private fun Cautions(payment: Payment) {
     }
     if (payment.mustWait) Notice(stringResource(R.string.sign_must_wait))
     // Many wallet apps leave out the earlier payments, but then a false amount would hide a high fee.
-    if (payment.hasUnprovenAmounts) Notice(stringResource(R.string.sign_unproven))
+    if (payment.hasUnprovenAmounts) {
+        LinkNotice(
+            stringResource(R.string.sign_unproven_title), stringResource(R.string.sign_unproven), stringResource(R.string.what_is_this),
+            isError = false, onLink = { onExplain(Unusual.AMOUNTS) },
+        )
+    }
     if (payment.mayBeMixed) Notice(stringResource(R.string.sign_may_be_mixed))
     if (payment.outputs.any { it.use == OutputUse.DATA }) Text(stringResource(R.string.sign_data_line), style = MiftahText.Small)
 }
@@ -574,7 +599,7 @@ private fun SignerFacts(review: Review, payment: Payment, @StringRes now: Int) {
 }
 
 /** A vault has many keys, so only the last two numbers are the same for all of them. */
-private fun ownPath(payment: Payment, place: AddressPlace) =
+internal fun ownPath(payment: Payment, place: AddressPlace) =
     payment.wallet.origins.singleOrNull()?.let { "${it.path}/$place" } ?: "\u2026/$place"
 
 @Composable
@@ -620,6 +645,7 @@ fun SignedScreen(
     onOtherType: () -> Unit,
     onSave: () -> Unit,
     onDone: () -> Unit,
+    onExplain: (Unusual) -> Unit,
     onBack: () -> Unit,
 ) {
     val payment = step.signed.payment
@@ -629,7 +655,7 @@ fun SignedScreen(
         step.confirmedTexts()?.let { Confirmed(it) }
         Text(signaturesAfter(step.signed), style = MiftahText.Item)
         SignedFacts(step.review, step.signed)
-        SignedNotes(payment)
+        SignedNotes(step.review, payment, onExplain)
         // Its own state only: the QR code below goes on.
         MoreDetails {
             ChangeAndFee(payment)

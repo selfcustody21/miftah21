@@ -30,8 +30,8 @@ data class CardOverview(
             isTooOld -> CardState.NOT_SUPPORTED
             !isSetUp -> CardState.NEW
             pinTriesLeft == 0 -> CardState.PIN_LOCKED
-            !hasSeed -> CardState.NO_SEED
             !pinEntered -> CardState.PIN_NEEDED
+            !hasSeed -> CardState.NO_SEED
             else -> CardState.READY
         }
 
@@ -57,6 +57,14 @@ data class CardOverview(
     /** Set up and not locked, but still waiting for the PIN. */
     val isWaitingForPin: Boolean
         get() = isSetUp && pinTriesLeft > 0 && !pinEntered
+
+    /** The certificate does not match the card. It stays so, also when the card is new or locked. */
+    val isRed: Boolean
+        get() = certificate == CertificateCheck.Mismatch && !isTooOld
+
+    /** This card can show its maker, but only after the PIN. Up to 0.12-0.4 there are no certificates. */
+    val showsMakerAfterPin: Boolean
+        get() = authenticity == Authenticity.NEEDS_PIN && version.hasCertificates
 
     /** The maker's name from Miftah21's own list, only when the card is verified. */
     val maker: String?
@@ -99,6 +107,7 @@ data class CardOverview(
             val possible = isSetUp && version.isAtLeast(0, 12)
             val needsPin = !version.isAtLeast(0, 16)
             return when {
+                isRed -> Authenticity.MISMATCH
                 !possible -> Authenticity.NOT_CHECKED
                 needsPin && isWaitingForPin -> Authenticity.NEEDS_PIN
                 needsPin && !isUnlocked -> Authenticity.NOT_CHECKED
@@ -115,7 +124,7 @@ data class CardOverview(
 
 enum class CardState { NOT_SUPPORTED, NEW, NO_SEED, PIN_NEEDED, READY, PIN_LOCKED }
 
-/** Only [MISMATCH] is alarming. [UNKNOWN_MAKER] and [NO_CERTIFICATE] are normal for self-made cards and small makers. */
+/** Only [MISMATCH] is alarming. [UNKNOWN_MAKER] and [NO_CERTIFICATE] are normal for DIY cards and cards from another maker. */
 enum class Authenticity { VERIFIED, UNKNOWN_MAKER, NO_CERTIFICATE, MISMATCH, NOT_CHECKED, NEEDS_PIN }
 
 sealed interface CardTitle {

@@ -39,14 +39,14 @@
     <string name="error_too_old">This card is too old. Miftah21 needs version 0.12 or newer. It can show this card, but it will not ask for its PIN.</string>
     <string name="error_path">Miftah21 cannot use this path.</string>
     <string name="error_busy">The last card is still being checked. Wait a moment, then tap again.</string>
-    <string name="error_pin_stopped">Miftah21 was closed while your PIN was being checked. One try may have been used. Tap your card to see the tries left.</string>
+    <string name="error_pin_stopped">Miftah21 was closed while your PIN was being checked. One try may have been used. Tap your card, then tap Enter PIN to see the tries left.</string>
 
-    <string name="error_remove_stopped">Miftah21 does not know if the last seed was removed. It may be gone. Tap that card and look at Seed.</string>
+    <string name="error_remove_stopped">Miftah21 does not know if the last seed was removed. It may be gone. Tap that card, enter its PIN, and look at Seed.</string>
 
     <string name="error_reset_stopped">Miftah21 does not know if the last card was reset. It may be empty now. Tap that card to see its state.</string>
     <string name="error_set_up_stopped">Miftah21 does not know if the last card was set up. Tap that card. If it is set up now, its PIN is the one you chose.</string>
     <string name="error_import_stopped">Miftah21 does not know if the last card got your seed. Tap that card, enter its PIN, and compare its master fingerprint with your backup.</string>
-    <string name="error_change_stopped">Miftah21 does not know if the PIN of the last card was changed. Tap that card and look at the PIN tries left before you enter a PIN.</string>
+    <string name="error_change_stopped">Miftah21 does not know if the PIN of the last card was changed. Tap that card, then tap Enter PIN. Look at the tries left there before you type a PIN.</string>
     <string name="error_name_stopped">Miftah21 does not know if the name of the last card was changed. Tap that card and enter its PIN to see the name.</string>
     <string name="error_unblock_stopped">Miftah21 does not know if the last card was unlocked. One PUK try may have been used. Tap that card to see its state.</string>
     <string name="error_count_stopped">The factory reset was stopped before the last tap. Tap that card now: reading it cancels the count.</string>
@@ -168,12 +168,11 @@
     <string name="overview_authenticity">Authenticity</string>
     <string name="overview_verified">Verified by %1$s</string>
     <string name="overview_unknown_maker">Maker not known to Miftah21</string>
-    <string name="overview_unknown_maker_info">The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or small-business card.</string>
+    <string name="overview_unknown_maker_info">Normal for a DIY card or a card from another maker. Bought as an original Satochip? Contact Satochip.</string>
     <string name="overview_no_certificate">No certificate</string>
-    <string name="overview_no_certificate_info">Normal for a DIY card. If you bought it as an original Satochip, ask the seller.</string>
+    <string name="overview_no_certificate_info">Normal for a DIY card. Bought as an original Satochip? Contact Satochip.</string>
     <string name="overview_mismatch">Does not match</string>
     <string name="overview_not_checked">Not checked</string>
-    <string name="notice_mismatch">Certificate does not match this card. It may be a fake card.</string>
     <string name="notice_not_checked">Miftah21 could not finish the certificate check. The card may have moved. Tap it once more to check who made it.</string>
     <string name="notice_not_checked_pin">Miftah21 could not finish the certificate check. The card may have moved. Enter your PIN and tap it once more to check who made it.</string>
     <string name="check_again">Check again</string>
@@ -189,8 +188,7 @@
     <string name="notice_new">This card is new. Set it up to start.</string>
     <string name="next_import">This card has no seed yet.</string>
     <string name="enter_pin">Enter PIN</string>
-    <string name="enter_pin_info">Enter your PIN to see the card name and fingerprint.</string>
-    <string name="enter_pin_info_no_seed">Enter your PIN to see the card name.</string>
+    <string name="enter_pin_info">Enter your PIN to see your card.</string>
     <string name="notice_locked">Too many wrong PINs. Use your PUK to unlock the card.</string>
 
     <string name="notice_locked_puk">The PIN and the PUK are locked. Only a factory reset is left.</string>
@@ -280,12 +278,10 @@
     <string name="address_searching_info">You can take the card away now.</string>
     <string name="address_yours">This address belongs to your card</string>
     <string name="address_other_vault">The address matches the vault you scanned, but that vault is different from your saved one. Do not use it until you are sure.</string>
-    <string name="address_fake_card">The address matches the key that this card gave. A fake card can give a wrong key.</string>
     <string name="address_long_path">This address matches your saved vault, but do not use it. A public key in this vault has a path with more than 8 steps. A Satochip card cannot sign with such a path.</string>
     <string name="address_not_confirmed">This address matches the vault you scanned, but you did not confirm its public keys. Compare them with your own backup before you use this address.</string>
     <string name="address_not_compared">The address matches the vault you scanned. But Miftah21 did not compare that vault with your saved ones, because they are locked. Open them to be sure.</string>
     <string name="address_change_warning">This is a change address. Your wallet uses it for money that comes back to you. Do not give it to others. Use a receive address to get paid.</string>
-    <string name="address_mismatch">Certificate does not match this card. It may be a fake card. Do not trust this result.</string>
     <string name="address_other_ways">This QR code also offers another way to pay. Miftah21 checked only the address below.</string>
     <!-- The number is 100 or more. -->
     <string name="address_not_found" tools:ignore="PluralsCandidate">Not found in the first %1$d addresses. Do not receive bitcoin there until you are sure that it is yours.</string>
@@ -479,7 +475,6 @@
 
     <!-- Import seed -->
     <string name="import_not_checked">Miftah21 has not checked who made this card. Go back and choose Check again before you import your seed.</string>
-    <string name="import_mismatch">Certificate does not match this card. It may be a fake card and could steal your seed. Miftah21 does not import a seed into it.</string>
     <string name="import_private">Your words control your bitcoin. Type them only where nobody and no camera can see the screen.</string>
     <string name="import_count">How many words does your seed phrase have?</string>
     <string name="import_or_scan">Or scan a seed QR code (SeedQR, CompactSeedQR or plain words).</string>
@@ -553,7 +548,7 @@
     <string name="change_new_info">Choose the new PIN for this card.</string>
     <string name="change_same">This is the PIN you have now. Choose another one.</string>
     <string name="change_tap_body">This tap changes the PIN. Hold the card still until this is finished. If the card is already on the phone, lift it and put it back.</string>
-    <string name="change_not_sent">Your PINs were not sent.</string>
+    <string name="change_not_sent">Your PIN was not changed.</string>
     <string name="change_unknown">Miftah21 got no clear answer. The PIN may already be changed. Nothing was sent again.</string>
     <string name="change_unsure_title">Which PIN is right?</string>
     <string name="change_unsure">Miftah21 does not know if the PIN was changed. Enter the new PIN first. If it is wrong, the old PIN may still be the right one.</string>
@@ -672,7 +667,6 @@
     <string name="sign_scan_not_allowed">Miftah21 may not use the camera. Allow it to scan the payment.</string>
     <string name="sign_scan_missing">This phone has no camera, so a payment cannot be scanned.</string>
     <string name="sign_refused_title">Not signed</string>
-    <string name="sign_fake_card">Certificate does not match this card. It may be a fake card. Miftah21 does not sign with it.</string>
     <string name="sign_two_factor">This card has two-factor confirmation (2FA) on. Miftah21 cannot sign with it.</string>
     <string name="sign_other_key">This card does not have the key of this wallet. It was not asked to sign anything.</string>
     <string name="sign_false_signature">The card gave a false signature. Miftah21 threw everything away. The card may be broken or fake. Do not use it for new payments until you know why.</string>
@@ -750,7 +744,6 @@
     <string name="fee_rate_tiny">&lt; 0.1 sat/vB</string>
     <string name="sign_change">Change, comes back to you</string>
     <string name="sign_own">Your own address</string>
-    <string name="sign_far_away">One of your own addresses has a very high number. The money is yours, but your wallet app may not find it.</string>
     <string name="sign_data">Data output</string>
     <string name="sign_data_no_address">No address, no money</string>
     <string name="sign_lock_time">Can be sent</string>
@@ -760,8 +753,8 @@
     <string name="sign_yes">Yes</string>
     <string name="sign_not">No</string>
     <string name="sign_may_be_mixed">Miftah21 cannot prove that all inputs are from the same vault. Scan the vault to be sure.</string>
-    <string name="sign_unproven">Miftah21 cannot check the amounts of these inputs, so the real fee could be much higher. If your wallet app asks you to sign this payment again, stop.</string>
-    <string name="sign_unproven_confirm">I understand that the real fee could be much higher.</string>
+    <string name="sign_unproven">Your wallet app did not send the proof for the amounts. This is common. Sign this payment only once.</string>
+    <string name="sign_unproven_confirm">I sign this payment only once.</string>
     <string name="sign_must_wait">The money in this payment must first be old enough. Your wallet app knows when it can be sent.</string>
     <string name="sign_no">Do not sign</string>
     <string name="sign_yes_sign">Sign with card</string>
@@ -803,7 +796,7 @@
     <string name="signed_easier">Easier to scan</string>
     <string name="signed_faster">Faster, with smaller squares</string>
     <string name="signed_leave">Leave this payment?</string>
-    <string name="signed_leave_info">Did your wallet app read it? Miftah21 does not keep it. If you leave now, you must scan and sign it again.</string>
+    <string name="signed_leave_info">Did your wallet app read it? Miftah21 does not keep it. Finish only after your wallet app has read the code.</string>
     <string name="signed_show_again">Show QR code again</string>
     <string name="signed_finish">Yes, finish</string>
     <string name="payment_none">This QR code is not a payment to sign (PSBT).</string>
@@ -862,4 +855,56 @@
     <string name="menu_remove_seed_info">Deletes the seed. The PIN and PUK stay.</string>
     <string name="menu_reset">Factory reset</string>
     <string name="menu_reset_info">Erases the seed, PIN, PUK and card name</string>
+    <string name="what_is_this">What does this mean?</string>
+    <string name="red_title">This card cannot be used with Miftah21.</string>
+    <string name="red_text">It may be a fake card.</string>
+    <string name="explain_happened">What happened?</string>
+    <string name="red_happened">The certificate on this card does not match the card.</string>
+    <string name="red_bought">Did you buy it as an original Satochip?</string>
+    <string name="red_bought_info">Contact Satochip, not only the seller.</string>
+    <string name="red_made">Did you make it yourself?</string>
+    <string name="red_made_info">It may have a wrong certificate. Install the applet again. This erases the card, so you need your seed backup.</string>
+    <string name="red_seed">Is your seed already on it, and you did not make it yourself?</string>
+    <string name="red_seed_info">The seed may be stolen. Make a new seed on another device, and use your seed backup to move your bitcoin there. No backup? Do not erase the card. Use another wallet app that works with it.</string>
+    <string name="pin_maker_after">This card can show its maker only after the PIN.</string>
+    <string name="sign_unproven_title">Amounts not proven</string>
+    <string name="amounts_happened">Every coin comes from an earlier payment, and that payment proves how much the coin holds. Your wallet app left it out, often to keep the QR code small. So Miftah21 shows the amounts that your wallet app names, but cannot check them.</string>
+    <string name="amounts_sure">What is still sure?</string>
+    <string name="amounts_sure_info">The addresses, and how much goes to each one, are exactly as shown. Nobody can change them after you sign.</string>
+    <string name="amounts_wrong">What could go wrong?</string>
+    <string name="amounts_wrong_info">A hacked wallet app could name a wrong amount, and the rest would be lost as a fee. For that, the same payment must be signed twice. In a vault, these can be different signers.</string>
+    <string name="amounts_do">What should you do?</string>
+    <string name="amounts_do_once">Sign this payment only once.</string>
+    <string name="amounts_do_again">Your wallet app did not read the QR code? Show the same code again. Do not sign again.</string>
+    <string name="amounts_do_stop">It asks for a new signature? Stop, and use another wallet app for this payment.</string>
+    <string name="amounts_avoid">How can you avoid this message?</string>
+    <string name="amounts_avoid_one">Pay with one coin only, if your wallet app lets you choose.</string>
+    <string name="amounts_avoid_proof">Or use a wallet app that sends the proof.</string>
+    <string name="maker_question">Do you know who made this card?</string>
+    <string name="maker_question_none">It has no certificate. That is normal for a DIY card. Bought as an original Satochip? Contact Satochip first.</string>
+    <string name="maker_question_unknown">Miftah21 does not know its maker. That is normal for a DIY card or a card from another maker. Bought as an original Satochip? Contact Satochip first.</string>
+    <string name="maker_yes">Yes, continue</string>
+    <string name="maker_no">No, go back</string>
+    <string name="state_red">Cannot be used</string>
+    <string name="far_title">Unusual address</string>
+    <string name="far_before">Money comes back to you on address number %1$s. Your wallet app may not find it later. If you did not choose this, do not sign.</string>
+    <string name="far_after">Money comes back to you on address number %1$s. Your wallet app may not find it later. Write down the number and the path.</string>
+    <string name="far_before_many">Money comes back to you on %1$s addresses with a very high number. Your wallet app may not find it later. If you did not choose this, do not sign.</string>
+    <string name="far_after_many">Money comes back to you on %1$s addresses with a very high number. Your wallet app may not find it later. Write down each number and path.</string>
+    <string name="far_before_scanned">Money goes to address number %1$s of the vault you scanned. Your wallet app may not find it later. If you did not choose this, do not sign.</string>
+    <string name="far_after_scanned">Money goes to address number %1$s of the vault you scanned. Your wallet app may not find it later. Write down the number and the path.</string>
+    <string name="far_before_scanned_many">Money goes to %1$s addresses with a very high number, in the vault you scanned. Your wallet app may not find it later. If you did not choose this, do not sign.</string>
+    <string name="far_after_scanned_many">Money goes to %1$s addresses with a very high number, in the vault you scanned. Your wallet app may not find it later. Write down each number and path.</string>
+    <string name="far_address">The address</string>
+    <string name="far_address_of">Address %1$d of %2$d</string>
+    <string name="far_number">Number</string>
+    <string name="far_path">Path</string>
+    <string name="far_place">Path in the vault</string>
+    <string name="far_happened">Your wallet app chose an address very far down your list. It is really yours. Miftah21 calculated it itself.</string>
+    <string name="far_happened_scanned">Your wallet app chose an address very far down the list. It is from the vault you scanned. Miftah21 calculated it itself.</string>
+    <string name="far_wrong">Most wallet apps look only at the first addresses. If you install your wallet again, this money can seem to be gone.</string>
+    <string name="far_do_before">If you did not choose this, do not sign.</string>
+    <string name="far_do_signed">Did you sign already?</string>
+    <string name="far_do_write">Write down the number and the path. With them, the address can be found again.</string>
+    <string name="far_do_write_vault">Write down the number and the path. With them and your vault, the address can be found again.</string>
 </resources>

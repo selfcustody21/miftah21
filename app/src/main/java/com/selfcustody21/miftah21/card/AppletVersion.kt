@@ -22,6 +22,10 @@ data class AppletVersion(
     val mayChangeIdentity: Boolean
         get() = protocolMajor == 0 && protocolMinor == 12 && appletMajor == 0 && appletMinor <= 5
 
+    /** From the applet source: certificates came with 0.12-0.5. */
+    val hasCertificates: Boolean
+        get() = isAtLeast(0, 13) || (isAtLeast(0, 12) && (appletMajor > 0 || appletMinor >= 5))
+
     /** From the applet source: the five-tap reset came with 0.12-0.4, and 0.16 replaced it with one command. */
     val resetWay: ResetWay
         get() = when {

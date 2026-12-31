@@ -32,7 +32,8 @@ class CardOverviewTest {
         assertEquals(CardState.PIN_LOCKED, locked.copy(hasSeed = false).state)
         assertEquals(CardState.NEW, new.state)
         assertEquals(CardState.NO_SEED, ready.copy(hasSeed = false).state)
-        assertEquals(CardState.NO_SEED, pinNeeded.copy(hasSeed = false).state)
+        // That there is no seed is shown after the PIN.
+        assertEquals(CardState.PIN_NEEDED, pinNeeded.copy(hasSeed = false).state)
     }
 
     /** The name comes from Miftah21's own list, and only when it was checked now. */
@@ -95,7 +96,7 @@ class CardOverviewTest {
 
     @Test
     fun oldCardsNeedThePinForTheAuthenticityCheck() {
-        for (version in listOf(v12, v15)) for (result in listOf(verified, CertificateCheck.Mismatch, null)) {
+        for (version in listOf(v12, v15)) for (result in listOf(verified, null)) {
             val card = pinNeeded.copy(version = version, certificate = result)
             assertEquals(Authenticity.NEEDS_PIN, card.authenticity)
             assertEquals(Authenticity.NEEDS_PIN, card.copy(hasSeed = false).authenticity)
@@ -103,6 +104,10 @@ class CardOverviewTest {
             assertEquals(Authenticity.NOT_CHECKED, card.copy(pinTriesLeft = 0, pinEntered = true).authenticity)
         }
         assertEquals(Authenticity.VERIFIED, ready.copy(version = v15).authenticity)
+        // A false certificate that was seen before stays known, also before the PIN and when the card is locked.
+        for (version in listOf(v12, v15)) for (card in listOf(pinNeeded, locked, pinNeeded.copy(hasSeed = false))) {
+            assertEquals(Authenticity.MISMATCH, card.copy(version = version, certificate = CertificateCheck.Mismatch).authenticity)
+        }
         assertEquals(Authenticity.MISMATCH, ready.copy(version = v15, certificate = CertificateCheck.Mismatch).authenticity)
     }
 

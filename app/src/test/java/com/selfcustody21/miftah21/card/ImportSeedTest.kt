@@ -15,7 +15,8 @@ import org.junit.Test
 
 /** Import seed, from the card commands to the final answer. */
 class ImportSeedTest {
-    private val reader = testReader()
+    /** Each tap gets a new one, so no test depends on what an earlier card showed. See CheckedCardsTest. */
+    private val reader get() = testReader()
     private val seed = ByteArray(64) { (it * 3).toByte() }
     private val hexSeed = seed.joinToString("") { "%02x".format(it) }
     private val fingerprint = SeedPhrase.fingerprint(seed)
@@ -30,11 +31,14 @@ class ImportSeedTest {
 
     private fun FakeCard.identity() = (reader.read(newTap()) as ReadResult.Card).identity
 
-    private fun FakeCard.import(identity: CardIdentity = identity(), pin: String = "1234"): PinResult {
+    /** Most cards here come from a known maker. The oldest have no certificate, so the user was asked before. */
+    private fun FakeCard.import(
+        identity: CardIdentity = identity(), pin: String = "1234", agreedTo: CertificateCheck? = CertificateCheck.None,
+    ): PinResult {
         val before = importsSent.size
         val pinCopy = pin.toByteArray()
         val seedCopy = seed.copyOf()
-        val result = reader.importSeed(newTap(), identity, pinCopy, seedCopy, fingerprint)
+        val result = reader.importSeed(newTap(), identity, pinCopy, seedCopy, fingerprint, agreedTo = agreedTo)
         assertTrue("Sent more than once", importsSent.size - before <= 1)
         assertFalse("Sent unencrypted", "unencrypted" in importsSent + pinsSent)
         assertTrue("Not wiped", (pinCopy + seedCopy).all { it == 0.toByte() })
@@ -64,7 +68,9 @@ class ImportSeedTest {
             card.import()
             val sent = card.sent.filterIndexed { index, name -> index == 0 || card.sent[index - 1] != name }
             val certificate = listOfNotNull("CERTIFICATE", "CHALLENGE".takeIf { card.version in FakeCard.WITH_CERTIFICATE })
-            val start = listOf("SELECT", "STATUS", "CHANNEL", "PIN") + certificate + listOf("STATUS", "IMPORT", "STATUS", "KEY")
+            // From v0.16 the certificate can be read before the PIN is sent.
+            val checks = if (card.version == V16) certificate + "PIN" else listOf("PIN") + certificate
+            val start = listOf("SELECT", "STATUS", "CHANNEL") + checks + listOf("STATUS", "IMPORT", "STATUS", "KEY")
             assertEquals(kind, start, sent.take(start.size))
         }
     }
@@ -97,11 +103,17 @@ class ImportSeedTest {
     fun aCardWithAFalseCertificateGetsNoSeed() {
         for (version in FakeCard.WITH_CERTIFICATE) {
             val fake = FakeCard(version, hasSeed = false, certificate = TestCertificates::ofAnotherCard)
-            assertNothingSent("$version", fake) { assertEquals(PinResult.FalseCertificate, it.import()) }
+            assertNothingSent("$version", fake) { assertEquals(PinResult.FalseCertificate(5), it.import()) }
             // Normal for self-made cards and small makers.
-            for (certificate in listOf(TestCertificates::none, TestCertificates::fromStranger)) {
+            val open = mapOf(CertificateCheck.None to TestCertificates::none, CertificateCheck.UnknownMaker to TestCertificates::fromStranger)
+            for ((result, certificate) in open) {
                 val card = FakeCard(version, hasSeed = false, certificate = certificate)
-                assertTrue(card.import() is PinResult.Imported)
+                assertTrue(card.import(agreedTo = result) is PinResult.Imported)
+                // Not asked, or asked about something else.
+                for (other in listOf(null, *(open.keys - result).toTypedArray())) {
+                    val again = FakeCard(version, hasSeed = false, certificate = certificate)
+                    assertNothingSent("$version", again) { assertEquals(PinResult.AskMaker(result, 5), it.import(agreedTo = other)) }
+                }
             }
         }
     }

@@ -113,7 +113,7 @@ class SignedPageOnEmulator(private val test: Instrumentation, private val say: (
         order("signed_unknown", listOf("Address 2 of 2", R.string.sign_leaves, R.string.sign_fee, R.string.sign_not_proven) + end,
             listOf(wallet, R.string.change_vault, R.string.change_none))
         order("signed_many", listOf("Address 1 of", "Address 4 of", R.string.sign_leaves, R.string.sign_fee, R.string.sign_may_be_own,
-            R.string.sign_far_away, R.string.sign_unproven) + end, listOf(wallet, R.string.change_none))
+            R.string.far_title, R.string.sign_unproven) + end, listOf(wallet, R.string.change_none))
         order("signed_two", listOf("Address 1 of 2", "Address 2 of 2", R.string.sign_fee, wallet, "cannot be sent yet") + end,
             listOf(R.string.sign_change))
         order("signed_own", listOf(R.string.sign_nothing_leaves, R.string.sign_own, R.string.sign_fee, wallet) + end)

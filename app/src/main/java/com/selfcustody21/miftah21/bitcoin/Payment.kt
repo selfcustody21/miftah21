@@ -148,6 +148,9 @@ class Payment internal constructor(
     /** Miftah21 made these addresses itself, from the card's key or the vault. */
     val own = outputs.filter { it.use == OutputUse.CHANGE || it.use == OutputUse.OWN }
 
+    /** The own ones that a wallet app may not find again. */
+    val farAway = own.filter { it.isFarAway }
+
     val change: ChangeProof
         get() = when {
             outputs.any { it.isClaimed || it.mayBeOwn } -> ChangeProof.NOT_PROVEN

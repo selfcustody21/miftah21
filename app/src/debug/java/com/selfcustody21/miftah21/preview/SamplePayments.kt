@@ -49,6 +49,14 @@ class SamplePayment(psbt: String, private val signatureTexts: String, wallet: Si
         /** Two receivers, two change addresses, and it has to wait until 2049. */
         val twoChanges = SamplePayment(TWO_CHANGES, TWO_CHANGES_SIGNATURES, single)
 
+        /** The change goes to address number 5,000,000. */
+        val far = SamplePayment(FAR, FAR_SIGNATURES, single)
+
+        /** Two of the own addresses have a very high number. */
+        val farTwo = SamplePayment(FAR_TWO, FAR_TWO_SIGNATURES, single)
+
+        fun farInVault(vault: Vault) = SamplePayment(FAR_VAULT, FAR_VAULT_SIGNATURES, SigningWallet.of(vault), "Family")
+
         fun ofVault(vault: Vault) = SamplePayment(VAULT, VAULT_SIGNATURES, SigningWallet.of(vault), "Family")
 
         fun ofUnknownVault() = SamplePayment(VAULT, VAULT_SIGNATURES, SigningWallet.NO_VAULT)
@@ -165,3 +173,36 @@ private const val TWO_CHANGES =
 private const val TWO_CHANGES_SIGNATURES =
     "MEQCIGCtOrLm+bk/HgZ4vbKZ7+T57UxDpZD/kMrATB7GYYzVAiAPWnqxqWw5vL1XLj722X1aNtOjsD0G7o7fhbQl7T2x0w==,MEQCICU" +
         "XO7l1+uG9ib5/H6XtnKfB+DZGm2Rd5pMx5DTw5b4zAiBZO4P9mPs4IM2IE9ZLzG2qVCJJS1q8myurdSJ7jviGDg=="
+
+private const val FAR =
+    "cHNidP8BAHECAAAAAQvR/Ipelai34AJU2U1xCjDlS1j/vFS19GZTBOoUnaDgAQAAAAD9////AoAaBgAAAAAAFgAUdR526BmRltRUlBxF" +
+    "0bOjI/FDO9Zo9AwAAAAAABYAFJC/gJ6rBIQD7uI2LJZqCiWQixk3AAAAAAABAR/QEhMAAAAAABYAFNl8wAkSLGrJ9AWFIknYiStQN9B9" +
+    "IgYDmVE3yOs7IjyQQlnptXGok5oOyZsHF2hMOTZAfKhTjBsYc8XaClQAAIAAAACAAAAAgAAAAAAEAAAAAAAiAgMlCSr3GN+3O3lg+YFh" +
+    "f6V1Zo4Xk8cr2DNOmazE5TNSbRhzxdoKVAAAgAAAAIAAAACAAQAAAEBLTAAA"
+
+private const val FAR_SIGNATURES =
+    "MEQCIAOea3PYMDqNjKnLyLAoyjuASJXcNegWvU49QNNr/T9HAiAdMOhWs1IS9ihG5i32j/w6FUeypEnYJEISwXKuwn5pLg=="
+
+private const val FAR_TWO =
+    "cHNidP8BAJACAAAAAQvR/Ipelai34AJU2U1xCjDlS1j/vFS19GZTBOoUnaDgAQAAAAD9////A4AaBgAAAAAAFgAUdR526BmRltRUlBxF" +
+    "0bOjI/FDO9YgoQcAAAAAABYAFJC/gJ6rBIQD7uI2LJZqCiWQixk3SFMFAAAAAAAWABTjw3M2ejUQeeSm6jI+rK2U+fwTAAAAAAAAAQEf" +
+    "0BITAAAAAAAWABTZfMAJEixqyfQFhSJJ2IkrUDfQfSIGA5lRN8jrOyI8kEJZ6bVxqJOaDsmbBxdoTDk2QHyoU4wbGHPF2gpUAACAAAAA" +
+    "gAAAAIAAAAAABAAAAAAAIgIDJQkq9xjftzt5YPmBYX+ldWaOF5PHK9gzTpmsxOUzUm0Yc8XaClQAAIAAAACAAAAAgAEAAABAS0wAACIC" +
+    "A13TH7DmbXgVb3IsL3TXf//J6WqVra5h9E9iMmzSed+wGHPF2gpUAACAAAAAgAAAAIAAAAAAUKBuAAA="
+
+private const val FAR_TWO_SIGNATURES =
+    "MEQCIExrTfl/jr/WHgB0vvg7Hb+xlqUCfggmAllY8YdwVjG4AiBP17cmNnq07p800gwT4hQtaxjYmWGHewi4E9UGAJ1zIw=="
+
+private const val FAR_VAULT =
+    "cHNidP8BAH0CAAAAAdJRyGoMeBADtvV76ergsNhSTWWFvfCqSYA7djVsgmkOAQAAAAD9////AoAaBgAAAAAAFgAUdR526BmRltRUlBxF" +
+    "0bOjI/FDO9Y4nQcAAAAAACIAIE0p4Ak2qN570mprNAvl6Fy89ncGeyTaVxBRR6pCugjKAAAAAAABASuguw0AAAAAACIAINZmRhCj8Wrt" +
+    "YPjQe/gRu7WHaHdHlXYR7+6U59n/woQ7AQVpUiECEVsppbTC5ki7r8EARt8A6DEXEJY+/RWodTTGcN0OsPohA5MTyAqYRgEEpOmryG8f" +
+    "c9H6mC7LMXImnZF0Feau7iZ1IQPcGVPCdWx8WNT0jKG7unZ/QU/SNr9NZitnchrGJsUU4FOuIgYD3BlTwnVsfFjU9Iyhu7p2f0FP0ja/" +
+    "TWYrZ3IaxibFFOAcc8XaCjAAAIAAAACAAAAAgAIAAIAAAAAAAAAAACIGA5MTyAqYRgEEpOmryG8fc9H6mC7LMXImnZF0Feau7iZ1HDRC" +
+    "GT4wAACAAAAAgAAAAIACAACAAAAAAAAAAAAiBgIRWymltMLmSLuvwQBG3wDoMRcQlj79Fah1NMZw3Q6w+hy9Fr7lMAAAgAAAAIAAAACA" +
+    "AgAAgAAAAAAAAAAAAAAiAgO6n0+fUT0HHXtcw5/F1c1+oLqGlL9frc6NdrJp02Cw/xxzxdoKMAAAgAAAAIAAAACAAgAAgAEAAABAS0wA" +
+    "IgIDc8SppTJHxCAfWcc3dcdnVv+555pgqbnpr6TTQqy3PvIcNEIZPjAAAIAAAACAAAAAgAIAAIABAAAAQEtMACICAgI0zdE0msk8RyPq" +
+    "u0Dn9fhbv7ElYL7mDK4f/9XUzHJuHL0WvuUwAACAAAAAgAAAAIACAACAAQAAAEBLTAAA"
+
+private const val FAR_VAULT_SIGNATURES =
+    "MEUCIQCLTU9ICpcV8MTQ/vPL7ful7szLi6VQVhQj77SvaM+oGgIgZUG9JZ5k7ngBs6/L1cGApYYFl9EnEAuH9lP2D3+DYVk="

@@ -23,7 +23,8 @@ import org.junit.Test
 
 /** Export wallet, from the encrypted card commands to the finished text. */
 class ExportWalletTest {
-    private val reader = testReader()
+    /** Each tap gets a new one, so no test depends on what an earlier card showed. See CheckedCardsTest. */
+    private val reader get() = testReader()
     private val standard = ExportChoice().path
 
     private fun card(version: AppletVersion, tries: Int = 5) =
@@ -149,7 +150,9 @@ class ExportWalletTest {
         for (version in VERSIONS) {
             val card = card(version)
             card.export()
-            assertEquals("STATUS", card.sent[card.sent.indexOf("PIN") + 1])
+            val sent = card.sent.filter { it != "CERTIFICATE" && it != "CHALLENGE" }
+            assertEquals("STATUS", sent[sent.indexOf("PIN") + 1])
+            assertTrue("The maker is known before any key is read", card.sent.lastIndexOf("CERTIFICATE") < card.sent.indexOf("KEY"))
             val allowed = setOf("SELECT", "STATUS", "CHANNEL", "PIN", "KEY", "CERTIFICATE", "CHALLENGE")
             assertTrue("${card.sent}", allowed.containsAll(card.sent))
             // The master key for the fingerprint, then the key and the one above it.

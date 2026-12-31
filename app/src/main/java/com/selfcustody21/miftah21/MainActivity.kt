@@ -30,6 +30,8 @@ import com.selfcustody21.miftah21.bitcoin.SignedInputs
 import com.selfcustody21.miftah21.camera.CameraState
 import com.selfcustody21.miftah21.camera.QrCamera
 import com.selfcustody21.miftah21.card.CardLibraryLogging
+import com.selfcustody21.miftah21.card.CheckedCards
+import com.selfcustody21.miftah21.card.SatochipReader
 import com.selfcustody21.miftah21.flow.CardFlow
 import com.selfcustody21.miftah21.flow.ScanStep
 import com.selfcustody21.miftah21.nfc.AndroidNfcPhone
@@ -63,6 +65,7 @@ open class MainActivity : ComponentActivity() {
     internal val flow by lazy {
         val file = File(noBackupFilesDir, "vaults")
         CardFlow(
+            SatochipReader(checked = CheckedCards.ofThisApp),
             clock = SystemClock::elapsedRealtime,
             signedInputs = SignedInputs.ofThisApp,
             store = VaultFile(file, AndroidVaultCipher(applicationContext)), askUnlock = { runOnUiThread(::askUnlock) },

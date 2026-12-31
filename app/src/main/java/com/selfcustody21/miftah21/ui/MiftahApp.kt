@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
 import com.selfcustody21.miftah21.camera.CameraState
+import com.selfcustody21.miftah21.card.CertificateCheck
 import com.selfcustody21.miftah21.flow.AddressStep
 import com.selfcustody21.miftah21.flow.CardFlow
 import com.selfcustody21.miftah21.flow.DeleteAllVaults
@@ -36,6 +37,7 @@ import com.selfcustody21.miftah21.flow.PinTask
 import com.selfcustody21.miftah21.flow.SavedStep
 import com.selfcustody21.miftah21.flow.SignStep
 import com.selfcustody21.miftah21.flow.Step
+import com.selfcustody21.miftah21.flow.Unusual
 import com.selfcustody21.miftah21.flow.VaultsFailed
 import com.selfcustody21.miftah21.flow.WaitsForCard
 import com.selfcustody21.miftah21.nfc.NfcCardReader
@@ -109,11 +111,13 @@ private fun CurrentScreen(
         is Step.About -> AboutScreen(version, flow.lastVersion, { flow.openLicense(null) }, flow::openLicenses, flow::back)
         is Step.Licenses -> LicensesScreen(flow::openLicense, flow::back)
         is Step.LicenseText -> LicenseTextScreen(step.work, flow::back)
-        is Step.Overview -> OverviewScreen(step.card, flow::back, flow::openPin, flow::checkMakerAgain, flow::open)
+        is Step.Overview -> OverviewScreen(step.card, flow::back, flow::openPin, flow::checkMakerAgain, flow::open, flow::explainRed)
+        is Step.ExplainRed -> ExplainRedScreen(flow::back)
         is Step.EnterPin ->
             PinScreen(
                 flow.pin, step.card.pinTriesLeft, step.problem, flow::back, flow::submitPin,
                 if (step.task is PinTask.Sign) R.string.sign_pin else R.string.enter_pin,
+                stringResource(R.string.pin_maker_after).takeIf { step.card.showsMakerAfterPin },
             )
         is Step.ConfirmLastTry -> LastTryScreen(flow::back, flow::confirmLastTry)
         is Step.PinTap -> PinTapScreen(step.task, step.problem, step.isPinRight, nfc, flow::back, onNfcSettings)
@@ -189,13 +193,18 @@ private fun CurrentScreen(
         is SignStep.ReadKey -> ReadKeyScreen(flow::continueSigning, flow::back)
         is SignStep.Working -> SignBusyScreen(flow::back)
         is SignStep.Summary ->
-            SignSummaryScreen(step, flow::toggleFee, flow::toggleUnproven, flow::continueSigning, flow::stopSigning, flow::back)
+            SignSummaryScreen(step, flow::toggleFee, flow::toggleUnproven, flow::continueSigning, flow::stopSigning, flow::explainPayment, flow::back)
         is SignStep.Different -> SignDifferentScreen(flow::back)
         is SignStep.Done ->
             if (step.isChoosing) QrTypeScreen(step, flow::chooseQrType, flow::back)
             else SignedScreen(
-                step, flow.canSaveVaults, flow::changeQrSize, flow::otherQrType, flow::saveVault, flow::continueSigning, flow::back,
+                step, flow.canSaveVaults, flow::changeQrSize, flow::otherQrType, flow::saveVault, flow::continueSigning,
+                flow::explainPayment, flow::back,
             )
+        is SignStep.Explain -> when (step.what) {
+            Unusual.AMOUNTS -> ExplainAmountsScreen(flow::back)
+            Unusual.ADDRESS -> ExplainAddressScreen(step.from, flow::back)
+        }
         is SignStep.Leave -> LeaveSignedScreen(flow::stopSigning, flow::continueSigning, flow::back)
         is Step.ConfirmRemove ->
             ConfirmRemoveScreen(step.card, step.hasBackup, flow::toggleBackup, flow::back, flow::continueRemove)
@@ -211,7 +220,7 @@ private fun CurrentScreen(
         is Step.CheckReset -> CheckResetScreen(step, nfc, flow::back, onNfcSettings)
         is Step.ResetResult -> ResetResultScreen(step, flow::back)
         is Step.ResetNotSure -> ResetNotSureScreen(step.now, flow::back, flow::checkAnotherCard)
-        is Step.ImportRefused -> ImportRefusedScreen(flow::back)
+        is Step.AskMaker -> AskMakerScreen(step.card.certificate == CertificateCheck.UnknownMaker, flow::knowMaker, flow::back)
         is Step.ChooseWordCount -> ChooseWordCountScreen(step.card, flow::back, flow::chooseWordCount, flow::scanSeed)
         is Step.ScanSeed -> ScanScreen(
             SeedScan, ScanProblem(R.string.scan_other, isDanger = false).takeIf { step.isOther }, camera, scan,
