@@ -6,3 +6,9 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     id("miftah21.permission-check") apply false
 }
+
+// satochip-lib asks for an older version. Its files stay unchanged, so the version is set here, for everything.
+val bouncyCastle = libs.bouncycastle.get().toString()
+allprojects {
+    configurations.configureEach { resolutionStrategy.force(bouncyCastle) }
+}

@@ -82,10 +82,18 @@ What a review of this code and of the CBOR library below found:
 The checksum is pinned in `gradle/verification-metadata.xml`. The ready-made file was also compared with a new build of
 its source: the same 63 classes with the same calls. Only the style of the compiler is different.
 
-## Bouncy Castle 1.86
+## Bouncy Castle 1.87
 
-`org.bouncycastle:bcprov-jdk15to18:1.86` is needed by satochip-lib. It is downloaded from Maven
-Central, not copied here. Its SHA-256 is pinned in `gradle/verification-metadata.xml`.
+`org.bouncycastle:bcprov-jdk15to18:1.87` is needed by satochip-lib. It is downloaded from
+[Maven Central](https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.87/), not copied here.
+
+| | |
+|---|---|
+| SHA-256 of `bcprov-jdk15to18-1.87.jar` | `0f1ae1e90adbdf1804f53c5bd3b5e43085ae367c0bd82f1035911a810d9e796d` |
+| License | Bouncy Castle License (MIT), see `licenses/bouncycastle/LICENSE` |
+
+satochip-lib itself asks for version 1.86. Its files stay unchanged, so the newer version is set in the main `build.gradle.kts`.
+The checksum is the same as in the official list of Bouncy Castle, and it is pinned in `gradle/verification-metadata.xml`.
 
 ## ZXing core 3.5.4
 
