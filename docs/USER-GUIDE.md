@@ -391,6 +391,9 @@ A card with 0.16 needs one tap. A card with 0.12-0.4 to 0.15 needs five taps: Mi
 Miftah21 keeps the vault configuration, encrypted, on this phone. You can rename and delete it in **Settings**, **Saved vaults**. If you
 remove the screen lock of the phone, scan the vault again.
 
+Once you unlock them, your saved vaults stay open until you leave Miftah21 or the screen turns off. Then Miftah21 asks for your fingerprint
+or screen lock again.
+
 ### With BlueWallet
 
 The names of the buttons can change with a new version of BlueWallet.

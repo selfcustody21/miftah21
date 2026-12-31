@@ -10,7 +10,8 @@ reports.
 - the package names of apps with accessibility access, only if you pressed "I know these apps, continue". So Miftah21 does not warn you about
   them again
 - vaults, only if you choose to save them. They are encrypted, and Android opens them only just after you unlock the phone. A
-  saved vault shows your full balance and history. It cannot spend.
+  saved vault shows your full balance and history. It cannot spend. Once you unlock them, your saved vaults stay open until you leave
+  Miftah21 or the screen turns off. Then Miftah21 asks for your fingerprint or screen lock again.
 
 Never stored: PIN, PUK, seed words, passphrase, keys of a single wallet, card names, payments or addresses. They are only in
 memory, and forgotten when you finish or leave the app. Nothing goes into Android's backup.
