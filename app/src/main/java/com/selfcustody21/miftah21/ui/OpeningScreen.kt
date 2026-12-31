@@ -44,6 +44,7 @@ fun OpeningScreen(
     pinCheckStopped: Boolean,
     notKnown: NotKnown?,
     countStopped: Boolean,
+    isSignedGone: Boolean,
     nfc: NfcState,
     onNfcSettings: () -> Unit,
     onSettings: () -> Unit,
@@ -78,6 +79,7 @@ fun OpeningScreen(
                 null -> Unit
             }
             if (countStopped) Notice(stringResource(R.string.error_count_stopped))
+            if (isSignedGone) Note(stringResource(R.string.signed_gone))
             if (problem != null) CardProblem(problem)
             TapArea(nfc, R.string.opening_tap_title, R.string.opening_tap_body, onNfcSettings)
             Text(stringResource(R.string.opening_offline), style = MiftahText.Small, textAlign = TextAlign.Center)

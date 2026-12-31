@@ -14,6 +14,7 @@ Clearer pages. Nothing new to learn, and your saved vaults stay.
 - Before the PIN, the page "Your card" shows less about the card
 - **"Amounts not proven":** a calmer text, and a page that explains what it means
 - **"Unusual address":** a clearer text when money comes back to you on an address with a very high number, with the number and the path
+- When the QR code of a signed payment is gone, because the app was in the background, the start page says what to do
 - A finished certificate check is not repeated for the same card while the app is open
 - User guide: what anybody can read from your card, and what to do with a red card
 - [Anyone can check the app file](docs/REPRODUCIBLE-BUILD.md)

@@ -313,6 +313,8 @@ its own. Use it only for a vault, or with another signing app.
   says nothing about the receiver or the fee.
 - **More details** shows the rest: the change address, the fee rate, and who signed.
 - **Your wallet app cannot read the signed QR code?** Try **Easier to scan**, then **Other QR type**.
+- **The QR code is gone?** This happens when you leave Miftah21, also when the screen turns off. Did your wallet app not read it? Scan the
+  same payment again and sign it again. As long as Android has not closed Miftah21, it refuses the payment if the amount of a coin has changed.
 
 ### Sign with a vault
 

@@ -779,6 +779,117 @@ class SignFlowTest {
         assertEquals(Step.FirstTap(), flow.step)
     }
 
+    private fun assertGone(isGone: Boolean) = assertEquals(Step.FirstTap(isSignedGone = isGone), flow.step)
+
+    /** The QR code was on the screen, and the app was left. */
+    @Test
+    fun theStartPageSaysThatTheQrCodeIsGone() {
+        fun signed() {
+            open()
+            scan(payment { change(5_000_000, 0) })
+            readKey()
+            sign()
+            at<SignStep.Done>()
+        }
+        val ways = listOf<() -> Unit>({}, flow::otherQrType, flow::continueSigning, { flow.explainPayment(Unusual.ADDRESS) })
+        for (way in ways) {
+            signed()
+            way()
+            flow.onHidden()
+            assertGone(true)
+            // Leaving once more is not a step of the user.
+            flow.onHidden()
+            assertGone(true)
+            assertTrue("payment" !in "${flow.step}")
+        }
+        // Each next step takes it away.
+        flow.openSettings()
+        flow.back()
+        assertGone(false)
+        signed()
+        flow.onHidden()
+        flow.onCard(null)
+        assertFalse(at<Step.FirstTap>().isSignedGone)
+        signed()
+        flow.onHidden()
+        tap()
+        at<Step.Overview>()
+        flow.back()
+        assertGone(false)
+        // The user finished it.
+        signed()
+        flow.continueSigning()
+        flow.stopSigning()
+        flow.onHidden()
+        assertGone(false)
+    }
+
+    /** Also while the vault of the payment is being saved. */
+    @Test
+    fun theQrCodeIsAlsoGoneBehindTheNameOfAVault() {
+        for (isNaming in listOf(false, true)) {
+            open()
+            scan(payment(SigningWallet.of(shared)))
+            scanVault(shared)
+            if (isNaming) flow.toggleKeysCompared()
+            flow.continueSigning()
+            at<SignStep.Summary>()
+            sign()
+            at<SignStep.Done>()
+            flow.saveVault()
+            at<AddressStep.AskSave>()
+            if (isNaming) {
+                flow.nameVault()
+                at<AddressStep.NameVault>()
+            }
+            flow.onHidden()
+            assertGone(true)
+        }
+    }
+
+    /** Not shown yet: before the card, and while it signs. */
+    @Test
+    fun nothingIsGoneBeforeTheQrCodeWasShown() {
+        open()
+        scan(payment())
+        readKey()
+        approve()
+        flow.onHidden()
+        assertGone(false)
+        open()
+        scan(payment())
+        readKey()
+        approve()
+        sendPin()
+        card.faultAt = { _, name -> if (name == "SIGN") flow.onHidden().let { null } else null }
+        tap()
+        card.faultAt = { _, _ -> null }
+        assertFalse(at<Step.FirstTap>().isSignedGone)
+    }
+
+    /** What the start page promises: the same payment again is fine, but not with another amount for a coin. */
+    @Test
+    fun afterTheQrCodeIsGoneAnotherAmountIsRefused() {
+        fun two(second: Long) = PaymentMaker(single()).input(0, 60_000).input(1, 50_000) { claimedAmount = second }
+            .pay(friend, 40_000).change(2, 60_000 + second - 41_000).psbt()
+        fun again(second: Long) {
+            open()
+            scan(two(second))
+            // The key is kept until the app is left.
+            if (flow.step is SignStep.ReadKey) readKey()
+        }
+        again(50_000)
+        flow.toggleUnproven()
+        sign()
+        at<SignStep.Done>()
+        flow.onHidden()
+        assertGone(true)
+        again(70_000)
+        refused(PaymentProblem.CHANGED_AMOUNT)
+        again(50_000)
+        at<SignStep.Summary>()
+    }
+
     /** On the phone the checks run in the background. An answer that comes late changes nothing. */
     @Test
     fun aLateCheckIsIgnored() {

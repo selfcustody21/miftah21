@@ -403,6 +403,7 @@ object SampleSteps {
         "vault_not_found" to inVault.copy(place = null),
         "opening_remove" to Step.FirstTap(notKnown = NotKnown.REMOVED),
         "opening_reset" to Step.FirstTap(notKnown = NotKnown.RESET),
+        "opening_signed_gone" to Step.FirstTap(isSignedGone = true),
         "opening_import" to Step.FirstTap(notKnown = NotKnown.IMPORTED),
         "ask_maker_none" to Step.AskMaker(unverified.copy(certificate = CertificateCheck.None), identity),
         "ask_maker_unknown" to Step.AskMaker(unverified, identity),

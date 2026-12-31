@@ -542,6 +542,7 @@ vaults, because it always sorts the keys.
 
 **Two devices.** The wallet app must be on another phone or computer than Miftah21, because each app scans the other's screen.
 So BlueWallet, Nunchuk or Bitcoin Keeper needs a second phone. The signed payment is also gone when Miftah21 goes to the background.
+The opening screen then says so, until your next step. Nothing about the payment is kept for this text.
 
 **With BlueWallet** (a single wallet worked with the real app, a vault is only checked in its code). For a single wallet, **Use with Hardware Wallet** must be on in the
 wallet's settings. Create the transaction, sign in Miftah21, then scan the signed one with **Scan Signed Transaction**. A single

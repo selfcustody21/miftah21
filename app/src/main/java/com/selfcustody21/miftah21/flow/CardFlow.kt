@@ -79,12 +79,14 @@ sealed interface Step {
      * The opening screen. [pinCheckStopped]: the app was left while a PIN was being checked.
      * [notKnown]: the app was left before it was known whether this happened to the last card.
      * [countStopped]: the app was left between the taps of a factory reset. Nothing was erased.
+     * [isSignedGone]: the QR code of a signed payment was on the screen when the app was left. Nothing about the payment is kept.
      */
     data class FirstTap(
         override val problem: CardError? = null,
         val pinCheckStopped: Boolean = false,
         val notKnown: NotKnown? = null,
         val countStopped: Boolean = false,
+        val isSignedGone: Boolean = false,
     ) : Step, WaitsForCard
 
     /** [opening] comes back after it, with its warnings. */
@@ -960,7 +962,7 @@ class CardFlow(
         } catch (_: RuntimeException) {
             // Android hides an error on this thread, and the screen would wait forever. What the card did is not known.
             listOf(pinCopy, pukCopy, newPinCopy, seedCopy).forEach { it?.fill(0) }
-            openingAfter(current, workOf(currentVisit)).copy(problem = CardError.BAD_REPLY)
+            openingAfter(current, workOf(currentVisit)).copy(problem = CardError.BAD_REPLY, isSignedGone = false)
         }
         synchronized(lock) {
             if (visit != currentVisit) {
@@ -1033,7 +1035,9 @@ class CardFlow(
         else -> when (val result = read(transport, null)) {
             is ReadResult.Card -> Step.Overview(result.overview, result.identity)
             is ReadResult.Failed ->
-                (current as? Step.FirstTap ?: Step.FirstTap()).copy(problem = result.error, pinCheckStopped = false)
+                (current as? Step.FirstTap ?: Step.FirstTap()).copy(
+                    problem = result.error, pinCheckStopped = false, isSignedGone = false,
+                )
         }
     }
 
@@ -1629,7 +1633,7 @@ class CardFlow(
     /** Buttons do nothing while a card is being used. */
     private fun onButton(change: () -> Unit) = synchronized(lock) { if (work == null) change() }
 
-    fun openSettings() = onButton { (step as? Step.FirstTap)?.let { step = Step.Settings(it) } }
+    fun openSettings() = onButton { (step as? Step.FirstTap)?.let { step = Step.Settings(it.copy(isSignedGone = false)) } }
 
     fun openAbout() = onButton { (step as? Step.Settings)?.let { step = Step.About(it) } }
 
@@ -2884,9 +2888,20 @@ class CardFlow(
             work == Work.NAMING || (current as? Step.CheckAgain)?.reason == Reason.NAME_NOT_SURE ->
                 Step.FirstTap(notKnown = NotKnown.NAMED)
             work == Work.REMOVING -> Step.FirstTap(notKnown = NotKnown.REMOVED)
-            else -> Step.FirstTap(pinCheckStopped = work?.usesPin == true)
+            else -> Step.FirstTap(pinCheckStopped = work?.usesPin == true, isSignedGone = current.hasSigned)
         }
     }
+
+    /** The signed payment was shown, and only this step has it. */
+    private val Step.hasSigned: Boolean
+        get() = when (this) {
+            is SignStep.Done, is SignStep.Leave -> true
+            is SignStep.Explain -> from.hasSigned
+            is AddressStep.AskSave -> done is SignStep.Done
+            is AddressStep.NameVault -> ask.hasSigned
+            is AddressStep.SaveConflict -> naming.hasSigned
+            else -> false
+        }
 
     companion object {
         /** A card found again so soon after a finished tap is still the same tap. */

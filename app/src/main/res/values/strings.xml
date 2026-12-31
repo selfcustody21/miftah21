@@ -907,4 +907,7 @@
     <string name="far_do_signed">Did you sign already?</string>
     <string name="far_do_write">Write down the number and the path. With them, the address can be found again.</string>
     <string name="far_do_write_vault">Write down the number and the path. With them and your vault, the address can be found again.</string>
+
+    <!-- On the opening screen, after the app was left while a signed payment was shown. "Coin", because only the amounts of the inputs are compared. -->
+    <string name="signed_gone">The QR code is gone, because Miftah21 was in the background. Did your wallet app not read it? Scan the same payment again. Miftah21 refuses it if the amount of a coin has changed.</string>
 </resources>

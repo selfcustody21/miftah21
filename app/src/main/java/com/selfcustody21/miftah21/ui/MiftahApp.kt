@@ -104,7 +104,7 @@ private fun CurrentScreen(
     }
     when (step) {
         is Step.FirstTap -> OpeningScreen(
-            step.problem, step.pinCheckStopped, step.notKnown, step.countStopped, nfc, onNfcSettings, flow::openSettings,
+            step.problem, step.pinCheckStopped, step.notKnown, step.countStopped, step.isSignedGone, nfc, onNfcSettings, flow::openSettings,
         )
         is Step.Settings -> SettingsScreen(version, appearance, onAppearance, flow::back, flow::openSavedVaults, flow::openAbout)
         is Step.About -> AboutScreen(version, flow.lastVersion, { flow.openLicense(null) }, flow::openLicenses, flow::back)
