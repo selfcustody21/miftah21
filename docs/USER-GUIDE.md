@@ -5,7 +5,7 @@
 There was no outside security audit: Miftah21 is **not independently audited**. What was tried on real cards is in the
 [README](../README.md#tested-cards).
 
-The pictures show a demo wallet and were made with version 0.1.0-beta.1. QR codes and one address are blurred on purpose.
+The pictures show a demo wallet and a made-up card, and fit version 0.1.0-beta.2. QR codes and one address are blurred on purpose.
 
 **Chapters**
 
@@ -37,6 +37,11 @@ The pictures show a demo wallet and were made with version 0.1.0-beta.1. QR code
 <p align="center">
 <img src="images/guide-start.png" width="460" alt="The start page of Miftah21, with the logo and the words Tap your card."><br>
 Step 2: tap your card.
+</p>
+
+<p align="center">
+<img src="images/guide-card.png" width="460" alt="The page Your card two times, next to each other. Left, before the PIN: PIN needed, Authenticity: No certificate with a quiet note that this is normal for a DIY card, and the button Enter PIN. Right, after the PIN: Ready, the card name, the master fingerprint, the PIN tries left, the seed, No certificate with the same quiet note, the applet version, and the menu."><br>
+Step 2: before the PIN. Step 4: after the PIN. This is a DIY card without a certificate.
 </p>
 
 The menu shows only what works for your card now. If you leave Miftah21, it forgets everything and you start again with a tap.
@@ -75,6 +80,11 @@ For a card without a seed. **Miftah21 cannot create a seed.** You need 12 or 24 
    A wrong passphrase opens a different wallet, and Miftah21 cannot see the mistake.
 5. **Compare the master fingerprint with your backup.** If you never wrote it down, do it now. Then choose **It is right**.
 6. Enter the PIN, and hold the card until you see **Seed imported**.
+
+<p align="center">
+<img src="images/guide-maker.png" width="460" alt="The page Do you know who made this card? A quiet note says: It has no certificate. That is normal for a DIY card. Bought as an original Satochip? Contact Satochip first. Below it are two buttons that look the same: Yes, continue, and No, go back."><br>
+Step 1: this question does not come for a card that is verified.
+</p>
 
 <p align="center">
 <img src="images/guide-import.png" width="460" alt="The page Word 3 of 12, with one typed word, the button to choose it, and the keyboard of Miftah21."><br>
@@ -280,6 +290,11 @@ Miftah21 hides some of this before the PIN. But the card itself tells it to ever
 A blocking sleeve stops readers nearby, as long as the card is in it.
 
 ### Amounts not proven
+
+<p align="center">
+<img src="images/guide-amounts.png" width="460" alt="Two pages next to each other. Left: Check the payment, with the orange box Amounts not proven, its link What does this mean?, the ticked line I sign this payment only once, and the button Sign with card. Right: the page behind the link, with the questions What happened? What is still sure? What could go wrong? and What should you do?"><br>
+Chapter 4, step 4: the orange box with its tick. Next to it: the page behind "What does this mean?"
+</p>
 
 - **What happened?** Every coin comes from an earlier payment, and that payment proves how much the coin holds. Your wallet app left it out,
   often to keep the QR code small. So Miftah21 shows the amounts that your wallet app names, but cannot check them.
