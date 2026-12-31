@@ -78,15 +78,14 @@ class AboutTest {
         }
     }
 
-    /** The address may still change, so it is only here and in the README. */
+    /** A wrong address would be dangerous, so every place that names it is known. */
     @Test
-    fun addressIsInTwoPlacesOnly() {
+    fun addressIsInKnownPlacesOnly() {
         val address = "github.com/" + "selfcustody21"
         val texts = File("..").walk().onEnter { it.name !in setOf("build", ".git", ".gradle", ".kotlin", "third_party", ".idea") }
             .filter { it.isFile && it.extension in setOf("md", "yml", "xml", "kt", "kts", "sh", "") && it.length() < 1_000_000 }
         val users = texts.filter { address in it.readText() }.map { it.name }.toList()
-        assertEquals(setOf("strings.xml", "README.md"), users.toSet())
-        assertEquals(2, users.size)
+        assertEquals(listOf("README.md", "REPRODUCIBLE-BUILD.md", "strings.xml"), users.sorted())
     }
 
     @Test

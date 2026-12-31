@@ -259,7 +259,8 @@ class TapWays(
         "Opening screen" to { FakeCard(V12_5) },
         "Check PIN" to { unlocked(FakeCard(V12_5)) },
         "Certificate, another tap" to {
-            FakeCard(V16).also {
+            // Its own key: a finished check of another card must not count for it.
+            FakeCard(V16, name = "not checked yet").also {
                 it.answerWith = { command -> if (command == "CHALLENGE") 0x6F00 else null }
                 tap(it)
                 it.answerWith = { null }
