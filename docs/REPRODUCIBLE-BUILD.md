@@ -9,6 +9,7 @@ says how. It is for people who know a command window.
 
 | Version | Built on | Result |
 |---|---|---|
+| 0.1.0-beta.2 | a Mac (Apple chip), in a new folder and with empty caches | The same. Only the signature is different, see [below](#what-is-different-and-why) |
 | 0.1.0-beta.1 | a Mac (Apple chip), in a new folder and with empty caches | The same. Only the signature is different, see [below](#what-is-different-and-why) |
 
 It was not tried on Linux or Windows yet. The person who tried it is from SelfCustody21. If you try it, [tell us](TESTING.md#5-report) the
@@ -32,18 +33,18 @@ wrong. For this it needs the internet. The app itself never does.
 
 ## 2. Build it
 
-Take the version that you want to check. This example is for 0.1.0-beta.1:
+Take the version that you want to check. This example is for 0.1.0-beta.2:
 
 ```
 git clone https://github.com/selfcustody21/miftah21.git
 cd miftah21
-git checkout v0.1.0-beta.1
-./gradlew --no-build-cache --dependency-verification lenient :app:assembleRelease
+git checkout v0.1.0-beta.2
+./gradlew --no-build-cache :app:assembleRelease
 ```
 
 On Windows, write `gradlew.bat` instead of `./gradlew`.
 
-**Only for 0.1.0-beta.1** you need `--dependency-verification lenient`. In that version, the checksums of a few small description files are
+**Only for 0.1.0-beta.1** you need one more option after `--no-build-cache`: `--dependency-verification lenient`. In that version, the checksums of a few small description files are
 missing, and with empty caches the build would stop. No checksum of the app's own libraries is missing. With this option a wrong checksum is
 only a warning, so read what the build says. From 0.1.0-beta.2 on, leave it out.
 
@@ -54,11 +55,11 @@ Your app file is `app/build/outputs/apk/release/app-release-unsigned.apk`. It ha
 Put the downloaded APK into the folder `miftah21`. Then:
 
 ```
-python3 compare-apk.py app/build/outputs/apk/release/app-release-unsigned.apk Miftah21-v0.1.0-beta.1.apk
+python3 docs/compare-apk.py app/build/outputs/apk/release/app-release-unsigned.apk Miftah21-v0.1.0-beta.2.apk
 ```
 
-The small program [compare-apk.py](compare-apk.py) is in the folder `docs` of the newest version. Copy it into the folder first. It only reads the
-two files, and it is short enough to read it yourself.
+The small program [compare-apk.py](compare-apk.py) is in the folder `docs`. It only reads the two files, and it is short enough to read it
+yourself. It is not in the source code of 0.1.0-beta.1. For that version, copy it from the newest version first.
 
 You see `THE SAME`, or a list of the files that are different. If something is different, check the versions of your tools first. If it stays,
 [tell us](TESTING.md#5-report).
@@ -71,16 +72,16 @@ such files on top of each other, and then you could miss a difference.
 Each APK says from which commit it was built:
 
 ```
-unzip -p Miftah21-v0.1.0-beta.1.apk META-INF/version-control-info.textproto
+unzip -p Miftah21-v0.1.0-beta.2.apk META-INF/version-control-info.textproto
 ```
 
 The number after `revision` must be the same as:
 
 ```
-git rev-parse "v0.1.0-beta.1^{commit}"
+git rev-parse "v0.1.0-beta.2^{commit}"
 ```
 
-For 0.1.0-beta.1 it is `462f935df1235b0adb925eaf212096e7e93d2332`.
+For 0.1.0-beta.2 it is `f49033f52be11e37667abe88cd12beca622da56b`.
 
 This number alone is no proof, because anyone could write it into an APK. The proof is step 3.
 
