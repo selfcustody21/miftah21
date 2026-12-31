@@ -86,7 +86,7 @@ person with these real cards:
 | J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
 | J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 10 | installed from scratch, set up with PUK, seed import with passphrase, export, checking addresses, saving and renaming a vault, unlock PIN, change PIN, a card moved away too early, one single wallet payment and one vault payment, both signed and sent |
 
-The published version has version code 12. Compared with version code 10, only two short texts about the card's maker were added.
+The published version has version code 13. Compared with version code 10, only two short texts about the card's maker were added.
 Parts of the app were changed after version codes 7 and 8.
 
 Remove seed, and signing a vault payment without the vault, also worked with a real card in a test version. The wallet apps in the
