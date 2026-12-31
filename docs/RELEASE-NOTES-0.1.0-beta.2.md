@@ -13,7 +13,7 @@ The second public beta of Miftah21, an offline Android app for Satochip cards.
 - **Less to see before the PIN** on the page "Your card".
 - **Clearer pages** for "Amounts not proven" and "Unusual address", with a link that explains what they mean.
 - **When the QR code of a signed payment is gone,** because the app was in the background, the start page says what to do.
-- **Anyone can check the app file.** How to do it is in [`docs/REPRODUCIBLE-BUILD.md`](https://github.com/selfcustody21/miftah21/blob/main/docs/REPRODUCIBLE-BUILD.md).
+- **Anyone can check the app file.** How to do it is in [`docs/REPRODUCIBLE-BUILD.md`](REPRODUCIBLE-BUILD.md).
 - Bouncy Castle 1.87.
 
 Thanks to @bastien-satochip for his review of beta.1 and the ideas behind these improvements.
@@ -30,7 +30,7 @@ Thanks to @bastien-satochip for his review of beta.1 and the ideas behind these 
 - **On a Samsung Galaxy S10e with Android 9:** the app runs, the card is read, and the PIN works.
 - **Not tried with a real card:** a red card, a card from another maker, a card that never finishes the check, and "Unusual address".
 
-Earlier versions were tried on real cards by one person, with BlueWallet (single wallet) and Nunchuk (vault). The list "Tested cards" is in [`README.md`](https://github.com/selfcustody21/miftah21/blob/main/README.md). Tell us if you tested another card.
+Earlier versions were tried on real cards by one person, with BlueWallet (single wallet) and Nunchuk (vault). The list "Tested cards" is in [`README.md`](../README.md). Tell us if you tested another card.
 
 **Not tested with a real card:** applet 0.13, 0.14 and 0.15, unlock PIN with applet 0.15 or older, and signing with the real Sparrow and Bitcoin Keeper apps.
 
@@ -45,7 +45,7 @@ Earlier versions were tried on real cards by one person, with BlueWallet (single
 - Miftah21 reads and shows several QR types: BC-UR (versions 1 and 2), BBQr, text in parts, and one QR code. Only BC-UR version 2 was tried with real wallet apps.
 - If you had an earlier test version, called "Miftah", it stays as a second app. Save your vaults in Miftah21 first, then uninstall it.
 
-**Check the download** before you install it. The steps are in [`docs/TESTING.md`](https://github.com/selfcustody21/miftah21/blob/main/docs/TESTING.md).
+**Check the download** before you install it. The steps are in [`docs/TESTING.md`](TESTING.md).
 
 - **File:** `Miftah21-v0.1.0-beta.2.apk`
 - **SHA-256 of the file:** in `SHA256SUMS.txt`, signed in `SHA256SUMS.txt.asc`
@@ -54,4 +54,4 @@ Earlier versions were tried on real cards by one person, with BlueWallet (single
 
 **License:** GNU General Public License, version 3 (`GPL-3.0-only`). The source code of this version is in this repository, at the tag `v0.1.0-beta.2`. There is no warranty.
 
-**Found a problem?** Open an issue. Never post a PIN, PUK, seed, passphrase, xpub, full address, or photos that show them. Security problems go to the private contact in [`SECURITY.md`](https://github.com/selfcustody21/miftah21/blob/main/SECURITY.md).
+**Found a problem?** Open an issue. Never post a PIN, PUK, seed, passphrase, xpub, full address, or photos that show them. Security problems go to the private contact in [`SECURITY.md`](../SECURITY.md).
