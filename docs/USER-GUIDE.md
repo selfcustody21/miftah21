@@ -245,8 +245,9 @@ changed.
 It also asks when it could not check the maker. Then choose **No, go back**, and **Check again** on the page "Your card". It happens again?
 Continue only if you know who made the card.
 
-**The red message.** The certificate on this card does not match the card. It may be a fake card. Miftah21 does not set it up, imports no
-seed, exports no public key, checks no address and signs nothing with it. You can still unlock it, remove the seed and reset it.
+**The red message.** The certificate on this card does not match the card. It may be a fake card. Miftah21 imports no seed, exports no
+public key, checks no address and signs nothing with it. You can still unlock it, remove the seed and reset it. A new card is checked right
+after its setup, so this message can come at the end of the setup.
 
 - **Did you buy it as an original Satochip?** Contact Satochip, not only the seller.
 - **Did you make it yourself?** It may have a wrong certificate. Install the applet again. This erases the card, so you need your seed

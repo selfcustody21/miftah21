@@ -10,7 +10,7 @@ Clearer pages. Nothing new to learn, and your saved vaults stay.
 
 - **Fair to DIY cards:** a card without a certificate, or from a maker that Miftah21 does not know, gets only a quiet note. Before a seed goes in,
   Miftah21 asks once: "Do you know who made this card?" It also asks when it could not check the maker
-- **One clear red message** when the certificate does not match the card. Such a card can only be unlocked, emptied and reset
+- **One clear red message** when the certificate does not match the card. After that, the card can only be unlocked, emptied and reset
 - Before the PIN, the page "Your card" shows less about the card
 - **"Amounts not proven":** a calmer text, and a page that explains what it means
 - **"Unusual address":** a clearer text when money comes back to you on an address with a very high number, with the number and the path

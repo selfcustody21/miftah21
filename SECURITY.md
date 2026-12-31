@@ -17,8 +17,8 @@ Only the newest version gets fixes.
   signs only exactly what you saw.
 - **A false address or vault.** The public key on your card must fit. For a vault this is not enough: a false vault can have a real key of
   your card too. So the result is green only for a saved vault, or after you compared all its public keys with your backup.
-- **A fake card,** when its certificate does not match the card. Miftah21 checks it without internet. Such a card cannot be set up, and it
-  gets no seed. It cannot export a public key, show an address as yours, or sign.
+- **A fake card,** when its certificate does not match the card. Miftah21 checks it without internet. Such a card gets no seed. It
+  cannot export a public key, show an address as yours, or sign. A new card is checked right after its setup.
 - **Inputs of different vaults.** A payment that mixes them is refused. If you sign without your vault, Miftah21 can only compare what the wallet
   app says about the keys. That is no proof, so with two or more inputs it shows an orange note. Scan the vault to be sure.
 - **Other apps.** No screenshots, no phone keyboard for secrets, no copying of secrets. How well Miftah21 can protect you from windows on

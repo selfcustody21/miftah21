@@ -165,9 +165,12 @@ asking a genuine card for the answer.
 A card from an unknown maker or without a certificate is normal, for example a DIY card. So only the card page explains it, and Miftah21
 asks one question before a seed goes in, also when the check could not be finished. Other screens say nothing about it.
 
-**A red card** can only be unlocked and emptied: enter PIN, unlock PIN, remove seed and factory reset. Set up, import, export, verify
-address, sign, change PIN and card name are not possible. If only a later tap finds it out, that tap stops before it sends or shows
-anything of the task. From applet 0.16 on, not even the PIN is sent then. Older cards answer only after the PIN.
+**A red card** can only be unlocked and emptied: enter PIN, unlock PIN, remove seed and factory reset. Import, export, verify
+address, sign, change PIN and card name are not possible. If only a later tap finds it out, that tap stops before
+it sends or shows anything of the task. From applet 0.16 on, not even the PIN is sent then. Older cards answer only after the PIN.
+
+A new card can be set up, because it can be checked only right after the setup. Miftah21 refuses the setup only when it already found out,
+since the app was opened, that this card is red.
 
 **When it is checked.** A card without a PIN does not answer, so a new card is checked right after the setup, in the same tap. A finished
 check is not repeated until the app is closed. It counts only for the card that signs the encrypted connection with the same key. It is
