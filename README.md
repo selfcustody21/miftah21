@@ -6,10 +6,13 @@
 
 > **This is a beta version. Use small amounts only, and keep your seed backup.**
 
-Miftah21 is an app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC. It works
-offline: the app has no internet access at all.
+Miftah21 is an app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC.
 
-Available now for Android.
+- **Works offline:** the app has no internet access at all.
+- **Its own keyboard:** you type your PIN, PUK, passphrase and seed words inside Miftah21, not with the keyboard app of your phone.
+- **Screenshots are blocked.** [What Miftah21 protects against, and what not](SECURITY.md)
+
+**Available now for Android.** An iPhone version is planned for the future.
 
 Independent app, not made by Satochip.
 
