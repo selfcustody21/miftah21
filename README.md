@@ -9,6 +9,8 @@
 Miftah21 is an app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC.
 
 - **Works offline:** the app has no internet access at all.
+- **Not tied to one wallet app:** it uses open standards and works with wallet apps that can show and scan payments (PSBT) as QR codes. BlueWallet and Nunchuk were tried with real cards.
+- **Only by QR code:** payments go between Miftah21 and your wallet app by camera, with no cable, no Bluetooth and no internet.
 - **Its own keyboard:** you type your PIN, PUK, passphrase and seed words inside Miftah21, not with the keyboard app of your phone.
 - **Screenshots are blocked.** [What Miftah21 protects against, and what not](SECURITY.md)
 
