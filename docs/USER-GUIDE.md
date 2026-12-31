@@ -104,7 +104,7 @@ Step 5: scan this QR code.
 
 Do not choose Taproot in your wallet app. Miftah21 cannot sign for it yet.
 
-More: [With BlueWallet](#with-bluewallet), [With Nunchuk](#with-nunchuk), [Address types and custom path](#address-types-and-custom-path)
+More: [With BlueWallet](#with-bluewallet), [With Nunchuk](#with-nunchuk), [With Sparrow](#with-sparrow), [Address types and custom path](#address-types-and-custom-path)
 
 ## 4. Sign a payment
 
@@ -335,6 +335,34 @@ settings for the old UR version 1 and for BBQr off: with them on it was not trie
 4. To pay: make the transaction in Nunchuk, **Export via QR**, scan it in Miftah21, sign, then **Import via QR** in Nunchuk.
 
 *Signing with a vault worked with a real card with applet 0.16.*
+
+### With Sparrow
+
+Sparrow runs on a computer, and the computer needs a camera. The names of the buttons can change with a new version of Sparrow.
+
+**Single wallet**
+
+1. Miftah21: **Export wallet**, **Single wallet**.
+2. Sparrow: **File**, **New Wallet**. Choose **Single Signature HD** and the same script type as in Miftah21, for example **Native Segwit**.
+3. Under **Keystores** choose **Watch Only Wallet**. Press the camera button next to the **xpub** field, and scan the QR code from Miftah21.
+4. Compare the fingerprint and the path with Miftah21. Then press **Apply**.
+
+**Vault**
+
+1. Miftah21: **Export wallet**, **Vault**. Do it for each card.
+2. Sparrow: **File**, **New Wallet**. Choose **Multi Signature HD** and the same script type as in Miftah21. Under **Cosigners** choose how many
+   keys there are, and how many must sign.
+3. Add the public key of each card under **Keystores**, as in steps 3 and 4 above. Press **Apply** after the last one.
+4. For Miftah21: in the **Settings** of the wallet, press the QR code button next to **Descriptor**, then **Scan vault** in Miftah21.
+
+**To pay, with both kinds**
+
+1. Sparrow: open **Send**, make the payment, and choose **Create Transaction**. Then choose **Finalize Transaction for Signing**.
+2. Choose **Show QR**, scan it in Miftah21, and sign.
+3. Sparrow: choose **Scan QR** and scan the signed payment. For a vault, do steps 2 and 3 with each card that must sign.
+4. Check the payment once more, then choose **Broadcast Transaction**.
+
+It should work, because Miftah21 and Sparrow use the same open standards (PSBT and BC-UR). Not tried with a real card yet.
 
 Sparrow and Bitcoin Keeper: see [How Miftah21 works](TECHNICAL.md#use-it-in-sparrow). They were not tried with a real card.
 
