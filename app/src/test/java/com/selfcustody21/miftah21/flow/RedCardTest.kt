@@ -19,6 +19,7 @@ import com.selfcustody21.miftah21.card.FakeCard.Companion.V15
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V16
 import com.selfcustody21.miftah21.card.FakeCard.Companion.WITH_CERTIFICATE
 import com.selfcustody21.miftah21.card.Fault
+import com.selfcustody21.miftah21.card.MakerQuestion
 import com.selfcustody21.miftah21.card.TestCertificates
 import com.selfcustody21.miftah21.card.TestSeed
 import com.selfcustody21.miftah21.card.menuFor
@@ -300,6 +301,9 @@ class RedCardTest {
             val card = red(version, hasSeed = false)
             unlockUnchecked(card)
             flow.open(CardAction.IMPORT_SEED)
+            // This "yes" was for "could not check", and never for a red card.
+            assertEquals(MakerQuestion.NOT_CHECKED, at<Step.AskMaker>().question)
+            flow.knowMaker()
             flow.chooseWordCount(12)
             for (word in List(11) { "abandon" } + "about") {
                 word.take(4).forEach(flow.words::add)

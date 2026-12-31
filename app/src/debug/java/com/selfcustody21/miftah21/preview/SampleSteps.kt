@@ -407,7 +407,7 @@ object SampleSteps {
         "ask_maker_none" to Step.AskMaker(unverified.copy(certificate = CertificateCheck.None), identity),
         "ask_maker_unknown" to Step.AskMaker(unverified, identity),
         "red_explain" to Step.ExplainRed(Step.Overview(SampleCards.all.getValue("maker_mismatch"), identity)),
-        "import_count_not_checked" to Step.ChooseWordCount(unverified.copy(certificate = null), identity),
+        "ask_maker_not_checked" to Step.AskMaker(unverified.copy(certificate = null), identity),
         "import_count_unverified" to Step.ChooseWordCount(unverified, identity),
         "import_fingerprint_unverified" to Step.ConfirmFingerprint(unverified, identity, 12, "73C5DA0A", false),
         "import_count" to Step.ChooseWordCount(emptied, identity),

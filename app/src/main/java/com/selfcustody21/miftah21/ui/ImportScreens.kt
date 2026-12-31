@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
 import com.selfcustody21.miftah21.bitcoin.SeedPhrase
-import com.selfcustody21.miftah21.card.Authenticity
 import com.selfcustody21.miftah21.card.CardError
 import com.selfcustody21.miftah21.card.CardOverview
 import com.selfcustody21.miftah21.flow.ImportOutcome
@@ -53,19 +52,10 @@ import com.selfcustody21.miftah21.ui.theme.MiftahShapes
 import com.selfcustody21.miftah21.ui.theme.MiftahSizes
 import com.selfcustody21.miftah21.ui.theme.MiftahText
 
-
-/** The user was asked about an unknown maker or a missing certificate before. A false certificate is refused before. */
 @Composable
-private fun MakerNote(card: CardOverview) = when (card.authenticity) {
-    Authenticity.VERIFIED, Authenticity.UNKNOWN_MAKER, Authenticity.NO_CERTIFICATE, Authenticity.MISMATCH -> Unit
-    Authenticity.NOT_CHECKED, Authenticity.NEEDS_PIN -> Notice(stringResource(R.string.import_not_checked))
-}
-
-@Composable
-fun ChooseWordCountScreen(card: CardOverview, onBack: () -> Unit, onCount: (Int) -> Unit, onScan: () -> Unit) {
+fun ChooseWordCountScreen(onBack: () -> Unit, onCount: (Int) -> Unit, onScan: () -> Unit) {
     Page {
         TopBar(stringResource(R.string.menu_import), onBack)
-        MakerNote(card)
         Notice(stringResource(R.string.import_private), isError = true)
         Text(stringResource(R.string.import_count), style = MiftahText.Body)
         SeedPhrase.LENGTHS.forEach { count ->
@@ -241,7 +231,6 @@ fun TypePassphraseScreen(
 fun ConfirmFingerprintScreen(step: Step.ConfirmFingerprint, onBack: () -> Unit, onContinue: () -> Unit) {
     Page {
         TopBar(stringResource(R.string.import_fingerprint_title), onBack)
-        MakerNote(step.card)
         WhiteCard {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Fact(stringResource(R.string.overview_fingerprint), step.fingerprint, style = MiftahText.Code)

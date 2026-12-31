@@ -33,7 +33,7 @@ class ImportSeedTest {
 
     /** Most cards here come from a known maker. The oldest have no certificate, so the user was asked before. */
     private fun FakeCard.import(
-        identity: CardIdentity = identity(), pin: String = "1234", agreedTo: CertificateCheck? = CertificateCheck.None,
+        identity: CardIdentity = identity(), pin: String = "1234", agreedTo: MakerQuestion? = MakerQuestion.NO_CERTIFICATE,
     ): PinResult {
         val before = importsSent.size
         val pinCopy = pin.toByteArray()
@@ -108,13 +108,58 @@ class ImportSeedTest {
             val open = mapOf(CertificateCheck.None to TestCertificates::none, CertificateCheck.UnknownMaker to TestCertificates::fromStranger)
             for ((result, certificate) in open) {
                 val card = FakeCard(version, hasSeed = false, certificate = certificate)
-                assertTrue(card.import(agreedTo = result) is PinResult.Imported)
+                assertTrue(card.import(agreedTo = result.question) is PinResult.Imported)
                 // Not asked, or asked about something else.
-                for (other in listOf(null, *(open.keys - result).toTypedArray())) {
+                for (other in listOf(null) + (MakerQuestion.entries - result.question)) {
                     val again = FakeCard(version, hasSeed = false, certificate = certificate)
                     assertNothingSent("$version", again) { assertEquals(PinResult.AskMaker(result, 5), it.import(agreedTo = other)) }
                 }
             }
+        }
+    }
+
+    /** It answers nothing about its maker, or it shows a certificate and never proves that it is its own. */
+    @Test
+    fun aCardThatNeverAnswersGetsNoSeedWithoutAYes() {
+        for (version in FakeCard.WITH_CERTIFICATE) for (silent in listOf("CERTIFICATE", "CHALLENGE")) {
+            fun card() = FakeCard(version, hasSeed = false, name = "silent $silent").also { card -> card.answerWith = { if (it == silent) 0x6F00 else null } }
+            for (other in listOf(null, MakerQuestion.NO_CERTIFICATE, MakerQuestion.UNKNOWN_MAKER)) {
+                assertNothingSent("$version $silent $other", card()) { assertEquals(PinResult.AskMaker(null, 5), it.import(agreedTo = other)) }
+            }
+            assertTrue("$version $silent", card().import(agreedTo = MakerQuestion.NOT_CHECKED) is PinResult.Imported)
+        }
+    }
+
+    /** What the same card proved before still counts, but another card gets nothing from it. */
+    @Test
+    fun verifiedBeforeIsEnough() {
+        for (version in FakeCard.WITH_CERTIFICATE) {
+            val reader = testReader()
+            val card = FakeCard(version, hasSeed = false, name = "known")
+            val other = FakeCard(version, hasSeed = false, name = "other")
+            fun FakeCard.import(): PinResult {
+                val identity = (reader.read(newTap()) as ReadResult.Card).identity
+                return reader.importSeed(newTap(), identity, "1234".toByteArray(), seed.copyOf(), fingerprint)
+            }
+            val identity = (reader.read(card.newTap()) as ReadResult.Card).identity
+            assertTrue(reader.enterPin(card.newTap(), identity, "1234".toByteArray()) is PinResult.Accepted)
+            for (one in listOf(card, other)) one.answerWith = { if (it == "CERTIFICATE") 0x6F00 else null }
+            assertEquals("$version", PinResult.AskMaker(null, 5), other.import())
+            assertEquals(0, other.importsSent.size)
+            assertTrue("$version", card.import() is PinResult.Imported)
+        }
+    }
+
+    /** Lost during the check is not "never answered": the user only taps again. */
+    @Test
+    fun aCardThatMovedAwayIsNotAsked() {
+        for (version in FakeCard.WITH_CERTIFICATE) for (command in listOf("CERTIFICATE", "CHALLENGE")) for (fault in listOf(Fault.LOST_BEFORE, Fault.LOST_AFTER)) {
+            val card = FakeCard(version, hasSeed = false, name = "moved $command $fault")
+            val identity = card.identity()
+            card.faultAt = { _, name -> fault.takeIf { name == command } }
+            val fresh = testReader().importSeed(card.newTap(), identity, "1234".toByteArray(), seed.copyOf(), fingerprint)
+            assertFalse("$version $command $fresh", fresh is PinResult.AskMaker || fresh is PinResult.Imported)
+            assertEquals(0, card.importsSent.size)
         }
     }
 

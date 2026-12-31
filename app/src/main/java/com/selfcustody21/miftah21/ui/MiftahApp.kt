@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
 import com.selfcustody21.miftah21.camera.CameraState
-import com.selfcustody21.miftah21.card.CertificateCheck
 import com.selfcustody21.miftah21.flow.AddressStep
 import com.selfcustody21.miftah21.flow.CardFlow
 import com.selfcustody21.miftah21.flow.DeleteAllVaults
@@ -220,8 +219,8 @@ private fun CurrentScreen(
         is Step.CheckReset -> CheckResetScreen(step, nfc, flow::back, onNfcSettings)
         is Step.ResetResult -> ResetResultScreen(step, flow::back)
         is Step.ResetNotSure -> ResetNotSureScreen(step.now, flow::back, flow::checkAnotherCard)
-        is Step.AskMaker -> AskMakerScreen(step.card.certificate == CertificateCheck.UnknownMaker, flow::knowMaker, flow::back)
-        is Step.ChooseWordCount -> ChooseWordCountScreen(step.card, flow::back, flow::chooseWordCount, flow::scanSeed)
+        is Step.AskMaker -> AskMakerScreen(step.question, flow::knowMaker, flow::back)
+        is Step.ChooseWordCount -> ChooseWordCountScreen(flow::back, flow::chooseWordCount, flow::scanSeed)
         is Step.ScanSeed -> ScanScreen(
             SeedScan, ScanProblem(R.string.scan_other, isDanger = false).takeIf { step.isOther }, camera, scan,
             flow::back, flow::scanSeed, onType = flow::back,

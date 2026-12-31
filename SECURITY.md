@@ -49,7 +49,7 @@ Use the newest Android that you can. Allow accessibility access only for apps th
   a check for it (anti-klepto, also called anti-exfil). Use a genuine card, or install the official applet yourself. We want to support
   this check when the Satochip applet offers it.
 - **A fake card without a certificate.** This is also normal for a DIY card, so Miftah21 cannot tell them apart. It asks you once
-  before you import a seed. Bought as an original Satochip? Contact Satochip.
+  before you import a seed, also when it could not check the card. Bought as an original Satochip? Contact Satochip.
 - **Somebody near your card.** Any app that is a few centimeters away can read some facts from the card without the PIN, and can use up the PIN
   tries. See [What anybody can read from your card](docs/USER-GUIDE.md#what-anybody-can-read-from-your-card).
 - **Memory.** Miftah21 wipes secrets after use, but Android can keep short-lived copies.

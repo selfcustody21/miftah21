@@ -137,9 +137,10 @@ words, and shows them so you can check them.
   has other characters, do not import it here. A wrong passphrase opens a different wallet.
 - **Master fingerprint:** compare it with your backup before the import. If you have never written it down, write
   it down now.
-- A card whose certificate does not match it gets no seed. If the maker is not known, Miftah21 asks once if you know who made the card. The
-  answer counts only for this card and this import. The certificate is always checked again in the last tap, before the seed is sent. If
-  only this tap shows that the maker is not known, it stops and asks then.
+- A card whose certificate does not match it gets no seed. If the maker is not known, or the check could not be finished, Miftah21 asks once
+  if you know who made the card. The answer counts only for this card, this import and this result. The certificate is always checked again
+  in the last tap, before the seed is sent. If this tap finds something else than what you answered, it stops and asks then. So a seed goes
+  only into a card that was verified since the app was opened, or after your "Yes".
 - The seed is sent once, encrypted, and only to the card from the first tap, after the right PIN.
 - It says "Seed imported" only when the card itself gives the same master fingerprint. If it gives another one:
   **do not use this card.** Miftah21 offers to remove that seed.
@@ -162,7 +163,7 @@ asking a genuine card for the answer.
 | **Not checked** | The card did not answer everything. **Check again** offers another tap |
 
 A card from an unknown maker or without a certificate is normal, for example a DIY card. So only the card page explains it, and Miftah21
-asks one question before a seed goes in. Other screens say nothing about it.
+asks one question before a seed goes in, also when the check could not be finished. Other screens say nothing about it.
 
 **A red card** can only be unlocked and emptied: enter PIN, unlock PIN, remove seed and factory reset. Set up, import, export, verify
 address, sign, change PIN and card name are not possible. If only a later tap finds it out, that tap stops before it sends or shows

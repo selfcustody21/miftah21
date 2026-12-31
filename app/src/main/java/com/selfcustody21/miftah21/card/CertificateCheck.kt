@@ -24,6 +24,21 @@ sealed interface CertificateCheck {
     data object Mismatch : CertificateCheck
 }
 
+/** Why nobody but the user can say who made a card. */
+enum class MakerQuestion { NO_CERTIFICATE, UNKNOWN_MAKER, NOT_CHECKED }
+
+/**
+ * What the user must answer before a seed goes into a card with this result. Null after "Verified", which needs no answer, and
+ * for a false certificate, which gets no seed at all. A check that was never finished is a question too.
+ */
+val CertificateCheck?.question: MakerQuestion?
+    get() = when (this) {
+        is CertificateCheck.Verified, CertificateCheck.Mismatch -> null
+        CertificateCheck.None -> MakerQuestion.NO_CERTIFICATE
+        CertificateCheck.UnknownMaker -> MakerQuestion.UNKNOWN_MAKER
+        null -> MakerQuestion.NOT_CHECKED
+    }
+
 /**
  * Judges the certificate of a card. [isKeyOfThisCard] must compare with the key that signed the encrypted channel:
  * a fake card could show the certificate of a genuine one, and pass questions on to it.

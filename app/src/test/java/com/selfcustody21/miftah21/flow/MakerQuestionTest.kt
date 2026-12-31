@@ -13,6 +13,7 @@ import com.selfcustody21.miftah21.card.FakeCard.Companion.V12
 import com.selfcustody21.miftah21.card.FakeCard.Companion.V16
 import com.selfcustody21.miftah21.card.FakeCard.Companion.WITH_CERTIFICATE
 import com.selfcustody21.miftah21.card.Fault
+import com.selfcustody21.miftah21.card.MakerQuestion
 import com.selfcustody21.miftah21.card.TestCertificates
 import com.selfcustody21.miftah21.card.testReader
 import org.junit.Assert.assertEquals
@@ -183,10 +184,12 @@ class MakerQuestionTest {
             val card = empty(version, certificate)
             card.answerWith = { if (it == "CERTIFICATE") 0x6F00 else null }
             open(card)
-            assertNull(at<Step.ChooseWordCount>().card.certificate)
+            assertEquals(MakerQuestion.NOT_CHECKED, at<Step.AskMaker>().question)
+            flow.knowMaker()
             card.answerWith = { null }
             typeWords()
             sendPin(card)
+            // The first "yes" was for something else.
             val question = at<Step.AskMaker>()
             assertEquals("$version", result, question.card.certificate)
             assertTrue(question.task is PinTask.ImportSeed)
@@ -207,20 +210,127 @@ class MakerQuestionTest {
         }
     }
 
-    /** Nothing is known then, and the pages before the PIN say so. It goes on as before, without a made-up question. */
+    /** What a card does not answer, so its maker is never proven. */
+    private val silent = listOf("CERTIFICATE", "CHALLENGE")
+
     @Test
-    fun aCheckThatIsNeverFinishedIsShown() {
-        for (version in WITH_CERTIFICATE) {
+    fun aCardThatNeverAnswers() {
+        for (version in WITH_CERTIFICATE) for (command in silent) {
             val card = empty(version, TestCertificates::trusted)
-            card.answerWith = { if (it == "CERTIFICATE") 0x6F00 else null }
+            card.answerWith = { if (it == command) 0x6F00 else null }
             open(card)
-            assertNull(at<Step.ChooseWordCount>().card.certificate)
+            assertEquals(MakerQuestion.NOT_CHECKED, at<Step.AskMaker>().question)
+            // "No" leads to "Check again", and this does not help here.
+            flow.back()
+            assertTrue("$version", at<Step.Overview>().card.canCheckAgain)
+            flow.checkMakerAgain()
+            if (flow.step is Step.CheckAgain) tap(card) else sendPin(card)
+            if (at<Step.Overview>().card.canEnterPin) {
+                flow.openPin()
+                sendPin(card)
+            }
+            assertEquals(0, card.importsSent.size)
+            flow.open(CardAction.IMPORT_SEED)
+            assertEquals(MakerQuestion.NOT_CHECKED, at<Step.AskMaker>().question)
+            flow.knowMaker()
             typeWords()
-            assertNull(at<Step.EnterPin>().card.certificate)
             sendPin(card)
             val done = at<Step.ImportResult>()
             assertEquals("$version", ImportOutcome.DONE, done.outcome)
             assertNull("Never called verified", done.card.certificate)
+            assertNothingLeft()
+        }
+    }
+
+    /** "Check again" finished it, so nothing is asked. */
+    @Test
+    fun checkAgainHelps() {
+        for (version in WITH_CERTIFICATE) {
+            val card = empty(version, TestCertificates::trusted)
+            card.answerWith = { if (it == "CHALLENGE") 0x6F00 else null }
+            open(card)
+            at<Step.AskMaker>()
+            flow.back()
+            card.answerWith = { null }
+            flow.checkMakerAgain()
+            if (flow.step is Step.CheckAgain) tap(card) else sendPin(card)
+            if (at<Step.Overview>().card.canEnterPin) {
+                flow.openPin()
+                sendPin(card)
+            }
+            flow.open(CardAction.IMPORT_SEED)
+            at<Step.ChooseWordCount>()
+        }
+    }
+
+    /** "Yes" to "could not check", and then the last tap finds out more. */
+    @Test
+    fun theLastTapFindsItOut() {
+        for (version in WITH_CERTIFICATE) for (certificate in listOf(TestCertificates::trusted, TestCertificates::ofAnotherCard)) {
+            val card = empty(version, certificate)
+            card.answerWith = { if (it == "CERTIFICATE") 0x6F00 else null }
+            open(card)
+            flow.knowMaker()
+            typeWords()
+            card.answerWith = { null }
+            sendPin(card)
+            if (certificate == TestCertificates::trusted) {
+                assertEquals("$version", ImportOutcome.DONE, at<Step.ImportResult>().outcome)
+            } else {
+                assertTrue("$version", at<Step.Overview>().card.isRed)
+                assertEquals(0, card.importsSent.size)
+            }
+            assertNothingLeft()
+        }
+    }
+
+    /** The last safety net: the page says "Verified", but nothing proved it in this app, and nobody said "yes". */
+    @Test
+    fun theLastTapAsksWhenThereIsNeither() {
+        for (version in WITH_CERTIFICATE) for (answer in listOf(true, false)) {
+            val card = empty(version, TestCertificates::trusted)
+            open(card)
+            while (flow.step !is Step.Overview) flow.back()
+            val shown = at<Step.Overview>()
+            flow = CardFlow(testReader(), start = shown)
+            card.answerWith = { if (it == "CHALLENGE") 0x6F00 else null }
+            flow.open(CardAction.IMPORT_SEED)
+            typeWords()
+            sendPin(card)
+            val question = at<Step.AskMaker>()
+            assertEquals("$version", MakerQuestion.NOT_CHECKED, question.question)
+            assertTrue(question.task is PinTask.ImportSeed)
+            assertEquals(0, card.importsSent.size)
+            if (answer) {
+                flow.knowMaker()
+                sendPin(card)
+                assertEquals("$version", ImportOutcome.DONE, at<Step.ImportResult>().outcome)
+            } else {
+                flow.back()
+                assertTrue(at<Step.Overview>().card.canCheckAgain)
+                assertFalse(card.hasSeed)
+            }
+            assertNothingLeft()
+        }
+    }
+
+    /** It moved away in the last tap: the same "yes" still counts, and nothing is asked twice. */
+    @Test
+    fun aSilentCardThatMovedAwayIsNotAskedTwice() {
+        for (version in WITH_CERTIFICATE) {
+            val card = empty(version, TestCertificates::none)
+            card.answerWith = { if (it == "CERTIFICATE") 0x6F00 else null }
+            open(card)
+            flow.knowMaker()
+            typeWords()
+            card.faultAt = { _, command -> Fault.LOST_BEFORE.takeIf { command == "CERTIFICATE" } }
+            sendPin(card)
+            card.faultAt = { _, _ -> null }
+            assertFalse("$version ${flow.step}", flow.step is Step.AskMaker)
+            assertEquals(0, card.importsSent.size)
+            if (flow.step is Step.CheckAgain) tap(card)
+            if (flow.step is Step.PinTap) tap(card) else sendPin(card)
+            assertEquals("$version", ImportOutcome.DONE, at<Step.ImportResult>().outcome)
         }
     }
 

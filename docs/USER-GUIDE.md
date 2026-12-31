@@ -68,7 +68,7 @@ For a card without a seed. **Miftah21 cannot create a seed.** You need 12 or 24 
 > **Type the words only when nobody and no camera can see the screen. Never take a photo of the words.**
 
 1. Choose **Import seed**, then **12 words** or **24 words**. If you have a seed QR code, choose **Scan seed QR**.
-   Is the maker of the card not known? Then Miftah21 first asks: "Do you know who made this card?" See [Who made the card?](#who-made-the-card)
+   Is the maker of the card not known, or could Miftah21 not check it? Then it first asks: "Do you know who made this card?" See [Who made the card?](#who-made-the-card)
 2. Type the first letters of each word, then choose the word.
 3. Compare every word with your backup.
 4. Most people have no passphrase: then choose **I don't have a passphrase**. If you use one, enter it twice.
@@ -241,6 +241,9 @@ A card with applet 0.12 to 0.15 can show its maker only after the PIN.
 **"Do you know who made this card?"** Miftah21 asks this once before you import a seed into a card without a certificate, or from a maker that
 it does not know. Did you make the card yourself, or do you know who made it? Then choose **Yes, continue**. With **No, go back** nothing is
 changed.
+
+It also asks when it could not check the maker. Then choose **No, go back**, and **Check again** on the page "Your card". It happens again?
+Continue only if you know who made the card.
 
 **The red message.** The certificate on this card does not match the card. It may be a fake card. Miftah21 does not set it up, imports no
 seed, exports no public key, checks no address and signs nothing with it. You can still unlock it, remove the seed and reset it.

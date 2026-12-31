@@ -99,7 +99,7 @@ sealed interface PinResult {
     data class FalseCertificate(val pinTriesLeft: Int) : PinResult
 
     /** Nobody asked the user about this [certificate] before the import. The seed was not sent. */
-    data class AskMaker(val certificate: CertificateCheck, val pinTriesLeft: Int) : PinResult
+    data class AskMaker(val certificate: CertificateCheck?, val pinTriesLeft: Int) : PinResult
 
     /** The PIN was right, but the card already has a seed. Nothing was sent. */
     data class AlreadySeeded(val overview: CardOverview) : PinResult
@@ -857,8 +857,8 @@ class SatochipReader(
 
     /**
      * Sends [pin] with the same rules as [enterPin], then the [seed]: at most once, and only while the card
-     * has none, and never to a card with a false certificate. The certificate is always checked in this tap. Without a
-     * certificate, or with one of an unknown maker, the seed is sent only when the user said yes to exactly that: [agreedTo].
+     * has none, and never to a card with a false certificate. The certificate is always checked in this tap. Unless the card is
+     * verified, the seed is sent only when the user said yes to exactly what is known then: [agreedTo].
      * Then reads the [fingerprint] back from the card. The seed is always wiped here.
      */
     fun importSeed(
@@ -868,7 +868,7 @@ class SatochipReader(
         seed: ByteArray,
         fingerprint: String,
         lastTryConfirmed: Boolean = false,
-        agreedTo: CertificateCheck? = null,
+        agreedTo: MakerQuestion? = null,
     ): PinResult = try {
         withPin(transport, expected, pin, lastTryConfirmed, { session, card, now -> checkBeforeImport(session, card, now, agreedTo) }) { session, _ ->
             val before = session.readStatus()
@@ -885,17 +885,14 @@ class SatochipReader(
     }
 
     private fun checkBeforeImport(
-        session: CardSession, card: CardIdentity, now: CardOverview, agreedTo: CertificateCheck?,
+        session: CardSession, card: CardIdentity, now: CardOverview, agreedTo: MakerQuestion?,
     ): PinResult? {
-        // The first check may have been stopped. Without an answer it goes on, as the user was told before.
+        // Without an answer now, what the same card proved before still counts.
         val certificate = session.certificate(card, isAgain = true) ?: checked.find(card)
         session.error?.let { throw CardFailure(it) }
-        return when (certificate) {
-            CertificateCheck.Mismatch -> PinResult.FalseCertificate(now.pinTriesLeft)
-            CertificateCheck.None, CertificateCheck.UnknownMaker ->
-                PinResult.AskMaker(certificate, now.pinTriesLeft).takeIf { certificate != agreedTo && !now.hasSeed }
-            is CertificateCheck.Verified, null -> null
-        }
+        if (certificate == CertificateCheck.Mismatch) return PinResult.FalseCertificate(now.pinTriesLeft)
+        val question = certificate.question
+        return if (question == null || question == agreedTo || now.hasSeed) null else PinResult.AskMaker(certificate, now.pinTriesLeft)
     }
 
     /** From here on, any problem means that the seed may be on the card. */

@@ -41,6 +41,8 @@ import com.selfcustody21.miftah21.card.AppletVersion
 import com.selfcustody21.miftah21.card.CardAction
 import com.selfcustody21.miftah21.card.CardError
 import com.selfcustody21.miftah21.card.CertificateCheck
+import com.selfcustody21.miftah21.card.MakerQuestion
+import com.selfcustody21.miftah21.card.question
 import com.selfcustody21.miftah21.card.CardIdentity
 import com.selfcustody21.miftah21.card.CardOverview
 import com.selfcustody21.miftah21.card.CardTransport
@@ -261,7 +263,9 @@ sealed interface Step {
         override val card: CardOverview,
         override val identity: CardIdentity,
         val task: PinTask.ImportSeed? = null,
-    ) : ImportStep
+    ) : ImportStep {
+        val question get() = checkNotNull(card.certificate.question)
+    }
 
     data class ChooseWordCount(override val card: CardOverview, override val identity: CardIdentity) : ImportStep
 
@@ -782,7 +786,7 @@ class CardFlow(
         get() = this == PinTask.ShowCard || this == PinTask.FindPin || this is PinTask.RemoveSeed || this is PinTask.CompareSeed
 
     /** What the user said yes to: this card, with this result. Only for one import. */
-    private var agreedMaker: Pair<CardIdentity, CertificateCheck>? = null
+    private var agreedMaker: Pair<CardIdentity, MakerQuestion>? = null
 
     private fun agreedFor(card: CardIdentity) = agreedMaker?.takeIf { it.first.isSameCardAs(card) }?.second
 
@@ -793,9 +797,11 @@ class CardFlow(
             is Step.EnterPin -> if (wanted.task is PinTask.ImportSeed) wanted.card to wanted.identity else return wanted
             else -> return wanted
         }
-        val isOpen = card.certificate == CertificateCheck.None || card.certificate == CertificateCheck.UnknownMaker
-        if (!isOpen || agreedFor(identity) == card.certificate) return wanted
-        return Step.AskMaker(card, identity, (wanted as? Step.EnterPin)?.task as? PinTask.ImportSeed)
+        // Not every page knows the result of an earlier tap.
+        val certificate = card.certificate ?: reader.knownCertificate(identity)
+        val question = certificate.question
+        if (question == null || question == agreedFor(identity)) return wanted
+        return Step.AskMaker(card.copy(certificate = certificate), identity, (wanted as? Step.EnterPin)?.task as? PinTask.ImportSeed)
     }
 
     /**
@@ -1689,7 +1695,7 @@ class CardFlow(
     fun knowMaker() = onButton {
         val current = step
         if (current is Step.AskMaker) {
-            agreedMaker = current.card.certificate?.let { current.identity to it }
+            agreedMaker = current.identity to current.question
             pin.clear()
             step = if (current.task == null) Step.ChooseWordCount(current.card, current.identity)
             else Step.EnterPin(current.card, current.identity, task = current.task)

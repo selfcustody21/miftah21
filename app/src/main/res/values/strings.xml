@@ -474,7 +474,6 @@
     <string name="action_cancel">Cancel</string>
 
     <!-- Import seed -->
-    <string name="import_not_checked">Miftah21 has not checked who made this card. Go back and choose Check again before you import your seed.</string>
     <string name="import_private">Your words control your bitcoin. Type them only where nobody and no camera can see the screen.</string>
     <string name="import_count">How many words does your seed phrase have?</string>
     <string name="import_or_scan">Or scan a seed QR code (SeedQR, CompactSeedQR or plain words).</string>
@@ -883,6 +882,7 @@
     <string name="maker_question">Do you know who made this card?</string>
     <string name="maker_question_none">It has no certificate. That is normal for a DIY card. Bought as an original Satochip? Contact Satochip first.</string>
     <string name="maker_question_unknown">Miftah21 does not know its maker. That is normal for a DIY card or a card from another maker. Bought as an original Satochip? Contact Satochip first.</string>
+    <string name="maker_question_not_checked">Miftah21 could not check its maker. Go back and check again. It happens again? Continue only if you know who made it.</string>
     <string name="maker_yes">Yes, continue</string>
     <string name="maker_no">No, go back</string>
     <string name="state_red">Cannot be used</string>

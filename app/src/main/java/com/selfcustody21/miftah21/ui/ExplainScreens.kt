@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.selfcustody21.miftah21.R
+import com.selfcustody21.miftah21.card.MakerQuestion
 import com.selfcustody21.miftah21.flow.SignStep
 import com.selfcustody21.miftah21.ui.theme.MiftahText
 
@@ -94,10 +95,18 @@ fun ExplainAddressScreen(from: SignStep, onBack: () -> Unit) {
 
 /** Before a seed goes into a card whose maker is not known. */
 @Composable
-fun AskMakerScreen(hasCertificate: Boolean, onYes: () -> Unit, onNo: () -> Unit) {
+fun AskMakerScreen(question: MakerQuestion, onYes: () -> Unit, onNo: () -> Unit) {
     Page {
         TopBar(stringResource(R.string.maker_question), onNo)
-        Note(stringResource(if (hasCertificate) R.string.maker_question_unknown else R.string.maker_question_none))
+        Note(
+            stringResource(
+                when (question) {
+                    MakerQuestion.NO_CERTIFICATE -> R.string.maker_question_none
+                    MakerQuestion.UNKNOWN_MAKER -> R.string.maker_question_unknown
+                    MakerQuestion.NOT_CHECKED -> R.string.maker_question_not_checked
+                },
+            ),
+        )
         // The same look for both, so that the page does not push to one of them.
         PillButton(stringResource(R.string.maker_yes), onYes, Modifier.fillMaxWidth())
         PillButton(stringResource(R.string.maker_no), onNo, Modifier.fillMaxWidth())
