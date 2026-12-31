@@ -192,7 +192,8 @@ More: [What green means for an address](#what-green-means-for-an-address), [Save
 - **Unlock PIN** appears in the menu only after too many wrong PINs locked the card.
 - You need the PUK. No PUK? Then you need a factory reset and your seed words.
 - **Only a card with applet 0.16 lets you choose a new PIN.** With applet 0.12 to 0.15, the PUK unlocks only your **old** PIN. If you
-  forgot it, you need a factory reset and your seed words. You see the applet version on the page **Your card**.
+  forgot it, you need a factory reset and your seed words. To see the applet version without the PIN, hold the card against your phone once.
+  Then open **Settings**, **About**, tap **Copy report info**, and paste it into a note.
 
 With applet 0.16:
 
@@ -438,7 +439,7 @@ Bitcoin Keeper: see [How Miftah21 works](TECHNICAL.md#use-it-in-bitcoin-keeper).
 
 ### Card versions
 
-Miftah21 shows the applet version after the PIN. The software on a card cannot be updated by Miftah21.
+Miftah21 shows the applet version on the page **Your card**, after the PIN. The software on a card cannot be updated by Miftah21.
 
 | | 0.12 | 0.16 |
 |---|---|---|
