@@ -44,7 +44,7 @@ class ThemeTest {
                 "muted on card" to (c.Muted to c.Card), "muted on page" to (c.Muted to c.Page),
                 "section on page" to (c.OrangeText to c.Page), "danger on page" to (c.Danger to c.Page),
                 "danger on card" to (c.Danger to c.Card), "badge" to (c.OnNavy to c.Navy),
-                "key" to (c.Ink to c.SpecialKey), "danger badge" to (c.Card to c.Danger),
+                "key" to (c.Ink to c.SpecialKey), "note" to (c.Muted to c.SpecialKey), "danger badge" to (c.Card to c.Danger),
                 "confirmed notice and badge" to (c.Green to c.GreenSoft), "confirmed on card" to (c.Green to c.Card),
             ),
         )
@@ -116,7 +116,7 @@ class ThemeTest {
     @Test
     fun appTextFollowsItsOwnDirection() {
         with(MiftahTextStyles(LightPalette)) {
-            for (style in listOf(Title, Heading, Item, Body, Small, Section)) {
+            for (style in listOf(Title, Heading, Item, Body, Small, Note, Section)) {
                 assertEquals(TextDirection.Content, style.textDirection)
             }
         }

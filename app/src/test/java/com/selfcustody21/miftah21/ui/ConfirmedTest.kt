@@ -3,6 +3,7 @@
 
 package com.selfcustody21.miftah21.ui
 
+import androidx.compose.ui.unit.sp
 import com.selfcustody21.miftah21.R
 import com.selfcustody21.miftah21.bitcoin.AddressProblem
 import com.selfcustody21.miftah21.bitcoin.PaymentProblem
@@ -22,6 +23,9 @@ import com.selfcustody21.miftah21.flow.SignStep
 import com.selfcustody21.miftah21.flow.Step
 import com.selfcustody21.miftah21.flow.UnblockOutcome
 import com.selfcustody21.miftah21.preview.SampleSteps
+import com.selfcustody21.miftah21.ui.theme.DarkPalette
+import com.selfcustody21.miftah21.ui.theme.LightPalette
+import com.selfcustody21.miftah21.ui.theme.MiftahTextStyles
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,13 +97,19 @@ class ConfirmedTest {
         for (name in listOf("maker_unknown", "maker_none")) assertFalse(name, (steps.getValue(name) as Step.Overview).card.hasRedWarning)
     }
 
-    /** The explanation is a note under its row, so it looks like the small descriptions in the menu. */
+    /** The explanation must look like a quiet note: small, with an "i", in no warning color, and the icon is not read aloud. */
     @Test
     fun theExplanationLooksLikeANote() {
-        val page = File("src/main/java/com/selfcustody21/miftah21/ui/OverviewScreen.kt").readText()
-        assertTrue("Text(stringResource(text.info), style = MiftahText.Small)" in page)
-        val note = page.substringAfter("card.authenticity.explanation()?.let {").substringBefore("}")
-        assertTrue(note, "Text(stringResource(it), style = MiftahText.Small, modifier = Modifier.padding(bottom = 8.dp))" in note)
+        val files = File("src/main/java/com/selfcustody21/miftah21/ui")
+        assertTrue("card.authenticity.explanation()?.let { Note(stringResource(it)" in File(files, "OverviewScreen.kt").readText())
+        val note = File(files, "Components.kt").readText().substringAfter("fun Note(").substringBefore("\n}")
+        assertTrue(note, "Icon(painterResource(R.drawable.ic_info), null, tint = style.color" in note)
+        for (word in listOf("Orange", "Danger", "ic_warning", "border(")) assertFalse(word, word in note)
+        for (colors in listOf(LightPalette, DarkPalette)) {
+            val style = MiftahTextStyles(colors).Note
+            assertEquals(12.sp, style.fontSize)
+            assertEquals(colors.Muted, style.color)
+        }
     }
 
     /** The emulator checks the same for what is really drawn on every screen, see LayoutAudit. */

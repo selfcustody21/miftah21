@@ -19,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +58,7 @@ class MiftahPalette(
     val FieldLine: Color,
     /** PIN keyboard. */
     val KeyBorder: Color,
+    /** Also behind a small note. */
     val SpecialKey: Color,
     /** Soft card shadow. Android 8 ignores the color and uses its normal shadow. */
     val Shadow: Color,
@@ -135,6 +137,7 @@ object MiftahShapes {
     val Notice = RoundedCornerShape(14.dp)
     val Pill = CircleShape
     val Key = RoundedCornerShape(8.dp)
+    val Note = RoundedCornerShape(10.dp)
 }
 
 object MiftahSizes {
@@ -184,6 +187,13 @@ class MiftahTextStyles(colors: MiftahPalette) {
         fontFamily = AppFont, fontWeight = FontWeight.Normal,
         fontSize = 14.sp, lineHeight = 21.sp, color = colors.Muted,
         textDirection = TextDirection.Content,
+    )
+    /** A short explanation under a row. The lines keep their full height, so the icon is level with the first line. */
+    val Note = TextStyle(
+        fontFamily = AppFont, fontWeight = FontWeight.Normal,
+        fontSize = 12.sp, lineHeight = 17.sp, color = colors.Muted,
+        textDirection = TextDirection.Content,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     )
     val Section = TextStyle(
         fontFamily = AppFont, fontWeight = FontWeight.Bold,

@@ -264,6 +264,25 @@ private fun NoticeBox(
     }
 }
 
+/** A short, quiet explanation that belongs to the row above it. The screen reader reads only the text. */
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier) {
+    val style = MiftahText.Note
+    val firstLine = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MiftahColors.SpecialKey, MiftahShapes.Note)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.heightIn(min = firstLine), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_info), null, tint = style.color, modifier = Modifier.size(16.dp))
+        }
+        Text(text, style = style, modifier = Modifier.weight(1f))
+    }
+}
+
 /**
  * Every text box looks like this: a thin gray line when it is empty, and a thicker one in the color of the text once
  * something is typed. Only buttons have an orange line, so nobody takes a text box for a button.

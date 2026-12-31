@@ -128,7 +128,7 @@ private fun CardSummary(card: CardOverview) {
                 stringResource(R.string.overview_seed),
                 stringResource(if (card.hasSeed) R.string.overview_seed_present else R.string.overview_seed_missing),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Fact(
                     stringResource(R.string.overview_authenticity),
                     when (card.authenticity) {
@@ -141,9 +141,7 @@ private fun CardSummary(card: CardOverview) {
                     },
                     isConfirmed = card.isMakerGreen,
                 )
-                card.authenticity.explanation()?.let {
-                    Text(stringResource(it), style = MiftahText.Small, modifier = Modifier.padding(bottom = 8.dp))
-                }
+                card.authenticity.explanation()?.let { Note(stringResource(it), Modifier.padding(bottom = 4.dp)) }
             }
             Fact(stringResource(R.string.overview_applet), card.version.toString())
         }
