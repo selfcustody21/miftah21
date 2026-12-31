@@ -137,7 +137,9 @@ words, and shows them so you can check them.
   has other characters, do not import it here. A wrong passphrase opens a different wallet.
 - **Master fingerprint:** compare it with your backup before the import. If you have never written it down, write
   it down now.
-- A card whose certificate does not match it gets no seed. Miftah21 also checks this in the last tap, before the seed is sent.
+- A card whose certificate does not match it gets no seed. If the maker is not known, Miftah21 asks once if you know who made the card. The
+  answer counts only for this card and this import. The certificate is always checked again in the last tap, before the seed is sent. If
+  only this tap shows that the maker is not known, it stops and asks then.
 - The seed is sent once, encrypted, and only to the card from the first tap, after the right PIN.
 - It says "Seed imported" only when the card itself gives the same master fingerprint. If it gives another one:
   **do not use this card.** Miftah21 offers to remove that seed.
@@ -154,13 +156,22 @@ asking a genuine card for the answer.
 | Miftah21 shows | Meaning |
 |---|---|
 | **Verified by Satochip** (green) | Satochip signed this card's key |
-| **Maker not known to Miftah21** | The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or small-business card. The name in it is not shown, because anyone can write any name |
-| **No certificate** | Normal for a DIY card. If you bought it as an original Satochip, ask the seller. It is also normal for cards with an old applet version: up to 0.12-0.4 they cannot have one |
-| **Certificate does not match this card** (red) | It belongs to another card, or it claims a maker that Miftah21 knows and the signature is false. It may be a fake card |
+| **Maker not known to Miftah21** | The card has a certificate, but Miftah21 cannot tell who made the card. Normal for a DIY card or a card from another maker. Bought as an original Satochip? Contact Satochip. It can also be a newer card than this version knows. The name in it is not shown, because anyone can write any name |
+| **No certificate** | Normal for a DIY card. Bought as an original Satochip? Contact Satochip. It is also normal for cards with an old applet version: up to 0.12-0.4 they cannot have one |
+| **This card cannot be used with Miftah21** (red) | It belongs to another card, or it claims a maker that Miftah21 knows and the signature is false. It may be a fake card |
 | **Not checked** | The card did not answer everything. **Check again** offers another tap |
 
-A card from an unknown maker or without a certificate is normal, for example a DIY card. So only the card page explains it, and
-other screens say nothing about it. Only a card that may be fake gets a red warning, and Miftah21 does not import a seed into it.
+A card from an unknown maker or without a certificate is normal, for example a DIY card. So only the card page explains it, and Miftah21
+asks one question before a seed goes in. Other screens say nothing about it.
+
+**A red card** can only be unlocked and emptied: enter PIN, unlock PIN, remove seed and factory reset. Set up, import, export, verify
+address, sign, change PIN and card name are not possible. If only a later tap finds it out, that tap stops before it sends or shows
+anything of the task. From applet 0.16 on, not even the PIN is sent then. Older cards answer only after the PIN.
+
+**When it is checked.** A card without a PIN does not answer, so a new card is checked right after the setup, in the same tap. A finished
+check is not repeated until the app is closed. It counts only for the card that signs the encrypted connection with the same key. It is
+checked again when it was not finished, when it is another card, and in every import. A red card is also remembered after a seed was removed
+or the card was reset. Nothing of this is saved.
 
 A certificate that cannot be read at all counts as "Maker not known to Miftah21".
 
@@ -464,7 +475,7 @@ and Miftah21 says so instead of showing one.
 
 The signed payment is only in memory. It is gone when you leave Miftah21, also when the screen goes off.
 
-A card with the red certificate warning or with 2FA is refused before the scan.
+A red card or a card with 2FA is refused before the scan.
 
 **Reading.** From every [QR code type](#qr-code-types). Miftah21 believes nothing that the wallet app says about the payment.
 
@@ -487,9 +498,10 @@ A card with the red certificate warning or with 2FA is refused before the scan.
 | Check | Rule |
 |---|---|
 | Wallet | The keys come from the card, or from the vault that you scanned or saved. Never from the payment. Every input must be from that one wallet. If you continue without the vault, nothing counts as yours, see above. Paths of other coins and Taproot paths are refused, also without the vault, and once more before a key is read from the card. |
-| Amounts | When the full previous payment is there, its hash must fit. Legacy always needs it. With more than one SegWit input and no full previous payments, an orange box says that Miftah21 cannot check the amounts, and that the real fee could be much higher. You must confirm this before you can sign. |
+| Amounts | When the full previous payment is there, its hash must fit. Legacy always needs it. With more than one SegWit input and no full previous payments, the orange box "Amounts not proven" says that you must sign this payment only once. You must confirm this before you can sign. |
 | Same input again | Miftah21 remembers the inputs it signed and their amounts, only in memory, until Android ends the app. The same input with another amount is refused. |
 | Change | The address is calculated from the wallet's keys. When the payment says "this wallet" and the address is different, it is refused. |
+| Far addresses | An own address with a number of 100,000 or more gets the orange box "Unusual address", with its number and path. Only for addresses that Miftah21 calculated itself. |
 | Other accounts | An output that claims another account of the same card counts as money that leaves, with a note that Miftah21 cannot prove it. |
 | Outputs | Only normal addresses, including Taproot, and data without money. |
 | Fee | A warning above 10% of the money that leaves, or above 500 sats/vB. When nothing leaves, it is 10% of the money that moves. |
@@ -544,7 +556,7 @@ the amounts. This worked with BC-UR. Miftah21 also reads and shows BBQr, but tha
 **Finalize**, **Show QR**, sign in Miftah21, then **Scan QR**.
 
 **With Bitcoin Keeper.** The key must be added as **SeedSigner**. Keeper leaves out the full previous payments, so with more
-than one input Miftah21 shows the orange box about amounts.
+than one input Miftah21 shows the orange box "Amounts not proven".
 
 ## Change PIN
 

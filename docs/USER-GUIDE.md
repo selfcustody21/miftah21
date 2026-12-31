@@ -5,7 +5,7 @@
 There was no outside security audit: Miftah21 is **not independently audited**. What was tried on real cards is in the
 [README](../README.md#tested-cards).
 
-The pictures show a demo wallet. The version is 0.1.0-beta.1. QR codes and one address are blurred on purpose.
+The pictures show a demo wallet and were made with version 0.1.0-beta.1. QR codes and one address are blurred on purpose.
 
 **Chapters**
 
@@ -28,9 +28,11 @@ The pictures show a demo wallet. The version is 0.1.0-beta.1. QR codes and one a
 ## Before you start
 
 1. Turn NFC on and open Miftah21.
-2. Hold the card against the back of your phone. You see the page **Your card**: applet version, PIN tries left, seed, and who made it.
+2. Hold the card against the back of your phone. You see the page **Your card**. A card with applet 0.16 also shows at
+   once who made it.
 3. Is the card new? Then go to chapter 1.
-4. Choose **Enter PIN**, type the PIN, and hold the same card again. Now you see the name, the fingerprint and the whole menu.
+4. Choose **Enter PIN**, type the PIN, and hold the same card again. Now you see the name, the seed, the applet
+   version, the PIN tries left, the fingerprint and the whole menu.
 
 <p align="center">
 <img src="images/guide-start.png" width="460" alt="The start page of Miftah21, with the logo and the words Tap your card."><br>
@@ -39,7 +41,7 @@ Step 2: tap your card.
 
 The menu shows only what works for your card now. If you leave Miftah21, it forgets everything and you start again with a tap.
 
-More: [Colors](#colors), [Who made the card?](#who-made-the-card), [If something goes wrong](#if-something-goes-wrong)
+More: [Colors](#colors), [Who made the card?](#who-made-the-card), [What anybody can read from your card](#what-anybody-can-read-from-your-card), [If something goes wrong](#if-something-goes-wrong)
 
 ## 1. Set up a new card (PIN and PUK)
 
@@ -66,6 +68,7 @@ For a card without a seed. **Miftah21 cannot create a seed.** You need 12 or 24 
 > **Type the words only when nobody and no camera can see the screen. Never take a photo of the words.**
 
 1. Choose **Import seed**, then **12 words** or **24 words**. If you have a seed QR code, choose **Scan seed QR**.
+   Is the maker of the card not known? Then Miftah21 first asks: "Do you know who made this card?" See [Who made the card?](#who-made-the-card)
 2. Type the first letters of each word, then choose the word.
 3. Compare every word with your backup.
 4. Most people have no passphrase: then choose **I don't have a passphrase**. If you use one, enter it twice.
@@ -80,8 +83,7 @@ Step 2: type each word.
 
 > **Does Miftah21 say "Do not use this card"?** Then the wrong seed is on the card. Remove that seed again.
 
-Miftah21 does not import a seed into a card with the red message "Certificate does not match this card". A card without a certificate, or
-from a maker that Miftah21 does not know, works as before.
+More: [Who made the card?](#who-made-the-card)
 
 ## 3. Connect your wallet app
 
@@ -125,13 +127,15 @@ You need your wallet app on **another** phone or computer.
 Step 4: check the payment. Step 6: scan this QR code.
 </p>
 
-> **Orange box about the fee?** Then Miftah21 cannot check the amounts, and the real fee could be **much higher**. This is common with
-> some wallet apps. You must tick that you understand it before you can sign.
-> **If your wallet app asks you to sign this payment again, stop.**
+> **Orange box "Amounts not proven"?** Your wallet app did not send the proof for the amounts. This is common. Tick "I sign this payment
+> only once", and **sign this payment only once**. If your wallet app asks for a new signature, stop.
+
+> **Orange box "Unusual address"?** Money comes back to you on an address with a very high number. If you did not choose this, do not sign.
 
 Miftah21 refuses a payment if something in it is false or cannot be proven, and says why.
 
-More: [About the payment page](#about-the-payment-page), [Sign with a vault](#sign-with-a-vault)
+More: [Amounts not proven](#amounts-not-proven), [Unusual address](#unusual-address), [About the payment page](#about-the-payment-page),
+[Sign with a vault](#sign-with-a-vault)
 
 ## 5. Check an address
 
@@ -226,10 +230,70 @@ More: [Card versions](#card-versions), [Factory reset](#factory-reset)
 ### Who made the card?
 
 - **Verified by Satochip:** Satochip signed it.
-- **No certificate:** Normal for a DIY card. If you bought it as an original Satochip, ask the seller.
-- **Maker not known to Miftah21:** The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or
-  small-business card.
-- **Certificate does not match this card:** It may be a fake card. **Do not use it.**
+- **No certificate:** Normal for a DIY card. Bought as an original Satochip? Contact Satochip.
+- **Maker not known to Miftah21:** Normal for a DIY card or a card from another maker. Bought as an original Satochip? Contact Satochip. It
+  can also be a newer card than your version of Miftah21 knows. So look for a new version of Miftah21.
+- **Red: "This card cannot be used with Miftah21."** See below.
+
+A card with applet 0.12 to 0.15 can show its maker only after the PIN.
+
+**"Do you know who made this card?"** Miftah21 asks this once before you import a seed into a card without a certificate, or from a maker that
+it does not know. Did you make the card yourself, or do you know who made it? Then choose **Yes, continue**. With **No, go back** nothing is
+changed.
+
+**The red message.** The certificate on this card does not match the card. It may be a fake card. Miftah21 does not set it up, imports no
+seed, exports no public key, checks no address and signs nothing with it. You can still unlock it, remove the seed and reset it.
+
+- **Did you buy it as an original Satochip?** Contact Satochip, not only the seller.
+- **Did you make it yourself?** It may have a wrong certificate. Install the applet again. This erases the card, so you need your seed
+  backup.
+- **Is your seed already on it, and you did not make it yourself?** The seed may be stolen. Make a new seed on another device, and use your
+  seed backup to move your bitcoin there. No backup? Do not erase the card. Use another wallet app that works with it.
+
+A factory reset does not remove the certificate. The card stays red. Right after a reset, a new Miftah21 session may not see it, because a
+card without a PIN does not answer this question. Miftah21 asks again at the end of the setup.
+
+### What anybody can read from your card
+
+A card answers some questions without the PIN. Any app that is a few centimeters away can read:
+
+- that it is a Satochip card, and its applet version
+- if it is set up, and if it has a seed
+- how many PIN and PUK tries are left
+- if 2FA is on
+- who made it. Without the PIN only from applet 0.16 on
+- a key of the card that is always the same, so the card can be recognized again. Only some old cards (applet up to 0.12-0.5) can get a new
+  one with a new seed
+
+It **cannot** read the name, your public keys, your addresses, your balance or the master fingerprint.
+
+Miftah21 hides some of this before the PIN. But the card itself tells it to every app.
+
+- Somebody near your card can also type wrong PINs until it locks. So keep the PUK.
+- Somebody who has the card can erase it without the PIN (from applet 0.12-0.4 on). So you must always have your seed backup.
+
+A blocking sleeve stops readers nearby, as long as the card is in it.
+
+### Amounts not proven
+
+- **What happened?** Every coin comes from an earlier payment, and that payment proves how much the coin holds. Your wallet app left it out,
+  often to keep the QR code small. So Miftah21 shows the amounts that your wallet app names, but cannot check them.
+- **What is still sure?** The addresses, and how much goes to each one, are exactly as shown. Nobody can change them after you sign.
+- **What could go wrong?** A hacked wallet app could name a wrong amount, and the rest would be lost as a fee. For that, the same payment must
+  be signed twice. In a vault, these can be different signers.
+- **What should you do?** Sign this payment only once. Your wallet app did not read the QR code? Show the same code again. Do not sign again.
+  It asks for a new signature? Stop, and use another wallet app for this payment.
+- **How can you avoid this message?** Pay with one coin only, if your wallet app lets you choose. Or use a wallet app that sends the proof.
+
+### Unusual address
+
+- **What happened?** Your wallet app chose an address very far down your list. It is really yours. Miftah21 calculated it itself.
+- **What could go wrong?** Most wallet apps look only at the first addresses. If you install your wallet again, this money can seem to be gone.
+- **What should you do?** If you did not choose this, do not sign. Did you sign already? Write down the number and the path. With them, the
+  address can be found again. For a vault, you also need your backup of the vault.
+
+You see this from address number 100,000 on. If you scanned the vault and did not confirm its keys, Miftah21 only says that the address is from
+the vault you scanned.
 
 ### Address types and custom path
 
@@ -363,8 +427,8 @@ Sparrow runs on a computer, and the computer needs a camera. The names of the bu
 3. Sparrow: choose **Scan QR** and scan the signed payment. For a vault, do steps 2 and 3 with each card that must sign.
 4. Check the payment once more, then choose **Broadcast Transaction**.
 
-Does the payment use more than one coin? Then Miftah21 will probably show the orange box about the fee, because Sparrow leaves out some data
-in the QR code. Read what it means in [chapter 4](#4-sign-a-payment) before you sign.
+Does the payment use more than one coin? Then Miftah21 will probably show the orange box "Amounts not proven", because Sparrow leaves out some
+data in the QR code. Read [what it means](#amounts-not-proven) before you sign.
 
 It should work, because Miftah21 and Sparrow use the same open standards (PSBT and BC-UR). Not tried with a real card yet.
 
@@ -374,7 +438,7 @@ Bitcoin Keeper: see [How Miftah21 works](TECHNICAL.md#use-it-in-bitcoin-keeper).
 
 ### Card versions
 
-Miftah21 shows the applet version after the first tap. The software on a card cannot be updated by Miftah21.
+Miftah21 shows the applet version after the PIN. The software on a card cannot be updated by Miftah21.
 
 | | 0.12 | 0.16 |
 |---|---|---|

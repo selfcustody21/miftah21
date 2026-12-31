@@ -16,7 +16,8 @@ Miftah21 is an app for Satochip cards. You hold the card against your phone, and
 
 **Available now for Android.** An iPhone version is planned for the future.
 
-Independent app, not made by Satochip.
+**Independent project.** Miftah21 is made by SelfCustody21. It is not affiliated with Satochip, and not made or approved by them. The same is true
+for the wallet apps named here. All names belong to their owners. Miftah21 uses open-source code from the Satochip project, and we are thankful for it.
 
 ## How to use it
 
@@ -46,7 +47,7 @@ Get Miftah21 only from https://github.com/selfcustody21/miftah21/releases
 
 Each version has three files:
 
-- the app: `Miftah21-v0.1.0-beta.1.apk`
+- the app: `Miftah21-v0.1.0-beta.2.apk`
 - `SHA256SUMS.txt`, with the SHA-256 of the app
 - `SHA256SUMS.txt.asc`, the PGP signature of that file
 
@@ -72,9 +73,10 @@ seed, keys and PIN on the card. Keep your seed backup.**
 
 Miftah21 treats a DIY card as a normal card. It only cannot show who made it. You see one of these two results:
 
-- **No certificate:** Normal for a DIY card. If you bought it as an original Satochip, ask the seller.
-- **Maker not known to Miftah21:** The card has a certificate, but Miftah21 cannot tell who made the card. This can be a DIY or
-  small-business card.
+- **No certificate:** Normal for a DIY card. Bought as an original Satochip? Contact Satochip.
+- **Maker not known to Miftah21:** Normal for a DIY card or a card from another maker. Bought as an original Satochip? Contact Satochip.
+
+Before you import a seed into such a card, Miftah21 asks once if you know who made it.
 
 ## What it does
 
@@ -102,6 +104,7 @@ It does not create a seed. It does not show a balance, and it cannot send: your 
 | [Security](SECURITY.md) | What Miftah21 protects against, what it does not, and how to report a security problem |
 | [Privacy](PRIVACY.md) | What is stored |
 | [Changes](CHANGELOG.md) | What is new in each version |
+| [Check the app file](docs/REPRODUCIBLE-BUILD.md) | How to build the app yourself and compare it with the download |
 | [Contributing](CONTRIBUTING.md) | How to build it and help |
 
 ## Tested cards
@@ -122,8 +125,10 @@ person with these real cards:
   - App version: 0.1.0-beta.1, version code 10
   - What worked: installed from scratch, set up with PUK, seed import with passphrase, export, checking addresses, saving and renaming a vault, unlock PIN, change PIN, a card moved away too early, one single wallet payment and one vault payment, both signed and sent
 
-The published version has version code 13. Compared with version code 10, only two short texts about the card's maker were added.
-Parts of the app were changed after version codes 7 and 8.
+Version 0.1.0-beta.1 was published with version code 13. Compared with version code 10, only two short texts about the card's maker were
+added. Parts of the app were changed after version codes 7 and 8.
+
+Version 0.1.0-beta.2 has version code 14. It was not tried with a real card yet.
 
 Remove seed, and signing a vault payment without the vault, also worked with a real card in a test version. The wallet apps in the
 tests with real cards were BlueWallet and Nunchuk.
@@ -146,7 +151,7 @@ You can check it yourself. Android gives an app no internet without the INTERNET
 computer with the Android SDK:
 
 ```
-aapt2 dump permissions Miftah21-v0.1.0-beta.1.apk
+aapt2 dump permissions Miftah21-v0.1.0-beta.2.apk
 ```
 
 It must show only NFC, CAMERA, HIDE_OVERLAY_WINDOWS, and one that starts with the app's own name (it lets nobody in). The build

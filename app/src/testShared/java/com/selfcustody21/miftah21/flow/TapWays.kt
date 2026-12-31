@@ -206,6 +206,7 @@ class TapWays(
 
     private fun typeSeed(passphrase: Boolean) = menu(empty(), CardAction.IMPORT_SEED).also {
         press {
+            flow.knowMaker()
             flow.chooseWordCount(12)
             repeat(12) { place ->
                 val word = if (place == 11) "about" else "abandon"
@@ -217,6 +218,7 @@ class TapWays(
     }
 
     private fun scanSeed(passphrase: Boolean) = menu(empty(), CardAction.IMPORT_SEED).also {
+        press { flow.knowMaker() }
         press { flow.scanSeed() }
         scan()
         afterWords(passphrase)

@@ -8,7 +8,7 @@ There was no outside security audit. Thank you for helping.
 
 You need a computer to check the files. Open the [releases](../../../releases) of this repository on it, and download these files of the newest version into one folder:
 
-- `Miftah21-v0.1.0-beta.1.apk`
+- `Miftah21-v0.1.0-beta.2.apk`
 - `SHA256SUMS.txt`
 - `SHA256SUMS.txt.asc`
 
@@ -87,7 +87,7 @@ warning that the key is "not certified" is normal. **If anything is different, d
 This step is for people who have the Android SDK. Without it, steps 1 and 2 are enough.
 
 ```
-apksigner verify --print-certs Miftah21-v0.1.0-beta.1.apk
+apksigner verify --print-certs Miftah21-v0.1.0-beta.2.apk
 ```
 
 The line `certificate SHA-256 digest` must show exactly this, in every version:
@@ -95,6 +95,8 @@ The line `certificate SHA-256 digest` must show exactly this, in every version:
 ```
 80ab43d5bf1281bd93d1632784800ece879b11f0d00ca5eb9310b2ed1eb40592
 ```
+
+For experts: you can also build the app yourself and compare it with the download, see [Check the app file](REPRODUCIBLE-BUILD.md).
 
 ## 3. Install
 

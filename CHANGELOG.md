@@ -4,6 +4,23 @@ Versions: `0.1.0-beta.1`, then `beta.2`, `beta.3` for fixes, `0.2.0-beta.1` for 
 From `0.1.0-beta.1` on, the app ID and the signing key stay the same, so each version installs over the one before and keeps your
 saved vaults.
 
+## 0.1.0-beta.2
+
+Clearer pages. Nothing new to learn, and your saved vaults stay.
+
+- **Fair to DIY cards:** a card without a certificate, or from a maker that Miftah21 does not know, gets only a quiet note. Before a seed goes in,
+  Miftah21 asks once: "Do you know who made this card?"
+- **One clear red message** when the certificate does not match the card. Such a card can only be unlocked, emptied and reset
+- Before the PIN, the page "Your card" shows less about the card
+- **"Amounts not proven":** a calmer text, and a page that explains what it means
+- **"Unusual address":** a clearer text when money comes back to you on an address with a very high number, with the number and the path
+- A finished certificate check is not repeated for the same card while the app is open
+- User guide: what anybody can read from your card, and what to do with a red card
+- [Anyone can check the app file](docs/REPRODUCIBLE-BUILD.md)
+- Bouncy Castle 1.87
+
+Thanks to [@bastien-satochip](https://github.com/bastien-satochip) for his review of beta.1 and the ideas behind these improvements.
+
 ## 0.1.0-beta.1
 
 The first public beta.
