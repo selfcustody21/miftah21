@@ -22,7 +22,7 @@ The pictures show a demo wallet. The version is 0.1.0-beta.1. QR codes and one a
 **Three things to know first**
 
 - **Your seed words are your bitcoin.** Keep them on paper or metal. If the card breaks, only they can bring your bitcoin back.
-- **PIN:** opens the card. **PUK:** unlocks the card after too many wrong PINs. Keep the PUK away from the card.
+- **PIN:** opens the card. **PUK:** unlocks the card after too many wrong PINs. Keep the PIN and the PUK away from the card.
 - **Master fingerprint:** 8 characters that show which seed is on the card. Write it next to your backup.
 
 ## Before you start
@@ -55,7 +55,7 @@ More: [Colors](#colors), [Who made the card?](#who-made-the-card), [If something
 |:---:|:---:|
 | **Step 2: choose a PIN** | **Step 4: type the PUK** |
 
-Keep the PUK away from the card.
+Keep the PIN and the PUK away from the card.
 
 ## 2. Import your seed
 
@@ -199,6 +199,9 @@ You can see the PUK while you type. The hyphens appear by themselves. If another
 and type it exactly as you wrote it down.
 
 > **PIN tries are almost gone? Stop guessing.** Find your PUK first.
+
+> **All PUK tries used up?** With applet 0.16, only a factory reset is left, and you need your seed words. With applet 0.12 to 0.15, the
+> card may never work again, also after a factory reset. This was not tried with a real card.
 
 More: [Card versions](#card-versions), [Factory reset](#factory-reset)
 

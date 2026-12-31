@@ -100,12 +100,18 @@ It does not create a seed. It does not show a balance, and it cannot send: your 
 **There was no outside security audit.** Miftah21 was tested with automatic tests, in an emulator with a made-up card, and by one
 person with these real cards:
 
-| Chip | Applet | App version | What worked |
-|---|---|---|---|
-| J3R180 | 0.12-0.5 | early test versions | set up, seed import, export, one single wallet payment, factory reset |
-| J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 7 | set up, seed import, saving vaults, checking addresses, one single wallet payment and one vault payment, both signed and sent |
-| J3R180 and J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 8 | update with the saved vaults kept, set up, seed import, unlock PIN with the PUK |
-| J3H145 | 0.16-0.2 | 0.1.0-beta.1, version code 10 | installed from scratch, set up with PUK, seed import with passphrase, export, checking addresses, saving and renaming a vault, unlock PIN, change PIN, a card moved away too early, one single wallet payment and one vault payment, both signed and sent |
+- **Chip: J3R180. Applet: 0.12-0.5**
+  - App version: early test versions
+  - What worked: set up, seed import, export, one single wallet payment, factory reset
+- **Chip: J3R180 and J3H145. Applet: 0.16-0.2**
+  - App version: 0.1.0-beta.1, version code 7
+  - What worked: set up, seed import, saving vaults, checking addresses, one single wallet payment and one vault payment, both signed and sent
+- **Chip: J3R180 and J3H145. Applet: 0.16-0.2**
+  - App version: 0.1.0-beta.1, version code 8
+  - What worked: update with the saved vaults kept, set up, seed import, unlock PIN with the PUK
+- **Chip: J3H145. Applet: 0.16-0.2**
+  - App version: 0.1.0-beta.1, version code 10
+  - What worked: installed from scratch, set up with PUK, seed import with passphrase, export, checking addresses, saving and renaming a vault, unlock PIN, change PIN, a card moved away too early, one single wallet payment and one vault payment, both signed and sent
 
 The published version has version code 13. Compared with version code 10, only two short texts about the card's maker were added.
 Parts of the app were changed after version codes 7 and 8.
