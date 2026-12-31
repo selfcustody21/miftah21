@@ -2,7 +2,22 @@
 
 > **This is a beta version. Use small amounts only, and keep your seed backup.**
 
-There was no outside security audit. What was tried on real cards is in the [README](../README.md#tested-cards).
+There was no outside security audit: Miftah21 is **not independently audited**. What was tried on real cards is in the
+[README](../README.md#tested-cards).
+
+The pictures show a demo wallet. The version is 0.1.0-beta.1. QR codes and one address are blurred on purpose.
+
+**Chapters**
+
+- [Before you start](#before-you-start)
+- [1. Set up a new card (PIN and PUK)](#1-set-up-a-new-card-pin-and-puk)
+- [2. Import your seed](#2-import-your-seed)
+- [3. Connect your wallet app](#3-connect-your-wallet-app)
+- [4. Sign a payment](#4-sign-a-payment)
+- [5. Check an address](#5-check-an-address)
+- [6. Save a vault](#6-save-a-vault)
+- [7. Forgot your PIN?](#7-forgot-your-pin)
+- [Good to know](#good-to-know)
 
 **Three things to know first**
 
@@ -10,17 +25,194 @@ There was no outside security audit. What was tried on real cards is in the [REA
 - **PIN:** opens the card. **PUK:** unlocks the card after too many wrong PINs. Keep the PUK away from the card.
 - **Master fingerprint:** 8 characters that show which seed is on the card. Write it next to your backup.
 
-## Start
+## Before you start
 
-1. Turn NFC on, open Miftah21, and hold the card against the back of your phone.
-2. Miftah21 shows the card: applet version, PIN tries left, seed, and who made it.
-3. Tap **Enter PIN**, type the PIN, and hold the card again. Now you see the name, the fingerprint and the whole menu.
+1. Turn NFC on and open Miftah21.
+2. Hold the card against the back of your phone. You see the page **Your card**: applet version, PIN tries left, seed, and who made it.
+3. Is the card new? Then go to chapter 1.
+4. Choose **Enter PIN**, type the PIN, and hold the same card again. Now you see the name, the fingerprint and the whole menu.
+
+| <img src="images/start.png" width="260" alt="The start page of Miftah21, with the logo and the words Tap your card."> |
+|:---:|
+| **Step 2: tap your card** |
 
 The menu shows only what works for your card now. If you leave Miftah21, it forgets everything and you start again with a tap.
 
-**Colors:** green means that it was proven: by the card, or by Miftah21 from the keys of your card or vault. For a vault, green also needs that it is saved, or that you compared its public keys. Orange is something unusual. Red is danger: stop and read. Gray is normal.
+More: [Colors](#colors), [Who made the card?](#who-made-the-card), [If something goes wrong](#if-something-goes-wrong)
 
-**Who made the card?**
+## 1. Set up a new card (PIN and PUK)
+
+> **Write the PIN and the PUK on paper. Never take a photo of them.** Miftah21 does not save the PUK and cannot show it later.
+
+1. Choose **Set up card**.
+2. **Choose a PIN** of 4 to 16 characters, and type it twice.
+3. You see the page **Your PUK**. Write the PUK on paper, then choose **I wrote it down**.
+4. **Type the PUK** from your paper.
+5. Give the card a name, or choose **Skip**. Write no secrets in the name.
+6. Hold the card until you see **Card set up**.
+
+| <img src="images/choose-pin.png" width="260" alt="The page Choose a PIN. The PIN is shown only as dots. Below it is the keyboard of Miftah21."> | <img src="images/type-puk.png" width="260" alt="The page Type the PUK, with an empty field for 12 characters and the keyboard of Miftah21."> |
+|:---:|:---:|
+| **Step 2: choose a PIN** | **Step 4: type the PUK** |
+
+Keep the PUK away from the card.
+
+## 2. Import your seed
+
+For a card without a seed. **Miftah21 cannot create a seed.** You need 12 or 24 English words (BIP39) that you already have.
+
+> **Type the words only when nobody and no camera can see the screen. Never take a photo of the words.**
+
+1. Choose **Import seed**, then **12 words** or **24 words**. If you have a seed QR code, choose **Scan seed QR**.
+2. Type the first letters of each word, then choose the word.
+3. Compare every word with your backup.
+4. Most people have no passphrase: then choose **I don't have a passphrase**. If you use one, enter it twice.
+   A wrong passphrase opens a different wallet, and Miftah21 cannot see the mistake.
+5. **Compare the master fingerprint with your backup.** If you never wrote it down, do it now. Then choose **It is right**.
+6. Enter the PIN, and hold the card until you see **Seed imported**.
+
+| <img src="images/import-word.png" width="260" alt="The page Word 3 of 12, with one typed word, the button to choose it, and the keyboard of Miftah21."> |
+|:---:|
+| **Step 2: type each word** |
+
+> **Does Miftah21 say "Do not use this card"?** Then the wrong seed is on the card. Remove that seed again.
+
+Miftah21 does not import a seed into a card with the red message "Certificate does not match this card". A card without a certificate, or
+from a maker that Miftah21 does not know, works as before.
+
+## 3. Connect your wallet app
+
+Your wallet app gets the **public key (xpub)** of your card. With it, the app can show your balance and make addresses. **This is not your
+private key. It cannot spend your bitcoin.** The private key never leaves the card.
+
+> **Anyone who has the public key can see your balance and history.** Share it only with an app you trust.
+
+1. Choose **Export wallet**, then **Single wallet**. If several cards or people sign together, choose **Vault**.
+2. Leave the address type as it is, if you are not sure: **Native SegWit**. Then choose **Continue**.
+3. Enter the PIN and hold the card.
+4. Choose **Show public key (xpub)**.
+5. Scan the QR code with your wallet app. Choose the same address type there as in Miftah21.
+6. Compare the master fingerprint in your wallet app with the one in Miftah21.
+
+| <img src="images/export-wallet.png" width="260" alt="The page Public key (xpub), with the wallet, the type, the master fingerprint, the path and a large QR code. The QR code is blurred in this picture."> |
+|:---:|
+| **Step 5: scan this QR code** |
+
+Do not choose Taproot in your wallet app. Miftah21 cannot sign for it yet.
+
+More: [With BlueWallet](#with-bluewallet), [With Nunchuk](#with-nunchuk), [Address types and custom path](#address-types-and-custom-path)
+
+## 4. Sign a payment
+
+You need your wallet app on **another** phone or computer.
+
+1. **In the wallet app:** make the payment, and show it as a QR code.
+2. **In Miftah21:** choose **Sign payment** and scan the QR code.
+3. You see the page **Read public key**. Choose **Continue**, enter the PIN and hold the card once. This tap signs nothing.
+   For a vault, this step is different: see [Sign with a vault](#sign-with-a-vault).
+4. **Check every address and amount.** Compare the whole address with the one you got from the person you pay. Look at the fee and at
+   every warning.
+5. Choose **Sign with card**, enter the PIN, and hold the card still.
+6. You see "Signed. Nothing changed." Scan the new QR code with your wallet app. Check the payment there once more, then send, or
+   sign with the next card.
+
+| <img src="images/check-payment.png" width="260" alt="The page Check the payment. It shows the amount, the address of the receiver, the fee, a green line that the change was checked, and the button Sign with card."> | <img src="images/signed-qr.png" width="260" alt="The page after signing, with a large QR code for the wallet app. The QR code is blurred in this picture."> |
+|:---:|:---:|
+| **Step 4: check the payment** | **Step 6: scan this QR code** |
+
+> **Orange box about the fee?** Then Miftah21 cannot check the amounts, and the real fee could be **much higher**. This is common with
+> some wallet apps. You must tick that you understand it before you can sign.
+> **If your wallet app asks you to sign this payment again, stop.**
+
+Miftah21 refuses a payment if something in it is false or cannot be proven, and says why.
+
+More: [About the payment page](#about-the-payment-page), [Sign with a vault](#sign-with-a-vault)
+
+## 5. Check an address
+
+Do this before you give an address to somebody. A hacked wallet app could show a false one.
+
+1. Choose **Verify address**.
+2. Choose **Scan address**, **Type address** or **Paste address**. Miftah21 finds the wallet or the saved vault by itself.
+3. If you have saved vaults, unlock them with your fingerprint or screen lock.
+4. Enter the PIN and hold the card.
+5. Is the result green? Then the address belongs to the seed on your card, or to your saved vault.
+
+| <img src="images/verify-address.png" width="260" alt="The page Verify address. A green line says: This address belongs to your card. The middle of the address is blurred in this picture."> |
+|:---:|
+| **Step 5: the result is green** |
+
+> **"Miftah21 did not find this address"** means: do not use it until you are sure. Scan your vault, search further, or use another
+> account number.
+
+"Found in" without green is not finished: your card must still prove it. Choose **Check with card**.
+
+More: [What green means for an address](#what-green-means-for-an-address). For a vault that is not saved, go to chapter 6.
+
+## 6. Save a vault
+
+**You can save a vault only after you checked one of its addresses with your card.** So this chapter starts like chapter 5.
+
+Save a vault only if you want it. A saved vault does not ask again for its public keys. You need a screen lock on your phone.
+
+1. Choose **Verify address**, and scan an address of the vault.
+2. Choose **Scan vault**. Show the vault configuration in your wallet app as a QR code, and scan it. You do not need to enter the address
+   again.
+3. **Compare every public key with your own backup.** Then tick "I compared all public keys with my backup".
+4. Choose **Check this address**, then **Check with card**. Enter the PIN and hold the card.
+5. Is the result green? Choose **Save this vault**, then **Save on this phone**.
+6. Give the vault a name, choose **Save**, and unlock with your fingerprint or screen lock.
+
+| <img src="images/vault-name.png" width="260" alt="The page Vault name, with the name Savings vault and the button Save."> | <img src="images/saved-vaults.png" width="260" alt="The page Saved vaults, with one vault that needs 2 of 3 signatures."> |
+|:---:|:---:|
+| **Step 6: give it a name** | **Later: Settings, Saved vaults** |
+
+> **A saved vault is not a backup.** Keep your own backup of the vault. A saved vault shows the full balance and history, but it cannot
+> spend.
+
+> **Tick only after you really compared every key.** Miftah21 cannot know if the vault itself is the right one. Only your backup can tell.
+
+More: [What green means for an address](#what-green-means-for-an-address), [Saved vaults](#saved-vaults)
+
+## 7. Forgot your PIN?
+
+**Read this first:**
+
+- **Unlock PIN** appears in the menu only after too many wrong PINs locked the card.
+- You need the PUK. No PUK? Then you need a factory reset and your seed words.
+- **Only a card with applet 0.16 lets you choose a new PIN.** With applet 0.12 to 0.15, the PUK unlocks only your **old** PIN. If you
+  forgot it, you need a factory reset and your seed words. You see the applet version on the page **Your card**.
+
+With applet 0.16:
+
+1. Hold the card against your phone. The page **Your card** says **PIN locked**.
+2. Choose **Unlock PIN**, then **Continue**.
+3. Type the PUK from your paper. Check every character: a wrong PUK uses one try.
+4. Choose a new PIN, and type it twice. Write it on paper.
+5. Hold the card until you see **Card unlocked**.
+
+| <img src="images/unlock-pin.png" width="260" alt="The page Your PUK, with the number of PUK tries left, an empty field for 12 characters and the keyboard of Miftah21."> |
+|:---:|
+| **Step 3: type the PUK** |
+
+You can see the PUK while you type. The hyphens appear by themselves. If another app made your PUK, choose **My PUK is from another app**
+and type it exactly as you wrote it down.
+
+> **PIN tries are almost gone? Stop guessing.** Find your PUK first.
+
+More: [Card versions](#card-versions), [Factory reset](#factory-reset)
+
+## Good to know
+
+### Colors
+
+- **Green:** it was proven, by the card, or by Miftah21 from the keys of your card or vault. For a vault, green also needs that it is
+  saved, or that you compared its public keys.
+- **Orange:** something unusual.
+- **Red:** danger. Stop and read.
+- **Gray:** normal.
+
+### Who made the card?
 
 - **Verified by Satochip:** Satochip signed it.
 - **No certificate:** Normal for a DIY card. If you bought it as an original Satochip, ask the seller.
@@ -28,122 +220,54 @@ The menu shows only what works for your card now. If you leave Miftah21, it forg
   small-business card.
 - **Certificate does not match this card:** It may be a fake card. **Do not use it.**
 
-## Menu
+### Address types and custom path
 
-### Set up card
-
-For a new card.
-
-1. Choose a PIN of 4 to 16 characters and type it twice.
-2. Write the PUK on paper, then type it back.
-3. Give the card a name, or skip it.
-4. Hold the card until Miftah21 says that it is set up.
-
-### Import seed
-
-For a card without a seed. Miftah21 does not make seeds: you need 12 or 24 English words (BIP39).
-
-1. Be alone, without cameras.
-2. Type the words, or scan a seed QR code.
-3. Compare every word with your backup.
-4. If you use a passphrase, enter it twice. Most people have none: then tap "I don't have a passphrase". A wrong passphrase opens a different wallet.
-5. **Compare the master fingerprint with your backup.** If you never wrote it down, do it now.
-6. Enter the PIN and hold the card.
-
-If Miftah21 says "Do not use this card", remove that seed again.
-
-Miftah21 does not import a seed into a card with the red message "Certificate does not match this card". A card without a certificate, or
-from a maker that Miftah21 does not know, works as before.
-
-### Export wallet
-
-Connects your wallet app with your card. Miftah21 gives the app the **public key (xpub)**, so it can show your balance and make
-addresses. **This is not your private key. It cannot spend your bitcoin.** The private key never leaves the card.
-
-Anyone who has the public key can see your balance and history. Share it only with an app you trust.
-
-1. Choose **Single wallet**, or **Vault** if several cards or people sign together.
-2. Leave the address type as it is, if you are not sure: Native SegWit.
-3. Enter the PIN and hold the card.
-4. Tap **Show public key (xpub)**.
-5. Scan the QR code with your wallet app, and compare the master fingerprint there.
-
-In your wallet app, choose the same address type as in Miftah21. Do not choose Taproot. Miftah21 cannot sign for it yet. Taproot is
-planned for a later version, for cards with applet 0.16-0.1 or newer.
+In your wallet app, choose the same address type as in Miftah21. Taproot is planned for a later version, for cards with applet 0.16-0.1
+or newer.
 
 **Custom path** is for experts, with at most 8 steps. Miftah21 cannot verify addresses or sign payments of a **single wallet** with a path of
 its own. Use it only for a vault, or with another signing app.
 
-### Verify address
+### About the payment page
 
-Do this before you give an address to somebody. A hacked wallet app could show a false one.
+- **"Change checked"** in green, with a check mark, means: Miftah21 itself proved that the rest of your money comes back to you. It
+  says nothing about the receiver or the fee.
+- **More details** shows the rest: the change address, the fee rate, and who signed.
+- **Your wallet app cannot read the signed QR code?** Try **Easier to scan**, then **Other QR type**.
 
-1. Scan, type or paste the address. Miftah21 finds the wallet or the saved vault by itself.
-2. If you have saved vaults, unlock them with your fingerprint or screen lock.
-3. Enter the PIN and hold the card.
-4. A vault that is not saved: Miftah21 asks you to scan it. **Compare every public key with your own backup.** You do not need to enter
-   the address again.
+### Sign with a vault
 
-**What green means**
+After you scanned the payment, Miftah21 must know your vault.
 
-- **Single wallet:** the address belongs to the seed on your card.
-- **Vault:** the address belongs to this vault, your card is one of its keys, and the vault is saved, or you ticked "I compared all
-  public keys with my backup". Miftah21 cannot know if the vault itself is the right one. Only your backup can tell. So tick it only
-  after you really compared every key.
+- **You have saved vaults:** unlock them. Miftah21 finds the right one, and shows its name on the next page.
+  - If you cancel the screen lock, choose **Open saved vaults** to try again. You cannot sign while they are locked.
+  - If the page says **Compare with saved vaults**, choose it. Miftah21 must do this before you can continue without the vault.
+  - If the phone cannot open them any more, delete them there and scan your vaults again.
+- **Your vault is not saved:** choose **Scan vault (recommended)**. You can also choose **Continue without it**, but then your change also
+  looks like money that leaves you, and Miftah21 cannot prove that all inputs are from the same vault.
 
-Without the tick you can go on, but the result is orange: the address matches the vault that you scanned, but nobody confirmed its
-keys. The tick counts only for this one scan. You do not have to save the vault.
-
-If Miftah21 says that a saved vault has the same master fingerprint with another path, stop and think. It can be a second vault of
-yours. If you have only one vault, do not use this one.
-
-"Found in" without green is not finished: your card must still prove it. "Miftah21 did not find
-this address" means: do not use it until you are sure. Scan your vault, search further, or use another account number.
-
-After the card proved that it is part of the vault, you can **save the vault** on this phone. Saving needs the tick too. A saved vault does not ask again. See [Saved vaults](#saved-vaults).
-
-### Sign payment
-
-You need the wallet app on **another** phone or computer.
-
-1. In the wallet app make the payment, and show it as a QR code.
-2. In Miftah21 open **Sign payment** and scan it.
-3. Single wallet: enter the PIN and hold the card once, so that Miftah21 can read your public key. This tap signs nothing.
-   Vault: if you have saved vaults, unlock them. Miftah21 finds the right one, and shows its name on the next page.
-   If you cancel the screen lock, choose **Open saved vaults** to try again. You cannot sign while they are locked.
-   If the page says **Compare with saved vaults**, choose it. Miftah21 must do this before you can continue without the vault.
-   If the phone cannot open them any more, delete them there and scan your vaults again.
-   Vault that is not saved: scan it. You can continue without it, but then your change also looks like money that leaves you, and
-   Miftah21 cannot prove that all inputs are from the same vault.
-4. **Check every address and amount.** Compare the address with the person you pay. Look at the fee and at every warning.
-   "Change checked" in green, with a check mark, means: Miftah21 itself proved that the rest of your money comes back to you. It says
-   nothing about the receiver or the fee.
-   **More details** shows the rest: the change address, the fee rate, and who signed.
-5. Choose **Sign with card**, enter the PIN, and hold the card still.
-6. "Signed. Nothing changed." and the QR code come on one page. Scan it with your wallet app. Check it there once more, then send, or
-   sign with the next card. If your wallet app cannot read the code, try **Easier to scan**, then **Other QR type**.
-
-If Miftah21 cannot check the amounts, it shows an orange box: the real fee could be **much higher**. This is common with some wallet
-apps. You must tick that you understand it before you can sign. **If your wallet app asks you to sign this payment again, stop.**
-
-Miftah21 refuses a payment if something in it is false or cannot be proven, and says why.
+Then go on with step 4 of [chapter 4](#4-sign-a-payment).
 
 **Two vaults with the same signers:** if only one is saved, a payment from the other one is refused in red. If it really is your second
 vault, open **Verify address**, scan an address and the vault, compare it with your backup, tap a card, and save it. Then both work.
+
+### What green means for an address
+
+- **Single wallet:** the address belongs to the seed on your card.
+- **Vault:** the address belongs to this vault, your card is one of its keys, and the vault is saved, or you ticked "I compared all
+  public keys with my backup".
+
+Without the tick you can go on, but the result is orange: the address matches the vault that you scanned, but nobody confirmed its
+keys. The tick counts only for this one scan. You do not have to save the vault. But saving needs the tick.
+
+If Miftah21 says that a saved vault has the same master fingerprint with another path, stop and think. It can be a second vault of
+yours. If you have only one vault, do not use this one.
 
 ### Change PIN
 
 Type the old PIN, then the new one twice. The PUK stays the same. A wrong old PIN uses one try.
 
 If Miftah21 says that it is not sure, the card was moved too early. Check the PIN with a new tap before you rely on it.
-
-### Unlock PIN
-
-Appears when too many wrong PINs locked the card. You need the PUK. What happens then depends on the
-[card version](#card-versions). No PUK? Then you need a factory reset and your seed words.
-
-You can see the PUK while you type. The hyphens appear by themselves. If another app made your PUK, choose "My PUK is from another app"
-and type it exactly as you wrote it down.
 
 ### Card name
 
@@ -159,46 +283,18 @@ Deletes the seed from the card. The PIN, PUK and name stay. **Without your seed 
 Erases everything on the card: seed, PIN, PUK and name. It needs no PIN. **Without your seed words the bitcoin is lost forever.**
 A card with 0.16 needs one tap. A card with 0.12-0.4 to 0.15 needs five taps: Miftah21 counts them for you. Keep all other cards away then.
 
-## Settings
+### Settings
 
-- **Appearance:** Light, Dark, or like your phone.
+- **Appearance:** **Light**, **Dark**, or **Follow phone**.
 - **Saved vaults:** see below.
 - **About:** version, licenses, addresses, and **Copy report info** for a problem report.
 
 ### Saved vaults
 
-Only if you want it. Miftah21 keeps the vault configuration, encrypted, on this phone. You need a screen lock. A saved vault shows the
-full balance and history, but it cannot spend. **It is not a backup:** keep your own backup of the vault. You can rename and delete
-it here. If you remove the screen lock of the phone, scan the vault again.
+Miftah21 keeps the vault configuration, encrypted, on this phone. You can rename and delete it in **Settings**, **Saved vaults**. If you
+remove the screen lock of the phone, scan the vault again.
 
-## "Another app can read your screen"
-
-Some apps have accessibility access. They can read what Miftah21 shows, press buttons and cover the screen. Password managers and screen
-readers may need this. A harmful app can use it too.
-
-Miftah21 shows you the names of these apps on an orange page. Apps that came with your phone are not in the list.
-
-- **You do not know an app in the list:** choose **Open settings** and turn off its access. Then come back.
-- **You know all of them:** choose **I know these apps, continue**. The page comes again only when a new app gets the access.
-
-An app can give itself any name. Look at the small text below it too: that is its package name. This page is a warning and not full
-protection. It cannot stop such an app.
-
-## Screen readers
-
-**Android 14 and newer:** nothing to do if you use only the screen reader that came with your phone. If another app has accessibility
-access too, it is as on Android 8 to 13.
-
-**Android 8 to 13:** every app with accessibility access could read your secrets there. So Miftah21 hides the PIN, PUK, passphrase, seed words,
-their keyboards and the public key that you export from all of them. If you need a screen reader, choose **Use a screen reader** at the top of the page. It
-counts until you leave Miftah21. Other apps with accessibility access can then read your secrets too.
-
-## Before you give a card away
-
-Remove the seed or do a factory reset. Then read the card again **with another phone or another reader**, and see that it has no seed.
-Special hardware between the phone and the card could fake one answer, for example "Seed removed" or "Card reset".
-
-## With BlueWallet
+### With BlueWallet
 
 The names of the buttons can change with a new version of BlueWallet.
 
@@ -220,7 +316,7 @@ settings for the old UR version 1 and for BBQr off: with them on it was not trie
 
 *Single wallet: worked with real cards. Vault: only checked in the code of BlueWallet.*
 
-## With Nunchuk
+### With Nunchuk
 
 1. Miftah21: **Export wallet**, **Vault**. Do it for each card.
 2. Nunchuk: add each public key as an **air-gapped** key, then create the wallet.
@@ -231,7 +327,7 @@ settings for the old UR version 1 and for BBQr off: with them on it was not trie
 
 Sparrow and Bitcoin Keeper: see [How Miftah21 works](TECHNICAL.md#use-it-in-sparrow). They were not tried with a real card.
 
-## Card versions
+### Card versions
 
 Miftah21 shows the applet version after the first tap. The software on a card cannot be updated by Miftah21.
 
@@ -246,7 +342,34 @@ Miftah21 shows the applet version after the first tap. The software on a card ca
 
 0.13 to 0.15 are like 0.12 in most things, and were not tried on a real card. Older than 0.12 is not supported.
 
-## If something goes wrong
+### "Another app can read your screen"
+
+Some apps have accessibility access. They can read what Miftah21 shows, press buttons and cover the screen. Password managers and screen
+readers may need this. A harmful app can use it too.
+
+Miftah21 shows you the names of these apps on an orange page. Apps that came with your phone are not in the list.
+
+- **You do not know an app in the list:** choose **Open settings** and turn off its access. Then come back.
+- **You know all of them:** choose **I know these apps, continue**. The page comes again only when a new app gets the access.
+
+An app can give itself any name. Look at the small text below it too: that is its package name. This page is a warning and not full
+protection. It cannot stop such an app.
+
+### Screen readers
+
+**Android 14 and newer:** nothing to do if you use only the screen reader that came with your phone. If another app has accessibility
+access too, it is as on Android 8 to 13.
+
+**Android 8 to 13:** every app with accessibility access could read your secrets there. So Miftah21 hides the PIN, PUK, passphrase, seed words,
+their keyboards and the public key that you export from all of them. If you need a screen reader, choose **Use a screen reader** at the top of the page. It
+counts until you leave Miftah21. Other apps with accessibility access can then read your secrets too.
+
+### Before you give a card away
+
+Remove the seed or do a factory reset. Then read the card again **with another phone or another reader**, and see that it has no seed.
+Special hardware between the phone and the card could fake one answer, for example "Seed removed" or "Card reset".
+
+### If something goes wrong
 
 - **The card is not found.** Move it slowly over the back of the phone. Take it out of a wallet with other cards. Check that NFC is on.
 - **The card moved too early.** Lift it, then hold it again. Nothing is sent twice by itself. Miftah21 tells you what it knows. Follow the text on the screen.

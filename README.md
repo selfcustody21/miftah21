@@ -13,22 +13,43 @@ Available now for Android.
 
 Independent app, not made by Satochip.
 
+## How to use it
+
+| <img src="docs/images/start.png" width="220" alt="The start page of Miftah21, with the logo and the words Tap your card."> | <img src="docs/images/check-payment.png" width="220" alt="The page Check the payment, with the amount, the address of the receiver, the fee and the button Sign with card."> | <img src="docs/images/signed.png" width="220" alt="The page after signing. A green line says: Signed. Nothing changed. Below it is a QR code, which is blurred in this picture."> |
+|:---:|:---:|:---:|
+| **1. Tap your card** | **2. Check the payment** | **3. Signed** |
+
+The pictures show a demo wallet. This is a beta version, **not independently audited**.
+
+**[Open the guide with pictures](docs/USER-GUIDE.md)**
+
+1. [Set up a new card (PIN and PUK)](docs/USER-GUIDE.md#1-set-up-a-new-card-pin-and-puk)
+2. [Import your seed](docs/USER-GUIDE.md#2-import-your-seed)
+3. [Connect your wallet app](docs/USER-GUIDE.md#3-connect-your-wallet-app)
+4. [Sign a payment](docs/USER-GUIDE.md#4-sign-a-payment)
+5. [Check an address](docs/USER-GUIDE.md#5-check-an-address)
+6. [Save a vault](docs/USER-GUIDE.md#6-save-a-vault)
+7. [Forgot your PIN?](docs/USER-GUIDE.md#7-forgot-your-pin)
+
 ## Download
 
 Get Miftah21 only from https://github.com/selfcustody21/miftah21/releases
 
 Each version has three files:
 
-- the app: `Miftah21-v<version>.apk`
+- the app: `Miftah21-v0.1.0-beta.1.apk`
 - `SHA256SUMS.txt`, with the SHA-256 of the app
 - `SHA256SUMS.txt.asc`, the PGP signature of that file
 
 **[Check the download](docs/TESTING.md#2-check-the-download) before you install it.** You need these two numbers:
 
-| What | Number |
-|---|---|
-| Certificate SHA-256 of the app | `80ab43d5bf1281bd93d1632784800ece879b11f0d00ca5eb9310b2ed1eb40592` |
-| PGP key fingerprint | `3971 B8B0 D730 22C6 7B7F C12F 7F8A 269C EEE7 512C`<br>Get the key: [openpgp.org](https://keys.openpgp.org/search?q=contact%40selfcustody21.com) or [our website](https://selfcustody21.com/assets/guides/selfcustody21-pgp-pubkey.asc) |
+- **Certificate SHA-256 of the app:**
+  `80ab43d5bf1281bd93d1632784800ece879b11f0d00ca5eb9310b2ed1eb40592`
+- **PGP key fingerprint:**
+  `3971 B8B0 D730 22C6 7B7F C12F 7F8A 269C EEE7 512C`
+
+Get the PGP key: [openpgp.org](https://keys.openpgp.org/search?q=contact%40selfcustody21.com) or
+[our website](https://selfcustody21.com/assets/guides/selfcustody21-pgp-pubkey.asc)
 
 ## Which card do I need?
 
@@ -110,7 +131,7 @@ You can check it yourself. Android gives an app no internet without the INTERNET
 computer with the Android SDK:
 
 ```
-aapt2 dump permissions Miftah21-v<version>.apk
+aapt2 dump permissions Miftah21-v0.1.0-beta.1.apk
 ```
 
 It must show only NFC, CAMERA, HIDE_OVERLAY_WINDOWS, and one that starts with the app's own name (it lets nobody in). The build
