@@ -315,7 +315,7 @@ and deleted. But its addresses are never green, and Miftah21 does not sign its p
 
 - **BlueWallet** (checked in its code, commit `aa6a8f6b`): "Export Coordination Setup", which is an animated QR code.
 - **Nunchuk** (checked in the code of libnunchuk, commit `a1551de7`): "BC-UR2" and "BC-UR2 (legacy)", both animated.
-- **Sparrow** (checked in its code): "Show descriptor QR", which is an animated QR code, and the export for Specter DIY.
+- **Sparrow** (checked in its code): "Show as QR code", which is an animated QR code, and the export for Specter DIY.
 - **Bitcoin Keeper** (checked in the code of 2.5.13): the QR code of the wallet configuration as text.
 
 #### Setup text

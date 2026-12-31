@@ -352,7 +352,8 @@ Sparrow runs on a computer, and the computer needs a camera. The names of the bu
 1. Miftah21: **Export wallet**, **Vault**. Do it for each card.
 2. Sparrow: **File**, **New Wallet**. Choose **Multi Signature HD** and the same script type as in Miftah21. Under **Cosigners** choose how many
    keys there are, and how many must sign.
-3. Add the public key of each card under **Keystores**, as in steps 3 and 4 above. Press **Apply** after the last one.
+3. Add the public key of each card under **Keystores**, as in step 3 above. Compare each fingerprint and path with Miftah21. Press **Apply**
+   only after the last one.
 4. For Miftah21: in the **Settings** of the wallet, press the QR code button next to **Descriptor**, then **Scan vault** in Miftah21.
 
 **To pay, with both kinds**
@@ -362,9 +363,14 @@ Sparrow runs on a computer, and the computer needs a camera. The names of the bu
 3. Sparrow: choose **Scan QR** and scan the signed payment. For a vault, do steps 2 and 3 with each card that must sign.
 4. Check the payment once more, then choose **Broadcast Transaction**.
 
+Does the payment use more than one coin? Then Miftah21 will probably show the orange box about the fee, because Sparrow leaves out some data
+in the QR code. Read what it means in [chapter 4](#4-sign-a-payment) before you sign.
+
 It should work, because Miftah21 and Sparrow use the same open standards (PSBT and BC-UR). Not tried with a real card yet.
 
-Sparrow and Bitcoin Keeper: see [How Miftah21 works](TECHNICAL.md#use-it-in-sparrow). They were not tried with a real card.
+[More about Sparrow](TECHNICAL.md#use-it-in-sparrow)
+
+Bitcoin Keeper: see [How Miftah21 works](TECHNICAL.md#use-it-in-bitcoin-keeper). It was not tried with a real card.
 
 ### Card versions
 

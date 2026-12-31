@@ -91,7 +91,7 @@ It does not create a seed. It does not show a balance, and it cannot send: your 
 
 | Document | What is in it |
 |---|---|
-| [User guide](docs/USER-GUIDE.md) | Every menu item, and the steps with BlueWallet and Nunchuk |
+| [User guide](docs/USER-GUIDE.md) | Every menu item, and the steps with BlueWallet, Nunchuk and Sparrow |
 | [For testers](docs/TESTING.md) | How to install, check the download, test and report |
 | [How it works](docs/TECHNICAL.md) | All rules, limits and checks |
 | [Security](SECURITY.md) | What Miftah21 protects against, what it does not, and how to report a security problem |
