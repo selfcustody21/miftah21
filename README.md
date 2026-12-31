@@ -124,11 +124,14 @@ person with these real cards:
 - **Chip: J3H145. Applet: 0.16-0.2**
   - App version: 0.1.0-beta.1, version code 10
   - What worked: installed from scratch, set up with PUK, seed import with passphrase, export, checking addresses, saving and renaming a vault, unlock PIN, change PIN, a card moved away too early, one single wallet payment and one vault payment, both signed and sent
+- **Chip: NXP JCOP3 J3H145. Applet: 0.16-0.2**
+  - App version: 0.1.0-beta.2, version code 14
+  - What worked on one phone: update from beta.1 with saved vaults, one single wallet payment and one vault payment, also with leaving the app while the QR code is shown
+  - What worked on a Samsung Galaxy S10e with Android 9: the app runs, the card is read, and the PIN works
+  - Not tried with a real card: a red card, a card from another maker, a card that never finishes the check, and "Unusual address"
 
 Version 0.1.0-beta.1 was published with version code 13. Compared with version code 10, only two short texts about the card's maker were
 added. Parts of the app were changed after version codes 7 and 8.
-
-Version 0.1.0-beta.2 has version code 14. It was not tried with a real card yet.
 
 Remove seed, and signing a vault payment without the vault, also worked with a real card in a test version. The wallet apps in the
 tests with real cards were BlueWallet and Nunchuk.
