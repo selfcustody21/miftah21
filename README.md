@@ -8,6 +8,12 @@
 
 Miftah21 is an app for Satochip cards. You hold the card against your phone, and Miftah21 talks to it over NFC.
 
+<p align="center">
+<a href="https://youtu.be/ABN5M05raNM"><img src="docs/images/readme-video.png" width="700" alt="Picture of the overview video with a play button. Left, the words: Sign Bitcoin with a card. Right, a phone with the page Check the payment, and a white card with a lock next to it."></a>
+</p>
+
+<p align="center"><a href="https://youtu.be/ABN5M05raNM">See Miftah21 in 84 seconds (opens YouTube)</a></p>
+
 - **Works offline:** the app has no internet access at all.
 - **Not tied to one wallet app:** it uses open standards and works with wallet apps that can show and scan payments (PSBT) as QR codes. BlueWallet and Nunchuk were tried with real cards.
 - **Only by QR code:** payments go between Miftah21 and your wallet app by camera, with no cable, no Bluetooth and no internet.
